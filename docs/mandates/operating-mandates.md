@@ -200,7 +200,7 @@ The following must be decided rather than guessed:
 - Concentration methodology approved: denominator is current market value of direct equity plus ETF holdings; exclude cash and FDs. Attribute ETF exposure to underlying stocks/sectors where reliable look-through data exists; mark missing look-through as unknown. Other asset classes remain separately reported pending an explicit rule.
 - Core/tactical classification workflow confirmed as manual owner classification; define review cadence.
 - Initial working holding periods confirmed: swing 3–20 trading days; positional 20–90 trading days. Individual strategies must specify their own exit rules.
-- Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation** (owner-approved 2026-12-18). This is simulated capital only, not funded/live capital; per-strategy allocation and numerical risk limits remain to be defined.
+- Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation**, split equally between the two strategy families (owner-approved 2026-12-18): **₹1,25,000 Swing** and **₹1,25,000 Positional**. This is simulated capital only, not funded/live capital. The split is a starting allocation, not a performance-based weighting; any later change requires explicit owner approval and documented evidence. Numerical risk limits within each allocation remain to be defined.
 - Select benchmarks and minimum evidence/sample requirements.
 - Confirm data provider permissions and HDFC SKY read-only API availability.
 
