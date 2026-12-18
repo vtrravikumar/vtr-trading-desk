@@ -1,6 +1,6 @@
 # VTR Trading Desk — Operating Mandates
 
-**Status:** Owner-approved operating direction; M0.3 owner decisions recorded; detailed risk limits and implementation items remain open.  
+**Status:** Owner-approved operating direction and initial paper-trading risk limits recorded; implementation details and evidence requirements remain open.  
 **Date:** 2026-12-18
 
 ## 1. Purpose and separation
@@ -137,6 +137,31 @@ Each strategy must define entry, exit, stop/invalidation, time stop, liquidity r
 7. Monitor strategy drift, drawdowns, turnover, capacity and operational failures.
 8. Retire or suspend strategies when predefined conditions are met.
 
+### Initial paper-trading numerical limits (owner-approved 2026-12-18)
+
+Apply these limits independently to each strategy family, using its ₹1,25,000 virtual allocation as the percentage denominator. Swing and Positional start with identical limits.
+
+| Control | Limit | Initial rupee value per family |
+|---|---:|---:|
+| Maximum planned risk per trade | 0.5% | ₹625 |
+| Maximum aggregate open stop risk | 2.0% | ₹2,500 |
+| Maximum daily loss | 1.5% | ₹1,875 |
+| Maximum weekly loss | 3.0% | ₹3,750 |
+| Maximum peak-to-trough drawdown | 8.0% | ₹10,000 |
+| Maximum single-position notional | 20% | ₹25,000 |
+| Maximum concurrent positions | 5 | 5 positions |
+
+Definitions and enforcement:
+- **Risk per trade:** planned loss from entry to the initial protective stop, multiplied by quantity, plus estimated transaction costs and slippage. Size positions so this does not exceed ₹625. A missing or invalid protective stop means reject the entry.
+- **Aggregate open stop risk:** sum of remaining risk to valid protective stops across open positions, plus estimated costs/slippage; must not exceed ₹2,500. Do not assume stops guarantee fills at their trigger prices.
+- **Daily and weekly loss:** include realised and unrealised P&L, fees, taxes and simulated slippage. Loss limits are based on the strategy-family starting allocation and do not reset on process restart. On reaching either limit, block new entries for the applicable period and require review before reactivation.
+- **Drawdown:** measured from the highest recorded strategy-family equity to current equity, including realised and unrealised P&L and costs. At 8%, pause new entries and require explicit owner review before resuming.
+- **Position notional:** market value at entry may not exceed ₹25,000 per position. This is a cap, not a target.
+- **Concurrent positions:** no more than five open positions per family. Pending entries count toward exposure/position checks to prevent over-allocation.
+- **Fail-closed behaviour:** missing, stale or inconsistent price, quantity, stop, equity, P&L, cost or instrument-status data rejects new entries. Risk checks are deterministic; AI cannot override or relax them.
+- **Gap/slippage caveat:** actual losses may exceed planned stop risk in a gap, halt or illiquid market. The simulator must model conservative slippage and gap scenarios and report breaches rather than hiding them.
+- These are initial paper-only limits. Any modification requires explicit owner approval, versioned policy change and audit record. They do not authorise live trading.
+
 ### Strategy isolation
 
 Every strategy must have:
@@ -204,4 +229,4 @@ The following must be decided rather than guessed:
 - Select benchmarks and minimum evidence/sample requirements.
 - Confirm data provider permissions and HDFC SKY read-only API availability.
 
-No numerical Trading Desk risk budget is approved by this mandate.
+Initial numerical paper-trading limits are approved as recorded above; these are simulation controls only and do not authorise live trading.
