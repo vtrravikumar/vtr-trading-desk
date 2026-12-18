@@ -76,6 +76,7 @@ The owner has approved the two-desk model and the following M0.3 settings. The d
 - Core/Tactical/Unclassified classification is manual by the owner; AI may recommend but cannot change classifications without approval.
 - Initial Trading Desk paper capital: ₹2,50,000 simulated starting capital; this is not live/funded capital. Per-strategy allocations and numerical risk limits remain open.
 - Initial universe: NSE-listed cash-equity shares and ETFs only; derivatives and BSE-only instruments excluded initially.
+- Initial liquidity filters: stocks require 20-trading-day average daily traded value ≥ ₹2 crore; ETFs require 20-trading-day average daily traded value ≥ ₹50 lakh and AUM ≥ ₹100 crore. Exclude SME listings, suspended securities and instruments under applicable trading restrictions. These are eligibility screens, not execution guarantees.
 - Working holding periods: swing 3–20 trading days; positional 20–90 trading days. Strategy-specific exits and time stops remain mandatory.
 - No numerical Trading Desk risk budget is approved yet.
 
@@ -87,10 +88,9 @@ Every state change must be timestamped and attributable. An AI agent cannot appr
 
 ## 9. Remaining decisions before implementation
 
-1. Define liquidity filters and instrument eligibility within the approved NSE cash-equity/ETF universe.
+1. Define implementation details for approved liquidity filters: traded-value/AUM sources, rolling-window and holiday handling, stale-data rules, and current exchange restriction status.
 2. Confirm the end-of-day research cadence.
-3. Define the Investment Desk concentration calculation denominator and treatment of cash, ETFs, REITs and InvITs.
-4. Define the denominator and look-through methodology for the confirmed 10% single-name and 30% sector review thresholds.
+3. Define operational details for the approved concentration methodology: sector taxonomy/source, valuation timestamp, stale-data policy and exception handling for incomplete ETF look-through.
 5. Define core/tactical classification review cadence (owner classification is manual).
 6. Define strategy-specific holding periods, exits and time stops within the agreed swing (3–20 trading days) and positional (20–90 trading days) working ranges.
 7. Allocate the ₹2,50,000 paper capital across strategies and set numerical risk limits.
