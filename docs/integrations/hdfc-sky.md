@@ -135,3 +135,14 @@ Each method must return typed, normalised data plus source timestamps and broker
 ## 8. Current decision
 
 HDFC SKY is selected as the first broker candidate, not yet as an approved execution dependency. The first integration target is read-only portfolio visibility for the Investment Desk. Trading Desk execution remains disabled until paper-trading and compliance gates are satisfied.
+
+## 9. Portal access observation (18 Dec 2026)
+
+The project owner attempted to open the developer portal at `https://developer.hdfcsky.com/` and received an HTTP **502 Bad Gateway** page in the browser. This is an observed gateway/upstream failure, not evidence of an account or credential problem. Public search indexing can still retrieve the portal's landing-page content, but that does not prove the interactive login/application dashboard is healthy or accessible.
+
+Next steps:
+- Retry the portal later, preferably in a fresh tab; do not change account credentials or browser security settings based solely on this 502.
+- If it persists, contact HDFC SKY support at `skysupport@hdfcsky.com` or `1800 121 2109` and ask specifically whether the developer portal and individual API application onboarding are operational.
+- Ask support to confirm which APIs are actually live for retail accounts. The public portal currently labels Trading, Position, Holding, Market Data, GTT and WebSocket tiles as "Coming Soon"; HDFC's separate marketing/blog pages describe API workflows more broadly. Treat endpoint availability as unverified until the developer documentation or support confirms it.
+
+Reference: https://hdfcsky.com/contact-us
