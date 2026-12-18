@@ -100,14 +100,7 @@ Maintain two separate strategy families:
 
 These are the agreed initial working ranges; an individual strategy must still define its own expected holding period, maximum holding period, and exit/time-stop rules.
 
-<!-- Previous generic horizon descriptions superseded by the owner-approved ranges. -->
-
-**Legacy descriptions**
-- Swing: multiple market sessions, typically days to weeks.
-- Candidate approaches may include trend continuation, breakouts, pullbacks and momentum.
-- Each strategy must define entry, exit, stop/invalidation, time stop, liquidity requirements and costs.
-
-- Positional: weeks to months.
+Each strategy must define entry, exit, stop/invalidation, time stop, liquidity requirements and costs.
 
 ### Responsibilities
 
