@@ -1,6 +1,6 @@
 # ADR 0004: Separate Investment and Trading Operating Mandates
 
-- **Status:** Accepted; M0.3 owner decisions and initial paper-trading risk limits recorded
+- **Status:** Accepted; M0.3 owner decisions, initial paper-trading risk limits and operational data conventions recorded
 - **Date:** 2026-12-18
 - **Decision owner:** Project owner
 
@@ -19,6 +19,13 @@ The owner has confirmed retaining the 10% single-name and 30% sector review/aler
 
 The two desks may share approved reference data but maintain separate ledgers, capital allocations, positions, P&L, mandates and risk budgets. Aggregate exposure may be displayed for oversight.
 
+## Additional owner-approved operational conventions (2026-12-18)
+
+- Sector concentration uses the second-level **Sector** in the official NSE Indices four-level industry classification; retain all four levels, version/date the source, apply changes prospectively and preserve historical versions. Unknown classifications are not guessed.
+- Official NSE closing price is the primary EOD valuation source. Snapshots are produced after market close in IST and record trading date, timestamp and source; broker quantities must be reconciled, and corporate-action adjustments audited.
+- Intraday quotes older than 15 minutes during market hours are stale and cannot support actionable signals/new paper entries. Missing current-session closes or unreconciled quantities make valuation incomplete. Stale/incomplete ETF look-through is unknown, never zero. Record all data-source, as-of and freshness metadata.
+- Reference: [NSE Indices — Industry Classification](https://www.niftyindices.com/resources/industry-classification).
+
 ## Consequences
 
 - Swing and Positional use Nifty 500 TRI as the primary benchmark, with Nifty MidSmallcap 400 TRI as secondary market context and Nifty 50 TRI as a large-cap reference. ETF strategies also compare with their underlying index TRI where available.
@@ -33,4 +40,4 @@ The two desks may share approved reference data but maintain separate ledgers, c
 
 ## Revisit when
 
-The initial instrument universe, portfolio exposure methodology, family capital split, initial paper-trading risk policy, benchmarks and strategy-evidence gates are approved. Operational data conventions and provider permissions remain to be resolved.
+The initial instrument universe, portfolio exposure methodology, family capital split, initial paper-trading risk policy, benchmarks, strategy-evidence gates, sector taxonomy, valuation convention and freshness policy are approved. Provider permissions and HDFC SKY read-only API availability remain to be resolved.
