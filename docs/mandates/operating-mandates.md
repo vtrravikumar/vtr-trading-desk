@@ -94,6 +94,17 @@ Discover, test and monitor systematic strategies with measurable rules and a tra
 
 The Trading Desk is not an extension of the Investment Desk and does not manage long-term core holdings.
 
+### Initial NSE universe and liquidity filters
+
+**Owner-approved initial filters (2026-12-18):**
+
+- **Individual NSE-listed cash-equity stocks:** 20-trading-day average daily traded value of at least **₹2 crore**.
+- **NSE-listed ETFs:** 20-trading-day average daily traded value of at least **₹50 lakh**, and AUM of at least **₹100 crore**.
+- Exclude SME-platform listings, suspended securities and instruments currently under applicable exchange/broker trading restrictions.
+- Re-evaluate eligibility using current exchange status and rolling market data; a security that no longer qualifies must be flagged and excluded from new strategy entries until reviewed.
+
+These are initial research-universe eligibility filters, not guarantees of execution liquidity. The data pipeline must define the traded-value source, 20-session window, handling of holidays/zero-volume sessions, ETF AUM source/as-of date and stale-data behaviour. Strategy-specific liquidity and slippage constraints may be stricter. No instrument should be treated as eligible when required data is missing or stale.
+
 ### Strategy horizons
 
 Maintain two separate strategy families:
