@@ -288,9 +288,9 @@ Every transition must be timestamped and attributable. AI agents may propose tra
 - Phase 3: paper-only trading, separate virtual allocations and Risk Wall.
 - Phase 4: live pilot only after a separate explicit decision, current broker/regulatory review, security review and all acceptance gates.
 
-## 7. Open items before implementation
+## 7. Operational decisions and remaining external gates
 
-The following operational items must be decided rather than guessed:
+The approved liquidity calculation, data-source hierarchy, holiday handling, stale-data rules and restriction refresh policy are specified in [Market Data and Liquidity Policy](../research/market-data-and-liquidity-policy.md). The following owner-approved settings remain in force:
 - Initial Trading Desk universe: **NSE-listed cash-equity shares and ETFs only** (owner-approved 2026-12-18); derivatives and BSE-only instruments are outside the initial scope.
 - Concentration methodology approved: denominator is current market value of direct equity plus ETF holdings; exclude cash and FDs. Attribute ETF exposure to underlying stocks/sectors where reliable look-through data exists; mark missing look-through as unknown. Other asset classes remain separately reported pending an explicit rule.
 - Core/tactical classification workflow and quarterly/event-driven review cadence approved; owner approval required for every reclassification.
@@ -298,6 +298,9 @@ The following operational items must be decided rather than guessed:
 - Initial working holding periods confirmed: swing 3–20 trading days; positional 20–90 trading days. Individual strategies must specify their own exit rules.
 - Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation**, split equally between the two strategy families (owner-approved 2026-12-18): **₹1,25,000 Swing** and **₹1,25,000 Positional**. This is simulated capital only, not funded/live capital. The split is a starting allocation, not a performance-based weighting; any later change requires explicit owner approval and documented evidence. Initial paper risk limits are approved above.
 - Benchmarks and evidence gates approved above.
-- Confirm data provider permissions and HDFC SKY read-only API availability.
+
+**External activation gates (not design decisions):**
+- Confirm that NSE public-report data may be automatically ingested and stored for the intended internal research/paper use, or procure a suitable licensed data feed. Until then, automated market-data ingestion is disabled; use only owner-provided/licensed fixtures with provenance.
+- Confirm HDFC SKY Holdings API production availability and a genuinely read-only permission scope for this account. If not available, use manual owner-exported holdings files; do not enable an order-capable token merely for portfolio visibility.
 
 Initial numerical paper-trading limits are approved as recorded above; these are simulation controls only and do not authorise live trading.
