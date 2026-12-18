@@ -146,3 +146,24 @@ Next steps:
 - Ask support to confirm which APIs are actually live for retail accounts. The public portal currently labels Trading, Position, Holding, Market Data, GTT and WebSocket tiles as "Coming Soon"; HDFC's separate marketing/blog pages describe API workflows more broadly. Treat endpoint availability as unverified until the developer documentation or support confirms it.
 
 Reference: https://hdfcsky.com/contact-us
+
+
+## 10. Public documentation verification (18 Dec 2026)
+
+Public documentation review found a Demat Holdings endpoint reference at `GET /oapi/v1/holdings` in the developer documentation. However, the public developer landing page still labels Holding API, Position API, Trading API, Market Data API and WebSockets as "Coming Soon". HDFC's published API guide describes portfolio access and API-key/access-token authentication, but it does not establish that this specific retail account has an independently read-only permission scope.
+
+**Decision:** Treat the Holdings endpoint as technically documented but production availability, account entitlement and read-only isolation as **unverified**. Do not generate credentials or connect an account until HDFC confirms in writing:
+1. The Holdings endpoint is live for this individual retail account and the exact API product/application is enabled.
+2. Holdings can be granted without order placement/modify/cancel permissions, or a genuinely isolated read-only credential/scope exists.
+3. Authentication/token lifetime, refresh, daily session/logout and rate limits.
+4. Data storage, internal use and any market-data entitlement/charges.
+
+If read-only isolation cannot be guaranteed, do not connect the broker account. Use owner-initiated broker CSV/contract-note exports through a manual import workflow with explicit provenance and reconciliation. No broker password, OTP, API secret or access token should be pasted into chat or committed to GitHub.
+
+**Market-data decision:** Do not rely on HDFC SKY Market Data API for M0/M1. The portal currently marks it Coming Soon. Use the provider-neutral EOD market-data contract in [Market Data and Liquidity Policy](../research/market-data-and-liquidity-policy.md); any NSE public-report automation requires confirmation of permitted use or a suitable licence.
+
+References:
+- https://developer.hdfcsky.com/
+- https://developer.hdfcsky.com/sky-docs/docs/portfolio/fetchdematholdings
+- https://hdfcsky.com/blogs/trading-strategies/hdfc-sky-open-api-guide
+- https://hdfcsky.com/blogs/trading-strategies/hdfc-sky-api-key-access-token-generation-guide
