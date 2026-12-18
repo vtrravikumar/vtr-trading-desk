@@ -5,7 +5,7 @@ records and the official exchange session calendar. It never fetches data.
 """
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
@@ -44,7 +44,7 @@ def evaluate_eligibility(
     source_permission_status: str,
     etf_aum_inr: Any = None,
     etf_aum_as_of_date: str | date | None = None,
-    computed_at: str | None = None,
+    computed_at: str,
     policy_version: str = "1.0.0",
 ) -> dict[str, Any]:
     """Evaluate one instrument using exactly the approved 20-session policy.
@@ -64,7 +64,11 @@ def evaluate_eligibility(
     if len(sessions) != 20 or len(set(sessions)) != 20 or sessions != sorted(sessions):
         reasons.add("insufficient_sessions")
 
-    if source_permission_status != "approved":
+    if source_permission_status == "unverified":
+        reasons.add("source_permission_unverified")
+    elif source_permission_status == "prohibited":
+        reasons.add("source_permission_prohibited")
+    elif source_permission_status != "approved":
         reasons.add("source_permission_unverified")
 
     if instrument.get("sme_platform") is True:
@@ -153,9 +157,6 @@ def evaluate_eligibility(
         status = "unresolved" if reasons & unresolved_reasons else "ineligible"
     else:
         status = "eligible"
-
-    if computed_at is None:
-        computed_at = datetime.now().astimezone().isoformat()
 
     return {
         "schema_version": "1.0.0",

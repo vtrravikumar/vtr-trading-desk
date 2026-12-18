@@ -52,7 +52,8 @@
           "restricted_trading",
           "unknown_instrument_status",
           "source_permission_unverified",
-          "source_conflict"
+          "source_conflict",
+          "source_permission_prohibited"
         ]
       }
     },

@@ -132,3 +132,9 @@ def test_invalid_window_does_not_calculate_average():
     assert result["status"] == "unresolved"
     assert "insufficient_sessions" in result["reason_codes"]
     assert result["average_daily_traded_value_inr"] is None
+
+
+def test_prohibited_source_permission_is_ineligible():
+    result = evaluate(source_permission_status="prohibited")
+    assert result["status"] == "ineligible"
+    assert "source_permission_prohibited" in result["reason_codes"]
