@@ -1,6 +1,6 @@
 # VTR Trading Desk — Operating Mandates
 
-**Status:** Owner-approved operating direction, initial paper-trading risk limits, benchmarks and evidence gates recorded; operational data conventions and provider permissions remain open.  
+**Status:** Owner-approved operating direction, risk limits, benchmarks, evidence gates and operational sector/valuation/freshness conventions recorded; provider permissions remain open.  
 **Date:** 2026-12-18
 
 ## 1. Purpose and separation
@@ -58,6 +58,34 @@ For the initial design these are **review/alert thresholds**, not automatic sell
 - **Other asset classes:** do not silently include them in this denominator. Report separately until a methodology is explicitly approved.
 
 Crossing a threshold triggers analysis and an owner-facing explanation; it does not trigger a trade. The implementation must document valuation timestamps, source data, treatment of stale/missing constituent weights, and avoid double-counting ETF market value and its underlying exposures.
+
+
+### Sector taxonomy, valuation and data freshness (owner-approved 2026-12-18)
+
+**Sector taxonomy**
+- Use the official NSE Indices Industry Classification hierarchy: Macro-Economic Sector → Sector → Industry → Basic Industry.
+- Use the second-level **Sector** field for the 30% sector concentration review/alert calculation; retain all four levels in the instrument/company reference data.
+- Use the latest published NSE Indices classification and record its source/version and effective or publication date with each snapshot.
+- Apply classification changes prospectively. Preserve prior dated classifications for historical analysis and backtests; do not rewrite historical sector attribution silently.
+- If the official classification is missing or ambiguous, mark it unknown and exclude it from neither the exception report nor the denominator silently. Do not guess or manually split diversified businesses; follow the official NSE classification.
+- Source: [NSE Indices — Industry Classification](https://www.niftyindices.com/resources/industry-classification).
+
+**Portfolio valuation convention**
+- Use the official NSE closing price as the primary end-of-day valuation price for NSE-listed equity and ETFs.
+- Create the authoritative portfolio valuation snapshot after the market close for each trading session, using IST. Identify each snapshot by trading date, exact timestamp and source.
+- Use the latest successfully reconciled broker/portfolio quantity. If holdings have not been reconciled, label the portfolio unreconciled and do not present its valuation as complete.
+- Apply confirmed corporate-action quantity adjustments with an auditable record; retain the effective date and source of each adjustment.
+- Keep cash and fixed deposits outside the equity-plus-ETF concentration denominator and report them separately.
+- Keep authoritative end-of-day valuation distinct from indicative intraday monitoring based on fresh quotes. Never mix intraday prices and closing prices in one snapshot without explicit labelling.
+
+**Data freshness and exception policy**
+- Intraday equity/ETF quotes: during market hours, accept as current only when the quote timestamp is no more than 15 minutes old. Stale quotes must be visibly marked and must suppress actionable signals and new paper entries that depend on them.
+- Official closing prices: require the current trading session's official close. If unavailable, mark the affected valuation unresolved; do not silently carry forward an old close as current.
+- Broker holdings: require the latest successful reconciliation. Otherwise mark the portfolio unreconciled and its valuation incomplete.
+- NSE classification: use the latest published classification version. If the source cannot be refreshed or version verified, flag the classification as outdated/unverified.
+- ETF look-through: use the latest available constituent disclosure and record its as-of date. Missing, stale or incomplete holdings/weights make the affected stock/sector exposure unknown or partial, never zero.
+- Missing data is never interpreted as zero. Missing critical prices or quantities make the affected valuation incomplete; missing look-through makes the relevant attributed exposure unresolved. Report exceptions explicitly.
+- Every snapshot must record valuation date/time and timezone, market-data source, broker reconciliation timestamp, NSE classification version/effective date, ETF constituent as-of date where applicable, freshness status and exceptions.
 
 ### Core and tactical classification
 
@@ -265,7 +293,8 @@ Every transition must be timestamped and attributable. AI agents may propose tra
 The following operational items must be decided rather than guessed:
 - Initial Trading Desk universe: **NSE-listed cash-equity shares and ETFs only** (owner-approved 2026-12-18); derivatives and BSE-only instruments are outside the initial scope.
 - Concentration methodology approved: denominator is current market value of direct equity plus ETF holdings; exclude cash and FDs. Attribute ETF exposure to underlying stocks/sectors where reliable look-through data exists; mark missing look-through as unknown. Other asset classes remain separately reported pending an explicit rule.
-- Core/tactical classification workflow confirmed as manual owner classification; define review cadence.
+- Core/tactical classification workflow and quarterly/event-driven review cadence approved; owner approval required for every reclassification.
+- Sector taxonomy, end-of-day valuation and data freshness/exception conventions approved and recorded above.
 - Initial working holding periods confirmed: swing 3–20 trading days; positional 20–90 trading days. Individual strategies must specify their own exit rules.
 - Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation**, split equally between the two strategy families (owner-approved 2026-12-18): **₹1,25,000 Swing** and **₹1,25,000 Positional**. This is simulated capital only, not funded/live capital. The split is a starting allocation, not a performance-based weighting; any later change requires explicit owner approval and documented evidence. Initial paper risk limits are approved above.
 - Benchmarks and evidence gates approved above.
