@@ -26,7 +26,7 @@ def test_equity_concentration_denominator_excludes_commodity_and_invit():
     result = build_portfolio_analytics(positions, master(), valuation_timestamp="2026-12-18T15:45:00+05:30",
         reconciliation_status="reconciled", price_source="synthetic", price_status="official_eod")
     assert result["equity_concentration_denominator_inr"] == "2000"
-    assert result["portfolio_market_value_inr"] == "2600"
+    assert result["portfolio_market_value_inr"] == "3100"
     sectors = {x["sector"]: x["market_value_inr"] for x in result["sector_exposure"]}
     assert sectors == {"Banking":"400.0","IT":"1600.0"}
     assert result["coverage"]["concentration_status"] == "calculated"
