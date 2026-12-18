@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vtrrk.in/schemas/trading-desk/v1/portfolio-snapshot.schema.json",
+  "title": "Portfolio Snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "desk",
+    "source",
+    "valuation_timestamp",
+    "currency",
+    "reconciliation_status",
+    "holdings",
+    "cash_balances",
+    "exceptions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "desk": {
+      "const": "investment"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "account_alias",
+        "import_type",
+        "source_file_sha256",
+        "imported_at"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "account_alias": {
+          "type": "string"
+        },
+        "import_type": {
+          "enum": [
+            "manual_csv",
+            "manual_xlsx",
+            "read_only_api"
+          ]
+        },
+        "source_file_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "imported_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "valuation_timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "currency": {
+      "const": "INR"
+    },
+    "reconciliation_status": {
+      "enum": [
+        "reconciled",
+        "unreconciled",
+        "partial",
+        "unknown"
+      ]
+    },
+    "holdings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instrument_id",
+          "quantity",
+          "classification",
+          "valuation_status"
+        ],
+        "properties": {
+          "instrument_id": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "average_cost_inr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "market_price_inr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "market_value_inr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "classification": {
+            "enum": [
+              "core",
+              "tactical_satellite",
+              "unclassified"
+            ]
+          },
+          "valuation_status": {
+            "enum": [
+              "valued",
+              "missing_price",
+              "stale_price",
+              "unreconciled_quantity",
+              "unknown"
+            ]
+          },
+          "broker_reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "cash_balances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "currency",
+          "amount",
+          "as_of"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message",
+          "severity"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "instrument_id": "NSE:EXAMPLE:EQ",
+  "exchange": "NSE",
+  "symbol": "EXAMPLE",
+  "series": "EQ",
+  "isin": "INE000A01000",
+  "instrument_type": "equity",
+  "listing_status": "active",
+  "sme_platform": false,
+  "surveillance_status": "none",
+  "trading_mode": "normal",
+  "currency": "INR",
+  "as_of_date": "2026-12-18",
+  "source": {
+    "name": "synthetic-fixture",
+    "as_of_date": "2026-12-18",
+    "retrieved_at": "2026-12-18T17:00:00+05:30",
+    "reference": "fixture://instrument/example"
+  }
+}

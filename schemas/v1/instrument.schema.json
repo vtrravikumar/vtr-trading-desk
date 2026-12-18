@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vtrrk.in/schemas/trading-desk/v1/instrument.schema.json",
+  "title": "Instrument",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "instrument_id",
+    "exchange",
+    "symbol",
+    "series",
+    "isin",
+    "instrument_type",
+    "listing_status",
+    "as_of_date",
+    "source"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "instrument_id": {
+      "type": "string",
+      "pattern": "^NSE:[A-Z0-9&-]+:[A-Z0-9]+$"
+    },
+    "exchange": {
+      "const": "NSE"
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 1
+    },
+    "series": {
+      "type": "string",
+      "minLength": 1
+    },
+    "isin": {
+      "type": "string",
+      "pattern": "^INE[A-Z0-9]{9}$"
+    },
+    "instrument_type": {
+      "enum": [
+        "equity",
+        "etf"
+      ]
+    },
+    "listing_status": {
+      "enum": [
+        "active",
+        "suspended",
+        "delisted",
+        "unknown"
+      ]
+    },
+    "sme_platform": {
+      "type": "boolean"
+    },
+    "surveillance_status": {
+      "enum": [
+        "none",
+        "asm",
+        "gsm",
+        "esm",
+        "other_restriction",
+        "unknown"
+      ]
+    },
+    "trading_mode": {
+      "enum": [
+        "normal",
+        "trade_to_trade",
+        "call_auction",
+        "suspended",
+        "unknown"
+      ]
+    },
+    "currency": {
+      "const": "INR"
+    },
+    "as_of_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "as_of_date",
+        "retrieved_at",
+        "reference"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "as_of_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

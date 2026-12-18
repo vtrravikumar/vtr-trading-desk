@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_id": "fixture-investment-20261218-001",
+  "desk": "investment",
+  "source": {
+    "provider": "synthetic-fixture",
+    "account_alias": "fixture-account",
+    "import_type": "manual_csv",
+    "source_file_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "imported_at": "2026-12-18T18:10:00+05:30"
+  },
+  "valuation_timestamp": "2026-12-18T15:45:00+05:30",
+  "currency": "INR",
+  "reconciliation_status": "unreconciled",
+  "holdings": [
+    {
+      "instrument_id": "NSE:EXAMPLE:EQ",
+      "quantity": 10,
+      "average_cost_inr": 95,
+      "market_price_inr": 102,
+      "market_value_inr": 1020,
+      "classification": "unclassified",
+      "valuation_status": "valued",
+      "broker_reference": null
+    }
+  ],
+  "cash_balances": [
+    {
+      "currency": "INR",
+      "amount": 10000,
+      "as_of": "2026-12-18T15:45:00+05:30"
+    }
+  ],
+  "exceptions": [
+    {
+      "code": "FIXTURE_NOT_BROKER_DATA",
+      "message": "Synthetic test data only; not an actual account snapshot.",
+      "severity": "warning"
+    }
+  ]
+}

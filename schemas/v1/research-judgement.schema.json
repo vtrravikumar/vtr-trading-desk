@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vtrrk.in/schemas/trading-desk/v1/research-judgement.schema.json",
+  "title": "Research Judgement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "judgement_id",
+    "idea_id",
+    "agent_role",
+    "task_version",
+    "prompt_version",
+    "model_provider",
+    "model_version",
+    "scored_at",
+    "status",
+    "dimensions",
+    "evidence_ids",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "judgement_id": {
+      "type": "string"
+    },
+    "idea_id": {
+      "type": "string"
+    },
+    "agent_role": {
+      "enum": [
+        "chief",
+        "scout",
+        "judge"
+      ]
+    },
+    "task_version": {
+      "type": "string"
+    },
+    "prompt_version": {
+      "type": "string"
+    },
+    "model_provider": {
+      "type": "string"
+    },
+    "model_version": {
+      "type": "string"
+    },
+    "scored_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "accepted_for_review",
+        "rejected",
+        "abstained",
+        "invalid"
+      ]
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "relevance": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 4
+        },
+        "novelty": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 4
+        },
+        "materiality": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 4
+        },
+        "polarity": {
+          "enum": [
+            "positive",
+            "negative",
+            "mixed",
+            "neutral",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "model_confidence_label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

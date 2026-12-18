@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vtrrk.in/schemas/trading-desk/v1/evidence-record.schema.json",
+  "title": "Research Evidence Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_id",
+    "source_type",
+    "source_reference",
+    "publisher",
+    "published_at",
+    "ingested_at",
+    "content_sha256",
+    "availability_at_decision",
+    "verification_status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "evidence_id": {
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "exchange_filing",
+        "company_announcement",
+        "earnings_call",
+        "news",
+        "official_dataset",
+        "other"
+      ]
+    },
+    "source_reference": {
+      "type": "string",
+      "minLength": 1
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "ingested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "supporting_quote": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quote_verified": {
+      "type": "boolean"
+    },
+    "availability_at_decision": {
+      "type": "boolean"
+    },
+    "verification_status": {
+      "enum": [
+        "verified",
+        "unverified",
+        "rejected",
+        "unavailable"
+      ]
+    },
+    "instrument_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "licence_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
