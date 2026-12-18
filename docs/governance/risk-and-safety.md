@@ -19,15 +19,16 @@
 
 ### Investment Desk
 - Initial portfolio monitoring includes single-name and sector concentration.
-- Previously stated 10% single-name and 30% sector levels are review/alert thresholds pending confirmation and precise calculation definitions.
+- Owner confirmed on 2026-12-18: retain 10% single-name and 30% sector levels as review/alert thresholds. They are not automatic sell rules; precise calculation definitions remain required.
 - Crossing a threshold triggers explanation and review, never an automatic sale.
-- Core and tactical/satellite holdings must be distinguishable.
+- Core/Tactical/Unclassified classification is manual by the owner. AI may recommend but cannot alter the classification without explicit owner approval.
 - No portfolio order or rebalancing action occurs without explicit owner approval.
 
 ### Trading Desk
-- Every strategy has a separate virtual allocation and risk budget.
+- Initial paper-trading virtual capital is ₹2,50,000 total (owner-approved 2026-12-18); this is simulation capital only, not live/funded capital.
+- Every strategy has a separate virtual allocation and risk budget within that approved pool.
 - Swing and positional strategies have separate limits and performance reporting.
-- Numerical limits are not yet approved; no implementation may invent them.
+- Per-strategy allocations and numerical risk limits are not yet approved; no implementation may invent them.
 - Aggregate exposure may be monitored across both desks, while accounting and risk budgets remain separate.
 
 ## 3. Risk dimensions
