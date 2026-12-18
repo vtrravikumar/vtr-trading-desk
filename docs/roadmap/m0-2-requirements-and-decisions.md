@@ -73,7 +73,7 @@ The owner has approved the two-desk model and the following M0.3 settings. The d
 - The desks may share approved market/reference data but keep separate ledgers, capital, positions, P&L and risk budgets.
 - Aggregate exposure may be displayed for oversight without merging desk accounting.
 - Investment Desk concentration thresholds: retain 10% single-name and 30% sector as review/alert thresholds, not automatic sell rules. Calculation conventions remain to be defined.
-- Core/Tactical/Unclassified classification is manual by the owner; AI may recommend but cannot change classifications without approval.
+- Core/Tactical/Unclassified classification is manual by the owner; AI may recommend but cannot change classifications without approval. Review classifications quarterly, with event-driven review flags for material earnings/business deterioration, governance concerns, significant corporate actions or thesis changes.
 - Initial Trading Desk paper capital: ₹2,50,000 simulated starting capital; this is not live/funded capital. Per-strategy allocations and numerical risk limits remain open.
 - Initial universe: NSE-listed cash-equity shares and ETFs only; derivatives and BSE-only instruments excluded initially.
 - Initial liquidity filters: stocks require 20-trading-day average daily traded value ≥ ₹2 crore; ETFs require 20-trading-day average daily traded value ≥ ₹50 lakh and AUM ≥ ₹100 crore. Exclude SME listings, suspended securities and instruments under applicable trading restrictions. These are eligibility screens, not execution guarantees.
@@ -91,7 +91,7 @@ Every state change must be timestamped and attributable. An AI agent cannot appr
 1. Define implementation details for approved liquidity filters: traded-value/AUM sources, rolling-window and holiday handling, stale-data rules, and current exchange restriction status.
 2. Confirm the end-of-day research cadence.
 3. Define operational details for the approved concentration methodology: sector taxonomy/source, valuation timestamp, stale-data policy and exception handling for incomplete ETF look-through.
-5. Define core/tactical classification review cadence (owner classification is manual).
+4. Classification cadence is approved: quarterly review plus event-driven flags for material events; implementation should define the review workflow and owner approval record.
 6. Define strategy-specific holding periods, exits and time stops within the agreed swing (3–20 trading days) and positional (20–90 trading days) working ranges.
 7. Allocate the ₹2,50,000 paper capital across strategies and set numerical risk limits.
 8. Select benchmarks, minimum evidence and sample-size requirements.
