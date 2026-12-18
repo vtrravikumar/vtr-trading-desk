@@ -19,7 +19,7 @@ The project will progress from read-only portfolio visibility and research to hi
 
 The desks may share approved market/reference data but keep separate ledgers, capital, positions, P&L and risk budgets. Aggregate exposure may be displayed for oversight.
 
-See [Operating Mandates](docs/mandates/operating-mandates.md), [ADR 0004](docs/decisions/0004-separate-operating-mandates.md) and [M0.4 AI Signal Research and Validation](docs/research/ai-signal-research-and-validation.md).
+See [Operating Mandates](docs/mandates/operating-mandates.md), [ADR 0004](docs/decisions/0004-separate-operating-mandates.md) and [M0.4 AI Signal Research and Validation](docs/research/ai-signal-research-and-validation.md) and [Market Data and Liquidity Policy](docs/research/market-data-and-liquidity-policy.md).
 
 ## Guiding principles
 
