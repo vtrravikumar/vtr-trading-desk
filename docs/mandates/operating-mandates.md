@@ -1,0 +1,182 @@
+# VTR Trading Desk — Operating Mandates
+
+**Status:** Owner-approved operating direction; numerical trading limits and implementation details remain open.  
+**Date:** 2026-12-18
+
+## 1. Purpose and separation
+
+VTR operates two distinct desks:
+
+- **Investment Desk:** monitors and supports the user's existing long-term investment portfolio.
+- **Trading Desk:** researches, tests and eventually paper-trades systematic swing and positional strategies.
+
+They may share approved market data, instrument reference data and research infrastructure. They must not silently share capital, positions, mandates, risk budgets, performance attribution or execution permissions.
+
+A consolidated portfolio view may show aggregate exposure across both desks, but it must preserve each desk's ledger and ownership.
+
+## 2. Investment Desk mandate
+
+### Objective
+
+Provide disciplined, evidence-based portfolio monitoring and decision support, with an emphasis on long-term capital growth, portfolio quality, concentration awareness and informed rebalancing.
+
+The desk is an analyst and decision-support system. It does not independently buy, sell, transfer funds or modify broker orders.
+
+### Investment philosophy and known preferences
+
+The initial configuration should reflect the owner's previously stated preferences:
+- Medium risk tolerance and a mid-to-long-term investment horizon.
+- Distinguish long-term core holdings from tactical/satellite positions.
+- Interest in quality businesses at sensible valuations; a preference for examining companies below ₹500 is a research preference, not a hard eligibility rule or a claim that lower share price means cheaper valuation.
+- Willingness to examine cyclical sectors.
+- GTT orders may be considered as a mechanism for staged accumulation, subject to broker support and explicit owner approval.
+
+These preferences are configurable and should be revisited periodically. They are not a substitute for company valuation, suitability or risk analysis.
+
+### Responsibilities
+
+1. **Portfolio visibility:** holdings, quantities, average cost, current value, cash/funds, realised and unrealised P&L, dividends and corporate actions where data is available.
+2. **Allocation analysis:** asset/instrument, sector, industry and single-name concentration.
+3. **Portfolio health:** drawdown, volatility, liquidity, overlap, concentration and drift from the owner's chosen allocation.
+4. **Company research:** business model, financial quality, balance sheet, cash flows, governance, valuation and material risks.
+5. **Opportunity monitoring:** watchlists, valuation ranges, events, earnings and staged accumulation candidates.
+6. **Rebalancing analysis:** identify drift and produce reasoned proposals with tax/cost implications where data is available.
+7. **Reporting:** concise periodic portfolio health reports and alerts for material events or policy breaches.
+
+### Initial monitoring thresholds
+
+The owner previously expressed portfolio rebalancing guardrails of:
+- Single-name concentration: **10%**
+- Sector concentration: **30%**
+
+For the initial design these are **review/alert thresholds**, not automatic sell instructions or guaranteed hard limits. The calculation denominator, treatment of cash/ETFs/REITs/InvITs, sector classification, look-through exposure and exception policy must be explicitly defined before implementation. Crossing a threshold triggers analysis and an owner-facing explanation; it does not trigger a trade.
+
+### Core and tactical classification
+
+Each holding should be explicitly classified as one of:
+- **Core:** long-term holding with a documented thesis, intended role and review conditions.
+- **Tactical/Satellite:** smaller, thesis-specific exposure with a defined reason for holding and exit/review conditions.
+- **Unclassified:** awaiting owner review; the system must not infer classification from a ticker or holding duration.
+
+The desk should flag tactical positions that grow beyond their approved role and core holdings whose original thesis or risk profile materially changes.
+
+### Decision rights
+
+The Investment Desk may:
+- Read and analyse authorised portfolio data.
+- Generate watchlists, alerts, research and proposed actions.
+- Simulate allocation and rebalancing scenarios.
+
+The Investment Desk may not:
+- Place, amend or cancel orders.
+- Change holdings or move money.
+- Reclassify a holding as core/tactical without owner approval.
+- Change concentration limits or risk policy.
+- Treat an AI-generated recommendation as an instruction.
+
+All portfolio actions require explicit human approval and, when broker integration exists, a separately authorised execution workflow.
+
+## 3. Trading Desk mandate
+
+### Objective
+
+Discover, test and monitor systematic strategies with measurable rules and a transparent record of performance, risk and operating behaviour.
+
+The Trading Desk is not an extension of the Investment Desk and does not manage long-term core holdings.
+
+### Strategy horizons
+
+Maintain two separate strategy families:
+
+**Swing**
+- Working horizon: multiple market sessions, typically days to weeks.
+- Candidate approaches may include trend continuation, breakouts, pullbacks and momentum.
+- Each strategy must define entry, exit, stop/invalidation, time stop, liquidity requirements and costs.
+
+**Positional**
+- Working horizon: weeks to months.
+- Candidate approaches may combine trend, sector/market regime and fundamental context.
+- Each strategy must define thesis validity, entry/exit conditions, review cadence and costs.
+
+These are working descriptions, not hard universal holding-period cutoffs. Each strategy specification must declare its own expected holding period and maximum holding period.
+
+### Responsibilities
+
+1. Discover candidate ideas and hypotheses.
+2. Require evidence and independently challenge each idea.
+3. Convert approved hypotheses into explicit, testable rules.
+4. Backtest with point-in-time data and realistic costs.
+5. Evaluate out-of-sample and across market regimes.
+6. Promote only eligible strategies to paper trading after owner-approved gates.
+7. Monitor strategy drift, drawdowns, turnover, capacity and operational failures.
+8. Retire or suspend strategies when predefined conditions are met.
+
+### Strategy isolation
+
+Every strategy must have:
+- Unique strategy ID and version.
+- Horizon classification (swing or positional).
+- Written thesis and rule specification.
+- Separate virtual capital allocation and risk budget.
+- Instrument universe and liquidity criteria.
+- Benchmark and evaluation period.
+- Entry, exit, sizing and stop/invalidation rules.
+- Full cost model.
+- Backtest and paper-trading records.
+- Promotion, pause and retirement criteria.
+
+Swing and positional results must be reported separately. Results must not be blended to hide poor performance in one category.
+
+### Decision rights
+
+During research and validation, the Trading Desk may generate ideas, run tests and produce paper signals. In Phase 3 it may submit orders only to an explicitly designated paper simulator/account after deterministic Risk Wall checks and the required approval model.
+
+It may not:
+- Access Investment Desk capital or alter Investment Desk holdings.
+- Increase its own capital or risk limits.
+- Override the Risk Wall.
+- Use a backtest as proof of future profitability.
+- Place live orders during Phases 0–3.
+- Promote its own strategy to a higher lifecycle state without required review.
+
+## 4. Shared controls and data
+
+- A common instrument master and approved market-data layer may serve both desks.
+- Portfolio ledgers, cash, positions, P&L, mandates and risk budgets remain separate.
+- The system may calculate aggregate exposure across both desks for visibility and concentration warnings.
+- AI agents have no broker credentials.
+- All AI-generated outputs are untrusted until schema-validated and independently checked.
+- Quantitative calculations, sizing, risk checks and order-state transitions are deterministic code.
+- AI is asynchronous and is never called for every price tick.
+- Missing, stale or inconsistent critical data causes a fail-closed result.
+
+## 5. Lifecycle and authority
+
+Investment Desk:
+`IMPORTED → RECONCILED → CLASSIFIED → MONITORED → REVIEW_REQUIRED`
+
+Trading strategy:
+`IDEA → SOURCED → CHALLENGED → TESTABLE → BACKTESTED → PAPER_CANDIDATE → PAPER_ACTIVE → PAUSED/RETIRED`
+
+Every transition must be timestamped and attributable. AI agents may propose transitions but cannot grant approval.
+
+## 6. Initial rollout
+
+- Phase 1: Investment Desk read-only portfolio snapshot design and Trading Desk research-only workflows.
+- Phase 2: deterministic backtesting for swing and positional strategies.
+- Phase 3: paper-only trading, separate virtual allocations and Risk Wall.
+- Phase 4: live pilot only after a separate explicit decision, current broker/regulatory review, security review and all acceptance gates.
+
+## 7. Open items before implementation
+
+The following must be decided rather than guessed:
+- Confirm the initial market/instrument universe.
+- Define the Investment Desk portfolio denominator and treatment of funds, ETFs, REITs/InvITs and cash for concentration calculations.
+- Confirm whether the 10% single-name and 30% sector levels remain the desired alert thresholds.
+- Define core/tactical classification workflow and review cadence.
+- Define swing and positional strategy holding-period boundaries per strategy.
+- Set Trading Desk virtual capital allocation and numerical risk limits.
+- Select benchmarks and minimum evidence/sample requirements.
+- Confirm data provider permissions and HDFC SKY read-only API availability.
+
+No numerical Trading Desk risk budget is approved by this mandate.
