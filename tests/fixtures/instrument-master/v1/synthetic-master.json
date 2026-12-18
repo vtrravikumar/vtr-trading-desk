@@ -1,0 +1,4 @@
+[
+  {"schema_version":"1.0.0","isin":"INE000A01001","symbol":"SAMPLE","exchange":"NSE","instrument_name":"Synthetic Sample Ltd","asset_class":"direct_equity","sector":"IT","industry":"Software","basic_industry":"Software Products","macro_economic_sector":"Services","owner_classification":"unclassified","status":"active","effective_from":"2026-01-01","effective_to":null,"source":{"provider":"synthetic-fixture","reference":"fixture://isin/INE000A01001","as_of_date":"2026-12-18","version":"fixture-1"}},
+  {"schema_version":"1.0.0","isin":"INE000A01002","symbol":"EQETF","exchange":"NSE","instrument_name":"Synthetic Equity ETF","asset_class":"equity_etf","sector":null,"industry":null,"basic_industry":null,"macro_economic_sector":null,"owner_classification":"unclassified","status":"active","effective_from":"2026-01-01","effective_to":null,"source":{"provider":"synthetic-fixture","reference":"fixture://isin/INE000A01002","as_of_date":"2026-12-18","version":"fixture-1"}}
+]
