@@ -19,7 +19,15 @@
 
 ### Investment Desk
 - Initial portfolio monitoring includes single-name and sector concentration.
-- Owner confirmed on 2026-12-18: retain 10% single-name and 30% sector levels as review/alert thresholds. They are not automatic sell rules; precise calculation definitions remain required.
+- Owner confirmed on 2026-12-18: retain 10% single-name and 30% sector levels as review/alert thresholds. They are not automatic sell rules.
+
+**Approved concentration calculation:**
+- Denominator is current market value of direct equity holdings plus ETF holdings.
+- Exclude cash and fixed deposits from this denominator; report separately.
+- For single-stock and sector exposure, add ETF underlying exposure where reliable look-through holdings/weights are available.
+- Missing or incomplete ETF look-through is unknown/unresolved, never zero.
+- Other asset classes remain outside this denominator and are reported separately until a rule is approved.
+- Implementation must use consistent valuation timestamps and avoid double-counting ETF market value and underlying exposure.
 - Crossing a threshold triggers explanation and review, never an automatic sale.
 - Core/Tactical/Unclassified classification is manual by the owner. AI may recommend but cannot alter the classification without explicit owner approval.
 - No portfolio order or rebalancing action occurs without explicit owner approval.
