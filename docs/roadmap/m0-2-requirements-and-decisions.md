@@ -1,6 +1,6 @@
 # M0.2 — Trading Desk Requirements and Technology Decisions
 
-**Status:** Core owner decisions recorded; remaining scope and numerical policies open  
+**Status:** Core owner decisions and M0.3 policies recorded; external data permissions and broker entitlement verification remain open  
 **Phase:** 0 — Foundation
 
 This worksheet converts the initial reference architecture into explicit project decisions. Items marked **Proposed** are recommendations, not approved implementation requirements.
@@ -86,22 +86,22 @@ The owner has approved the two-desk model and the following M0.3 settings. The d
 
 Every state change must be timestamped and attributable. An AI agent cannot approve its own promotion.
 
-## 9. Remaining decisions before implementation
+## 9. M0.3 operational decisions and external gates
 
-1. Define implementation details for approved liquidity filters: traded-value/AUM sources, rolling-window and holiday handling, stale-data rules, and current exchange restriction status.
-2. Confirm the end-of-day research cadence.
-3. Define operational details for the approved concentration methodology: sector taxonomy/source, valuation timestamp, stale-data policy and exception handling for incomplete ETF look-through.
-4. Classification cadence is approved: quarterly review plus event-driven flags for material events; implementation should define the review workflow and owner approval record.
-6. Define strategy-specific holding periods, exits and time stops within the agreed swing (3–20 trading days) and positional (20–90 trading days) working ranges.
-7. Allocate the ₹2,50,000 paper capital across strategies and set numerical risk limits.
-8. Select benchmarks, minimum evidence and sample-size requirements.
-9. Confirm whether the first Lab should evaluate a transparent baseline strategy before AI-generated hypotheses.
+Owner-approved operational calculation conventions are documented in [Market Data and Liquidity Policy](../research/market-data-and-liquidity-policy.md) and [Operating Mandates](../mandates/operating-mandates.md). This includes the 20-completed-session traded-value calculation, holiday/missing-file behaviour, ETF AUM source and freshness, restriction-status refresh and fail-closed eligibility outcomes.
+
+Remaining external gates are not policy choices and cannot be assumed:
+1. Confirm NSE public-report automated ingestion/storage rights for internal research and paper use, or select a licensed provider with appropriate rights.
+2. Confirm HDFC SKY Holdings API is production-enabled for this account and can be isolated to read-only permissions. If not, use manual owner-exported portfolio files.
+3. Confirm source-provider coverage, correction handling and operational access before enabling automated ingestion.
+
+Other M0.3 owner decisions are approved: end-of-day cadence; concentration methodology and sector taxonomy; quarterly/event-driven classification review; swing/positional horizons; ₹2,50,000 50:50 paper allocation; numerical risk limits; benchmarks and evidence gates. See Operating Mandates and Risk and Safety.
 
 ## 10. Next implementation milestone
 
 **M1.0 — Research Desk contracts**
 - Define versioned schemas for portfolio snapshots, holdings, research ideas, evidence and judgements.
-- Define source allowlist and evidence requirements.
+- Define source allowlist and evidence requirements, including data licensing and provenance checks.
 - Define Chief/Scout/Judge input/output contracts.
 - Define a model gateway contract for self-hosted and cloud providers.
 - Create fixtures and schema-validation tests.
