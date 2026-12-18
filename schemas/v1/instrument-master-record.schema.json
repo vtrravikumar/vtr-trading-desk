@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vtrrk.in/schemas/trading-desk/v1/instrument-master-record.schema.json",
+  "title": "Instrument Master Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","isin","symbol","exchange","instrument_name","asset_class","status","source","effective_from"],
+  "properties": {
+    "schema_version": {"const":"1.0.0"},
+    "isin": {"type":"string","pattern":"^[A-Z]{2}[A-Z0-9]{10}$"},
+    "symbol": {"type":"string","minLength":1},
+    "exchange": {"enum":["NSE"]},
+    "instrument_name": {"type":"string","minLength":1},
+    "asset_class": {"enum":["direct_equity","equity_etf","commodity_etf","invit_reit","debt_fixed_income","other","unknown"]},
+    "sector": {"type":["string","null"]},
+    "industry": {"type":["string","null"]},
+    "basic_industry": {"type":["string","null"]},
+    "macro_economic_sector": {"type":["string","null"]},
+    "owner_classification": {"enum":["core","tactical_satellite","unclassified"]},
+    "status": {"enum":["active","inactive","unknown"]},
+    "effective_from": {"type":"string","format":"date"},
+    "effective_to": {"type":["string","null"],"format":"date"},
+    "source": {
+      "type":"object","additionalProperties":false,
+      "required":["provider","reference","as_of_date"],
+      "properties":{
+        "provider":{"type":"string"},
+        "reference":{"type":"string"},
+        "as_of_date":{"type":"string","format":"date"},
+        "version":{"type":["string","null"]}
+      }
+    }
+  }
+}
