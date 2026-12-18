@@ -1,6 +1,6 @@
 # Risk and Safety Principles
 
-**Status:** Design policy for all phases. Numerical limits remain to be approved.
+**Status:** Design policy for all phases. Numerical Trading Desk limits remain to be approved.
 
 ## 1. Non-negotiable rules
 
@@ -11,16 +11,32 @@
 5. Missing, stale, inconsistent or untrusted critical input means FAIL.
 6. The Risk Wall may reduce or reject a proposal, never increase its risk.
 7. Every state-changing action must be attributable and auditable.
-8. A kill switch must prevent new orders; cancellation and position handling must follow a separately tested incident policy.
+8. Investment and Trading Desk capital, ledgers, positions, P&L and risk budgets remain separate.
+9. Investment Desk portfolio changes require explicit human approval.
+10. A kill switch must prevent new orders; cancellation and position handling follow a separately tested incident policy.
 
-## 2. Risk dimensions
+## 2. Desk-specific risk
+
+### Investment Desk
+- Initial portfolio monitoring includes single-name and sector concentration.
+- Previously stated 10% single-name and 30% sector levels are review/alert thresholds pending confirmation and precise calculation definitions.
+- Crossing a threshold triggers explanation and review, never an automatic sale.
+- Core and tactical/satellite holdings must be distinguishable.
+- No portfolio order or rebalancing action occurs without explicit owner approval.
+
+### Trading Desk
+- Every strategy has a separate virtual allocation and risk budget.
+- Swing and positional strategies have separate limits and performance reporting.
+- Numerical limits are not yet approved; no implementation may invent them.
+- Aggregate exposure may be monitored across both desks, while accounting and risk budgets remain separate.
+
+## 3. Risk dimensions
 
 The Risk Wall must eventually evaluate, at minimum:
-
 - Per-order notional and quantity.
 - Per-instrument position and concentration.
 - Sector and correlated exposure.
-- Total gross and net portfolio exposure.
+- Total gross and net exposure.
 - Available cash, margin and buying power.
 - Daily realised and unrealised loss.
 - Drawdown and consecutive-loss controls.
@@ -33,7 +49,7 @@ The Risk Wall must eventually evaluate, at minimum:
 
 Exact numbers and calculation conventions require explicit owner approval before paper trading.
 
-## 3. PASS / CUT / FAIL semantics
+## 4. PASS / CUT / FAIL semantics
 
 - **PASS:** The proposed order satisfies every required check without modification.
 - **CUT:** The proposed size or exposure is reduced by deterministic rules, and the resulting order passes all checks. The reduction and reason are recorded.
@@ -41,55 +57,37 @@ Exact numbers and calculation conventions require explicit owner approval before
 
 No warning-only result may silently become a PASS. Unknown states are FAIL.
 
-## 4. Loss measurement
+## 5. Loss measurement
 
-Daily loss and drawdown controls must explicitly define:
-- Valuation timestamp and timezone.
-- Starting equity and treatment of deposits/withdrawals.
-- Realised and unrealised P&L.
-- Fees, taxes and other trading costs.
-- Treatment of open positions and corporate actions.
-- Behaviour across market holidays and restart/recovery.
+Daily loss and drawdown controls must explicitly define valuation timestamp/timezone, starting equity, deposits/withdrawals, realised and unrealised P&L, fees/taxes, open positions, corporate actions and reset behaviour. A process restart must not reset loss controls.
 
-Controls must not reset simply because a process restarts or a calendar boundary is crossed unless the policy explicitly defines the reset.
+## 6. Kill switch
 
-## 5. Kill switch
+The kill switch should block new order intents, cancel eligible pending orders through a separately controlled path, alert the operator, preserve audit evidence and require explicit human acknowledgement before re-enabling.
 
-The kill switch should be able to:
-- Block new order intents immediately.
-- Cancel eligible pending orders through a separately controlled path.
-- Raise an operator alert.
-- Preserve state and audit evidence.
-- Require explicit human acknowledgement before re-enabling.
+Trigger examples include stale data, repeated losses, unexpected order states, broker disconnection, reconciliation failure, abnormal price moves or audit-storage failure.
 
-Trigger examples include stale market data, repeated losses, unexpected order states, broker disconnection, reconciliation failure, abnormal price moves or audit-storage failure.
+A kill switch does not automatically guarantee that open positions are closed. Position liquidation is a separate policy.
 
-A kill switch does not automatically guarantee that open positions are closed. Position liquidation is a separate policy and must not be improvised during an incident.
-
-## 6. Human approval
+## 7. Human approval
 
 Human approval is required for:
-- Risk-policy changes.
+- Investment Desk portfolio changes and rebalancing.
+- Risk-policy changes and numerical limits.
 - Strategy promotion.
 - Enabling a new instrument universe.
 - Enabling any broker connection.
 - Any live-trading capability.
 - Restart after a critical safety halt, where defined by incident policy.
 
-Approval records must identify the person, time, scope, policy version and relevant artefacts.
+Approval records identify the person, time, scope, policy version and relevant artefacts.
 
-## 7. Testing requirements
+## 8. Testing requirements
 
-Risk controls require:
-- Unit tests at boundaries and just beyond boundaries.
-- Property/invariant tests for exposure and sizing.
-- Fault-injection tests for missing/stale data and service outages.
-- Restart and duplicate-message tests.
-- Reconciliation tests for partial fills, rejects and unknown order status.
-- Proof that AI-generated text cannot alter control configuration.
+Risk controls require boundary tests, invariant/property tests, fault injection, restart and duplicate-message tests, reconciliation tests and proof that AI-generated text cannot alter control configuration.
 
-## 8. India-specific compliance review
+## 9. India-specific compliance review
 
-Before any real-market deployment in India, the project must obtain a current review of applicable SEBI, exchange, broker, tax, data-use and algorithmic-trading requirements. The rules may change and depend on the exact user, broker, strategy, infrastructure and execution model. This document is not legal or tax advice.
+Before any real-market deployment in India, obtain a current review of applicable SEBI, exchange, broker, tax, data-use and algorithmic-trading requirements. Requirements depend on the user, broker, strategy, infrastructure and execution model. This document is not legal or tax advice.
 
 No live deployment is authorised by this document.
