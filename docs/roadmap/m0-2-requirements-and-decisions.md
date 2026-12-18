@@ -10,8 +10,8 @@ This worksheet converts the initial reference architecture into explicit project
 | Decision | Starting point | Status |
 |---|---|---|
 | Market | Indian listed markets | Proposed |
-| Exchange | NSE first; BSE only where required | Proposed |
-| Instruments | Liquid cash-equity shares and ETFs | Proposed |
+| Exchange | NSE only for initial universe | Owner-approved (2026-12-18) |
+| Instruments | NSE-listed cash-equity shares and ETFs | Owner-approved (2026-12-18) |
 | Derivatives | Excluded from initial scope | Proposed |
 | Trading mode | Research → backtest → paper only | Agreed principle |
 | Live execution | Out of scope until separate approval | Agreed principle |
@@ -66,13 +66,17 @@ Evaluate official API availability, sandbox support, order lifecycle, rate limit
 
 ## 7. Operating mandates
 
-The owner has approved the two-desk model. The detailed policy is in [Operating Mandates](../mandates/operating-mandates.md).
+The owner has approved the two-desk model and the following M0.3 settings. The detailed policy is in [Operating Mandates](../mandates/operating-mandates.md).
 
 - **Investment Desk:** read-only portfolio monitoring, company research, allocation/concentration analysis, watchlists and proposed rebalancing. No portfolio action without explicit human approval. Core and tactical/satellite holdings are classified separately.
 - **Trading Desk:** systematic swing and positional strategy discovery, testing and paper trading. Each strategy has its own ID, virtual capital allocation, risk budget, benchmark, cost model and performance record.
 - The desks may share approved market/reference data but keep separate ledgers, capital, positions, P&L and risk budgets.
 - Aggregate exposure may be displayed for oversight without merging desk accounting.
-- Previously stated 10% single-name and 30% sector levels are proposed Investment Desk review/alert thresholds, not automatic sell rules. Their calculation conventions and continued applicability need confirmation.
+- Investment Desk concentration thresholds: retain 10% single-name and 30% sector as review/alert thresholds, not automatic sell rules. Calculation conventions remain to be defined.
+- Core/Tactical/Unclassified classification is manual by the owner; AI may recommend but cannot change classifications without approval.
+- Initial Trading Desk paper capital: ₹2,50,000 simulated starting capital; this is not live/funded capital. Per-strategy allocations and numerical risk limits remain open.
+- Initial universe: NSE-listed cash-equity shares and ETFs only; derivatives and BSE-only instruments excluded initially.
+- Working holding periods: swing 3–20 trading days; positional 20–90 trading days. Strategy-specific exits and time stops remain mandatory.
 - No numerical Trading Desk risk budget is approved yet.
 
 ## 8. Research and strategy lifecycle
@@ -83,13 +87,13 @@ Every state change must be timestamped and attributable. An AI agent cannot appr
 
 ## 9. Remaining decisions before implementation
 
-1. Confirm NSE cash equities and ETFs as the initial universe.
+1. Define liquidity filters and instrument eligibility within the approved NSE cash-equity/ETF universe.
 2. Confirm the end-of-day research cadence.
 3. Define the Investment Desk concentration calculation denominator and treatment of cash, ETFs, REITs and InvITs.
-4. Confirm whether the 10% single-name and 30% sector review thresholds remain current.
-5. Define core/tactical classification workflow and review cadence.
-6. Define swing and positional holding-period boundaries per strategy.
-7. Set Trading Desk virtual capital allocations and numerical risk limits.
+4. Define the denominator and look-through methodology for the confirmed 10% single-name and 30% sector review thresholds.
+5. Define core/tactical classification review cadence (owner classification is manual).
+6. Define strategy-specific holding periods, exits and time stops within the agreed swing (3–20 trading days) and positional (20–90 trading days) working ranges.
+7. Allocate the ₹2,50,000 paper capital across strategies and set numerical risk limits.
 8. Select benchmarks, minimum evidence and sample-size requirements.
 9. Confirm whether the first Lab should evaluate a transparent baseline strategy before AI-generated hypotheses.
 
