@@ -21,6 +21,9 @@ The two desks may share approved reference data but maintain separate ledgers, c
 
 ## Consequences
 
+- Swing and Positional use Nifty 500 TRI as the primary benchmark, with Nifty MidSmallcap 400 TRI as secondary market context and Nifty 50 TRI as a large-cap reference. ETF strategies also compare with their underlying index TRI where available.
+- Historical, out-of-sample, walk-forward and paper-trading evidence gates are defined in the Operating Mandates and Risk and Safety policy. Promotion requires explicit owner approval.
+
 - Separate domain models and ledgers are required.
 - Investment Desk begins read-only.
 - Trading Desk paper capital is set to ₹2,50,000, split equally between Swing and Positional. Initial numerical paper risk limits are recorded in the Operating Mandates and Risk and Safety policy; all are simulation-only.
@@ -30,4 +33,4 @@ The two desks may share approved reference data but maintain separate ledgers, c
 
 ## Revisit when
 
-The initial instrument universe, portfolio exposure methodology, family capital split and initial paper-trading risk policy are approved. Operational data conventions and benchmark/evidence requirements remain to be resolved.
+The initial instrument universe, portfolio exposure methodology, family capital split, initial paper-trading risk policy, benchmarks and strategy-evidence gates are approved. Operational data conventions and provider permissions remain to be resolved.
