@@ -49,7 +49,15 @@ The owner previously expressed portfolio rebalancing guardrails of:
 - Single-name concentration: **10%**
 - Sector concentration: **30%**
 
-For the initial design these are **review/alert thresholds**, not automatic sell instructions or guaranteed hard limits. The owner explicitly confirmed retaining these thresholds on 2026-12-18. The calculation denominator, sector classification, look-through exposure and exception policy must still be explicitly defined before implementation. Crossing a threshold triggers analysis and an owner-facing explanation; it does not trigger a trade.
+For the initial design these are **review/alert thresholds**, not automatic sell instructions or guaranteed hard limits. The owner explicitly confirmed retaining these thresholds on 2026-12-18. **Owner-approved concentration methodology (2026-12-18):**
+- **Denominator:** total current market value of the Investment Desk's direct equity holdings plus ETF holdings.
+- **Cash and fixed deposits:** excluded from this denominator; report them separately rather than allowing them to dilute equity concentration.
+- **Single-stock exposure:** combine direct holdings with the relevant underlying stock exposure inside ETFs, where reliable look-through holdings and weights are available.
+- **Sector exposure:** combine direct equity exposure with ETF underlying sector exposure, where reliable look-through data is available.
+- **Incomplete look-through:** mark the affected exposure as unknown/unresolved; never silently treat missing ETF constituents or weights as zero.
+- **Other asset classes:** do not silently include them in this denominator. Report separately until a methodology is explicitly approved.
+
+Crossing a threshold triggers analysis and an owner-facing explanation; it does not trigger a trade. The implementation must document valuation timestamps, source data, treatment of stale/missing constituent weights, and avoid double-counting ETF market value and its underlying exposures.
 
 ### Core and tactical classification
 
@@ -173,8 +181,7 @@ Every transition must be timestamped and attributable. AI agents may propose tra
 
 The following must be decided rather than guessed:
 - Initial Trading Desk universe: **NSE-listed cash-equity shares and ETFs only** (owner-approved 2026-12-18); derivatives and BSE-only instruments are outside the initial scope.
-- Define the Investment Desk portfolio denominator and treatment of funds, ETFs, REITs/InvITs and cash for concentration calculations.
-- Concentration thresholds confirmed: retain 10% single-name and 30% sector review/alert thresholds; define denominator and look-through methodology.
+- Concentration methodology approved: denominator is current market value of direct equity plus ETF holdings; exclude cash and FDs. Attribute ETF exposure to underlying stocks/sectors where reliable look-through data exists; mark missing look-through as unknown. Other asset classes remain separately reported pending an explicit rule.
 - Core/tactical classification workflow confirmed as manual owner classification; define review cadence.
 - Initial working holding periods confirmed: swing 3–20 trading days; positional 20–90 trading days. Individual strategies must specify their own exit rules.
 - Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation** (owner-approved 2026-12-18). This is simulated capital only, not funded/live capital; per-strategy allocation and numerical risk limits remain to be defined.
