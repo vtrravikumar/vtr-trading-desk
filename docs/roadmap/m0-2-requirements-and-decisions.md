@@ -17,6 +17,8 @@ This worksheet converts the initial reference architecture into explicit project
 | Live execution | Out of scope until separate approval | Agreed principle |
 | Trading horizon | To be selected; avoid intraday complexity initially | Open |
 | Strategy family | To be selected after research/data review | Open |
+| Operating desks | Investment Desk + Trading Desk, with separate mandates and risk policies | **Agreed — Option 3** |
+| Initial broker | HDFC Securities / HDFC SKY as the first candidate integration | **Agreed direction; API onboarding pending** |
 
 ## 2. Candidate operating model
 
@@ -63,7 +65,7 @@ Do not assume free or unofficial endpoints are suitable for systematic research 
 
 ## 5. Broker and paper-trading requirements
 
-Broker selection is deferred. Evaluation criteria:
+HDFC SKY is the first broker candidate for integration. The integration must begin read-only and remain optional behind a broker adapter. See [HDFC SKY integration notes](../integrations/hdfc-sky.md). Evaluation criteria:
 - Official API and current documentation.
 - Availability of a genuine paper/sandbox environment.
 - Order types and lifecycle visibility.
@@ -74,7 +76,25 @@ Broker selection is deferred. Evaluation criteria:
 
 A simulated internal execution adapter may be used before broker paper trading, but it must be clearly labelled as a simulator and must not be presented as broker-confirmed paper execution.
 
-## 6. Research and strategy lifecycle
+## 6. Two operating desks
+
+The platform will support two distinct operating desks:
+
+### Investment Desk
+- Read and analyse holdings, cash and portfolio history.
+- Monitor allocation, concentration, sector exposure and drift.
+- Produce research and proposed rebalancing actions.
+- Require human approval for all portfolio changes.
+
+### Trading Desk
+- Discover and test systematic strategies.
+- Maintain separate strategy capital, positions, P&L and risk limits.
+- Progress through backtesting and paper trading before any live capability.
+- Require its own approval and execution controls.
+
+The desks may share market data, instrument reference data, research evidence and infrastructure. They must not silently share capital, positions, performance attribution or risk budgets. Portfolio-level aggregate exposure should still be visible to the Risk Wall where legally and technically permitted.
+
+## 7. Research and strategy lifecycle
 
 Every idea should move through explicit states:
 
@@ -82,15 +102,15 @@ Every idea should move through explicit states:
 
 A failed check moves an idea to a rejected or needs-research state with a reason. State changes must be recorded; an AI agent cannot promote its own idea.
 
-## 7. Decisions requiring owner confirmation
+## 8. Decisions requiring owner confirmation
 
 1. Confirm NSE cash equities and ETFs as the initial universe.
 2. Choose a starting holding horizon (e.g. multi-day swing or longer-term positional).
 3. Confirm end-of-day research as the first operating cadence.
-4. Decide whether the initial objective is portfolio investing support, systematic strategy research, or both.
+4. The two-desk objective is confirmed: Investment Desk and Trading Desk, kept operationally and financially separate.
 5. Agree whether the first Lab should evaluate one transparent baseline strategy before exploring AI-generated strategies.
 
-## 8. Recommended first implementation milestone
+## 9. Recommended first implementation milestone
 
 After the above scope is confirmed:
 
@@ -101,6 +121,6 @@ After the above scope is confirmed:
 - Create sample fixtures and schema validation tests.
 - Implement a research-only workflow with no broker or order capability.
 
-## 9. Guardrail
+## 10. Guardrail
 
 No broker credentials, live order endpoints, or live-trading code should be introduced during M0.2 or Phase 1.
