@@ -1,6 +1,6 @@
 # VTR Trading Desk — Operating Mandates
 
-**Status:** Owner-approved operating direction; numerical trading limits and implementation details remain open.  
+**Status:** Owner-approved operating direction; M0.3 owner decisions recorded; detailed risk limits and implementation items remain open.  
 **Date:** 2026-12-18
 
 ## 1. Purpose and separation
@@ -49,7 +49,7 @@ The owner previously expressed portfolio rebalancing guardrails of:
 - Single-name concentration: **10%**
 - Sector concentration: **30%**
 
-For the initial design these are **review/alert thresholds**, not automatic sell instructions or guaranteed hard limits. The calculation denominator, treatment of cash/ETFs/REITs/InvITs, sector classification, look-through exposure and exception policy must be explicitly defined before implementation. Crossing a threshold triggers analysis and an owner-facing explanation; it does not trigger a trade.
+For the initial design these are **review/alert thresholds**, not automatic sell instructions or guaranteed hard limits. The owner explicitly confirmed retaining these thresholds on 2026-12-18. The calculation denominator, sector classification, look-through exposure and exception policy must still be explicitly defined before implementation. Crossing a threshold triggers analysis and an owner-facing explanation; it does not trigger a trade.
 
 ### Core and tactical classification
 
@@ -57,6 +57,8 @@ Each holding should be explicitly classified as one of:
 - **Core:** long-term holding with a documented thesis, intended role and review conditions.
 - **Tactical/Satellite:** smaller, thesis-specific exposure with a defined reason for holding and exit/review conditions.
 - **Unclassified:** awaiting owner review; the system must not infer classification from a ticker or holding duration.
+
+**Classification workflow (owner decision, 2026-12-18):** The owner classifies holdings manually. The system may recommend a classification or flag a possible change, but must leave the holding unchanged until the owner approves it. Unclassified remains the default for holdings not yet reviewed.
 
 The desk should flag tactical positions that grow beyond their approved role and core holdings whose original thesis or risk profile materially changes.
 
@@ -89,16 +91,23 @@ The Trading Desk is not an extension of the Investment Desk and does not manage 
 Maintain two separate strategy families:
 
 **Swing**
-- Working horizon: multiple market sessions, typically days to weeks.
+- Owner-approved working holding period: **3–20 trading days** (2026-12-18).
+- Candidate approaches may include trend continuation, breakouts, pullbacks and momentum.
+
+**Positional**
+- Owner-approved working holding period: **20–90 trading days** (2026-12-18).
+- Candidate approaches may combine trend, sector/market regime and fundamental context.
+
+These are the agreed initial working ranges; an individual strategy must still define its own expected holding period, maximum holding period, and exit/time-stop rules.
+
+<!-- Previous generic horizon descriptions superseded by the owner-approved ranges. -->
+
+**Legacy descriptions**
+- Swing: multiple market sessions, typically days to weeks.
 - Candidate approaches may include trend continuation, breakouts, pullbacks and momentum.
 - Each strategy must define entry, exit, stop/invalidation, time stop, liquidity requirements and costs.
 
-**Positional**
-- Working horizon: weeks to months.
-- Candidate approaches may combine trend, sector/market regime and fundamental context.
-- Each strategy must define thesis validity, entry/exit conditions, review cadence and costs.
-
-These are working descriptions, not hard universal holding-period cutoffs. Each strategy specification must declare its own expected holding period and maximum holding period.
+- Positional: weeks to months.
 
 ### Responsibilities
 
@@ -170,12 +179,12 @@ Every transition must be timestamped and attributable. AI agents may propose tra
 ## 7. Open items before implementation
 
 The following must be decided rather than guessed:
-- Confirm the initial market/instrument universe.
+- Initial Trading Desk universe: **NSE-listed cash-equity shares and ETFs only** (owner-approved 2026-12-18); derivatives and BSE-only instruments are outside the initial scope.
 - Define the Investment Desk portfolio denominator and treatment of funds, ETFs, REITs/InvITs and cash for concentration calculations.
-- Confirm whether the 10% single-name and 30% sector levels remain the desired alert thresholds.
-- Define core/tactical classification workflow and review cadence.
-- Define swing and positional strategy holding-period boundaries per strategy.
-- Set Trading Desk virtual capital allocation and numerical risk limits.
+- Concentration thresholds confirmed: retain 10% single-name and 30% sector review/alert thresholds; define denominator and look-through methodology.
+- Core/tactical classification workflow confirmed as manual owner classification; define review cadence.
+- Initial working holding periods confirmed: swing 3–20 trading days; positional 20–90 trading days. Individual strategies must specify their own exit rules.
+- Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation** (owner-approved 2026-12-18). This is simulated capital only, not funded/live capital; per-strategy allocation and numerical risk limits remain to be defined.
 - Select benchmarks and minimum evidence/sample requirements.
 - Confirm data provider permissions and HDFC SKY read-only API availability.
 
