@@ -1,0 +1,97 @@
+# Phased Delivery Roadmap
+
+The project advances through evidence-based gates. A phase may be paused, revised or abandoned if its criteria are not met.
+
+## Phase 0 — Foundation
+
+**Status: In progress**
+
+Deliverables:
+- Project charter and scope.
+- Architecture and component boundaries.
+- Risk and safety principles.
+- Initial data, audit and security standards.
+- GitHub-first development workflow.
+- Decision log and issue-based backlog.
+
+Exit criteria:
+- Initial market and instrument scope agreed.
+- Research-only operating model agreed.
+- Architecture and safety policy reviewed.
+- First implementation issues have acceptance criteria.
+- No unresolved ambiguity about the prohibition on live trading in early phases.
+
+## Phase 1 — Research Desk
+
+Deliverables:
+- Chief orchestration workflow.
+- Scout research workflow using approved sources.
+- Judge challenge/verdict workflow.
+- Versioned research idea and evidence schemas.
+- Source/time provenance and audit records.
+- Daily research report.
+
+Constraints:
+- Read-only research; no orders.
+- No claim that a research signal is profitable.
+- AI output is validated against schemas and treated as untrusted.
+
+Exit criteria:
+- Repeated research runs produce complete, traceable records.
+- Unsupported claims and missing sources are explicitly surfaced.
+- Judge can reject ideas with structured reasons.
+- Failures/timeouts do not produce implied approval.
+- Operator can reproduce a report from stored inputs and versions.
+
+## Phase 2 — Validation Lab
+
+Deliverables:
+- Deterministic strategy interface.
+- Data ingestion and quality checks.
+- Historical simulation engine.
+- Brokerage, fees, taxes, slippage and impact assumptions as appropriate.
+- Train/development and untouched out-of-sample evaluation.
+- Walk-forward and regime analysis.
+- Reproducible reports and artefact storage.
+
+Exit criteria:
+- No look-ahead or survivorship leakage in the supported data workflow.
+- Data and strategy versions are recorded.
+- Costs and assumptions are explicit.
+- Independent reruns reproduce results within defined tolerances.
+- Strategy evaluation includes drawdown, turnover, exposure and risk-adjusted metrics, not just return.
+- Holdout data has not been repeatedly used to tune the strategy.
+
+## Phase 3 — Paper Trading
+
+Deliverables:
+- Deterministic Risk Wall.
+- Paper execution adapter.
+- Order lifecycle and idempotency.
+- Position/cash ledger and reconciliation.
+- Kill switch and operator alerts.
+- Monitoring, restart and incident procedures.
+
+Exit criteria:
+- Risk tests pass, including fault injection.
+- No duplicate orders during retries/restarts.
+- All paper orders and fills reconcile.
+- Stale data, service loss and unknown order status fail safely.
+- Paper operation spans sufficiently varied market conditions, with duration and sample size agreed before the test.
+- Results and operational incidents are reviewed.
+
+## Phase 4 — Controlled Live Pilot
+
+**Not authorised or scheduled. Requires a separate explicit decision.**
+
+Prerequisites:
+- Current legal/regulatory/broker review for intended deployment.
+- Broker permissions and approved integration.
+- Independent security review and credential isolation.
+- Approved numerical risk policy and capital limits.
+- Manual approval and emergency procedures.
+- Evidence from sufficiently long paper operation.
+- Tested monitoring, audit, reconciliation and recovery.
+- Explicit owner sign-off.
+
+The first live pilot, if ever approved, must be small, constrained, observable and easy to stop. Passing earlier phases does not automatically approve this phase.
