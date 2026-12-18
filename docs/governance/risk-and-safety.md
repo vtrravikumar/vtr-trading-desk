@@ -34,9 +34,11 @@
 
 ### Trading Desk
 - Initial paper-trading virtual capital is ₹2,50,000 total (owner-approved 2026-12-18); this is simulation capital only, not live/funded capital.
-- Every strategy has a separate virtual allocation and risk budget within that approved pool.
+- Owner approved an equal starting allocation: ₹1,25,000 to Swing and ₹1,25,000 to Positional.
+- Every strategy has a separate virtual allocation and risk budget within its strategy-family allocation.
 - Swing and positional strategies have separate limits and performance reporting.
-- Per-strategy allocations and numerical risk limits are not yet approved; no implementation may invent them.
+- Numerical risk limits within each allocation are not yet approved; no implementation may invent them.
+- Any later change to the 50:50 family allocation requires explicit owner approval and documented evidence.
 - Aggregate exposure may be monitored across both desks, while accounting and risk budgets remain separate.
 
 ## 3. Risk dimensions
