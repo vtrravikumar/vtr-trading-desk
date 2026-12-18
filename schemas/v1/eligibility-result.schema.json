@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vtrrk.in/schemas/trading-desk/v1/eligibility-result.schema.json",
+  "title": "Instrument Eligibility Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "instrument_id",
+    "evaluation_date",
+    "status",
+    "reason_codes",
+    "liquidity_window",
+    "average_daily_traded_value_inr",
+    "threshold_inr",
+    "source_permission_status",
+    "computed_at",
+    "policy_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "instrument_id": {
+      "type": "string"
+    },
+    "evaluation_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "enum": [
+        "eligible",
+        "ineligible",
+        "unresolved"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "below_traded_value_threshold",
+          "insufficient_sessions",
+          "missing_session_data",
+          "stale_market_data",
+          "invalid_market_data",
+          "stale_or_missing_aum",
+          "below_aum_threshold",
+          "sme_listing",
+          "suspended",
+          "restricted_trading",
+          "unknown_instrument_status",
+          "source_permission_unverified",
+          "source_conflict"
+        ]
+      }
+    },
+    "liquidity_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "session_count",
+        "start_date",
+        "end_date",
+        "session_dates"
+      ],
+      "properties": {
+        "session_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "start_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "session_dates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "date"
+          },
+          "maxItems": 20
+        }
+      }
+    },
+    "average_daily_traded_value_inr": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "threshold_inr": {
+      "type": "number",
+      "minimum": 0
+    },
+    "etf_aum_inr": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "etf_aum_as_of_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "source_permission_status": {
+      "enum": [
+        "approved",
+        "unverified",
+        "prohibited"
+      ]
+    },
+    "computed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "policy_version": {
+      "type": "string"
+    },
+    "data_references": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

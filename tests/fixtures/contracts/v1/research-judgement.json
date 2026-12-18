@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "judgement_id": "fixture-judgement-001",
+  "idea_id": "fixture-idea-001",
+  "agent_role": "scout",
+  "task_version": "1.0.0",
+  "prompt_version": "fixture-prompt-1",
+  "model_provider": "synthetic-fixture",
+  "model_version": "none",
+  "scored_at": "2026-12-18T18:20:00+05:30",
+  "status": "abstained",
+  "dimensions": {
+    "relevance": 2,
+    "novelty": null,
+    "materiality": 1,
+    "polarity": "unknown"
+  },
+  "evidence_ids": [
+    "fixture-evidence-001"
+  ],
+  "limitations": [
+    "Synthetic fixture only; no inference or trading recommendation."
+  ],
+  "model_confidence_label": null
+}
