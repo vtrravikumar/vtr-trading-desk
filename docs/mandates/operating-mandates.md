@@ -1,6 +1,6 @@
 # VTR Trading Desk — Operating Mandates
 
-**Status:** Owner-approved operating direction and initial paper-trading risk limits recorded; implementation details and evidence requirements remain open.  
+**Status:** Owner-approved operating direction, initial paper-trading risk limits, benchmarks and evidence gates recorded; operational data conventions and provider permissions remain open.  
 **Date:** 2026-12-18
 
 ## 1. Purpose and separation
@@ -162,6 +162,48 @@ Definitions and enforcement:
 - **Gap/slippage caveat:** actual losses may exceed planned stop risk in a gap, halt or illiquid market. The simulator must model conservative slippage and gap scenarios and report breaches rather than hiding them.
 - These are initial paper-only limits. Any modification requires explicit owner approval, versioned policy change and audit record. They do not authorise live trading.
 
+### Benchmarks and strategy-evidence gates (owner-approved 2026-12-18)
+
+**Benchmark policy**
+- **Primary benchmark for Swing and Positional:** Nifty 500 TRI.
+- **Secondary market-context benchmark:** Nifty MidSmallcap 400 TRI.
+- **Large-cap reference:** Nifty 50 TRI.
+- For an ETF-focused strategy, additionally compare against the ETF's own underlying index total-return version where a reliable, comparable series is available.
+- Use total-return series where available so dividends are treated consistently. Record the exact index variant, data vendor/source, currency, observation calendar and data timestamp. Do not silently substitute a price index for a TRI series; disclose any proxy and its limitations.
+- Benchmark comparisons must use aligned dates and the same cash-flow, fee and tax assumptions. These are evaluation references, not investable portfolio allocations.
+
+**Gate 1 — Historical backtest**
+- Prefer at least five years of suitable historical data, where available, and include materially different market regimes (bull, bear and sideways).
+- Require at least 100 completed trades for an initial statistical review. If the strategy naturally produces fewer trades, classify the evidence as insufficient rather than relaxing the threshold silently.
+- Include realistic brokerage, statutory charges, taxes where applicable, bid/ask spread, slippage and market impact assumptions.
+- Address survivorship bias, look-ahead bias, corporate actions, delisted securities, point-in-time universe membership and data gaps.
+- Record all assumptions, code/version identifiers and data provenance.
+
+**Gate 2 — Out-of-sample validation**
+- Reserve at least 30% of the eligible historical period as untouched out-of-sample data.
+- Do not tune parameters, select features or make discretionary rule changes using the reserved period.
+- Use walk-forward validation and report each test window, not only a blended headline.
+- Report in-sample, out-of-sample and walk-forward results separately. A failed out-of-sample result blocks promotion to paper trading until a new hypothesis/version is independently tested.
+
+**Gate 3 — Paper trading**
+- Minimum observation period: six calendar months.
+- Minimum sample: 20 completed paper trades. If 20 trades are not completed, extend observation up to 12 months; if the sample is still insufficient, retain the strategy as inconclusive.
+- Preserve the strategy version and rules throughout the evaluation. A material rule/parameter change creates a new version and restarts the relevant validation clock.
+- Record signals, intended and simulated fills, rejected orders, costs, slippage, missed trades, data outages and Risk Wall decisions.
+
+**Gate 4 — Promotion review**
+- Positive net performance after all modelled costs over the paper evaluation period.
+- Better risk-adjusted performance than the primary benchmark over comparable periods, with sample size and uncertainty disclosed.
+- Drawdown and all risk controls remain within approved limits; no unresolved risk-limit breach.
+- No unresolved data-quality, operational, reconciliation, security or audit failures.
+- Review performance across market regimes and out-of-sample windows; report uncertainty and avoid treating a small sample as proof.
+- Promotion requires explicit owner approval. Passing these gates does not guarantee future profitability and does not authorise live trading.
+
+**Mandatory strategy report**
+- Net and benchmark-relative returns; maximum drawdown; volatility; Sharpe and Sortino ratios with calculation conventions; profit factor; win rate; average win/loss; trade count; average holding period; turnover; costs and slippage; exposure; and performance by market regime and validation window.
+- Show benchmark series, strategy series, date range, data source, strategy/code version and assumptions.
+- Report failed tests and operational incidents alongside successful results. Do not rank strategies on win rate alone.
+
 ### Strategy isolation
 
 Every strategy must have:
@@ -170,7 +212,7 @@ Every strategy must have:
 - Written thesis and rule specification.
 - Separate virtual capital allocation and risk budget.
 - Instrument universe and liquidity criteria.
-- Benchmark and evaluation period.
+- Benchmark and evaluation period, using the approved benchmark policy and evidence gates.
 - Entry, exit, sizing and stop/invalidation rules.
 - Full cost model.
 - Backtest and paper-trading records.
@@ -220,13 +262,13 @@ Every transition must be timestamped and attributable. AI agents may propose tra
 
 ## 7. Open items before implementation
 
-The following must be decided rather than guessed:
+The following operational items must be decided rather than guessed:
 - Initial Trading Desk universe: **NSE-listed cash-equity shares and ETFs only** (owner-approved 2026-12-18); derivatives and BSE-only instruments are outside the initial scope.
 - Concentration methodology approved: denominator is current market value of direct equity plus ETF holdings; exclude cash and FDs. Attribute ETF exposure to underlying stocks/sectors where reliable look-through data exists; mark missing look-through as unknown. Other asset classes remain separately reported pending an explicit rule.
 - Core/tactical classification workflow confirmed as manual owner classification; define review cadence.
 - Initial working holding periods confirmed: swing 3–20 trading days; positional 20–90 trading days. Individual strategies must specify their own exit rules.
-- Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation**, split equally between the two strategy families (owner-approved 2026-12-18): **₹1,25,000 Swing** and **₹1,25,000 Positional**. This is simulated capital only, not funded/live capital. The split is a starting allocation, not a performance-based weighting; any later change requires explicit owner approval and documented evidence. Numerical risk limits within each allocation remain to be defined.
-- Select benchmarks and minimum evidence/sample requirements.
+- Initial Trading Desk paper-trading virtual capital: **₹2,50,000 total starting allocation**, split equally between the two strategy families (owner-approved 2026-12-18): **₹1,25,000 Swing** and **₹1,25,000 Positional**. This is simulated capital only, not funded/live capital. The split is a starting allocation, not a performance-based weighting; any later change requires explicit owner approval and documented evidence. Initial paper risk limits are approved above.
+- Benchmarks and evidence gates approved above.
 - Confirm data provider permissions and HDFC SKY read-only API availability.
 
 Initial numerical paper-trading limits are approved as recorded above; these are simulation controls only and do not authorise live trading.
