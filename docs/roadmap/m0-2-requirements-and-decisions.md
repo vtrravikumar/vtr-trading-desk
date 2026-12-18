@@ -1,6 +1,6 @@
 # M0.2 — Trading Desk Requirements and Technology Decisions
 
-**Status:** Owner decisions recorded; remaining technical choices open  
+**Status:** Core owner decisions recorded; remaining scope and numerical policies open  
 **Phase:** 0 — Foundation
 
 This worksheet converts the initial reference architecture into explicit project decisions. Items marked **Proposed** are recommendations, not approved implementation requirements.
@@ -15,24 +15,16 @@ This worksheet converts the initial reference architecture into explicit project
 | Derivatives | Excluded from initial scope | Proposed |
 | Trading mode | Research → backtest → paper only | Agreed principle |
 | Live execution | Out of scope until separate approval | Agreed principle |
-| Trading horizons | Swing and positional, with separate strategy definitions | **Agreed** |
-| Operating desks | Investment Desk + Trading Desk, with separate mandates and risk policies | **Agreed — Option 3** |
-| AI approach | Hybrid: self-hosted/offline-capable models plus cloud AI fallback | **Agreed** |
-| Initial broker | HDFC Securities / HDFC SKY as the first candidate integration | Agreed direction; API onboarding pending |
+| Trading horizons | Swing and positional, separately defined and measured | Agreed |
+| Operating desks | Investment Desk + Trading Desk, separate mandates and risk policies | Agreed |
+| AI approach | Hybrid: self-hosted/offline-capable models plus controlled cloud fallback | Agreed |
+| Initial broker | HDFC Securities / HDFC SKY as first candidate integration | Agreed direction; API onboarding pending |
 
-## 2. Candidate operating model
+## 2. Operating cadence
 
-Start with a **daily research and end-of-day decision cycle**, rather than a 24/7 intraday system.
+Start with a daily research and end-of-day decision cycle, rather than a 24/7 intraday system. This reduces operational complexity and fits the initial GitHub-first research workflow.
 
-Reasons:
-- Lower operational and data-quality complexity.
-- More compatible with GitHub-hosted scheduled workflows in early research phases.
-- Easier to inspect, reproduce and review.
-- Avoids premature dependence on streaming data and always-on infrastructure.
-
-Swing and positional strategies will both be supported, but must be separately identified and evaluated. Their holding periods, exit rules, benchmarks, turnover assumptions and risk budgets must not be blended into one performance result.
-
-This is the initial operating cadence, not a permanent restriction. Faster strategies can be considered only after a separate data, latency, hosting and compliance assessment.
+Swing and positional strategies must have separate strategy definitions, holding-period expectations, exit rules, benchmarks, cost assumptions and risk budgets. Intraday/tick-level strategies require a separate data, latency, hosting and compliance assessment.
 
 ## 3. Technology direction
 
@@ -40,9 +32,9 @@ This is the initial operating cadence, not a permanent restriction. Faster strat
 |---|---|---|
 | Language | Python | Research ecosystem, testing and data analysis |
 | Agent orchestration | Thin provider-agnostic interfaces | Avoid hard dependency on one model vendor |
-| AI inference | Hybrid model gateway: self-hosted open-weight model where practical; cloud model as optional fallback | Quality, latency, privacy, cost and reliability |
-| Data processing | Pandas initially; evaluate alternatives only if needed | Simplicity and reproducibility |
-| Statistical/ML models | Conventional Python ML/statistical libraries where justified | Measurable predictive value; not confused with LLMs |
+| AI inference | Hybrid model gateway: self-hosted open-weight model where practical; cloud model as controlled fallback | Quality, latency, privacy, cost and reliability |
+| Data processing | Pandas initially | Simplicity and reproducibility |
+| Statistical/ML models | Conventional Python ML/statistical libraries where justified | Measurable predictive value |
 | Testing | pytest | Deterministic automated tests |
 | CI | GitHub Actions | Runs on push and pull request |
 | Development | GitHub web editor / Codespaces when needed | No local environment prerequisite |
@@ -50,96 +42,67 @@ This is the initial operating cadence, not a permanent restriction. Faster strat
 | Hosting | Defer until persistent inference or execution is required | Avoid premature infrastructure |
 | Reporting | Markdown and machine-readable JSON/CSV artefacts | Easy inspection and reproducibility |
 
-The model gateway must allow providers and models to be replaced without changing agent business logic. A cloud fallback must be explicit, policy-controlled and observable; sensitive account data must not be sent to a cloud model unless an approved data policy permits it.
+The model gateway must allow providers and models to be replaced without changing agent business logic. Cloud fallback must be explicit and policy-controlled. Sensitive account data must not be sent to a cloud model unless an approved data policy permits it.
 
 ## 4. AI and latency boundary
 
-AI models are for research, interpretation, explanation, critique and asynchronous decision support. They are **not** in the time-critical market-data, signal-calculation, risk-check or order-submission path.
+AI models support research, interpretation, explanation, critique and asynchronous decision support. They are not in the time-critical market-data, signal-calculation, risk-check or order-submission path.
 
-- Live or historical prices are processed by deterministic code and validated data pipelines.
-- Indicators, signal calculations, position sizing and risk limits are computed by code.
+- Prices are processed by deterministic, validated data pipelines.
+- Indicators, signals, position sizing and risk limits are computed by code.
 - AI may review structured summaries and propose or challenge hypotheses.
-- The Risk Wall and Engine must operate safely without an AI response.
-- A slow, unavailable or malformed model response must never delay a safety check or cause an order to be sent.
-- Self-hosted inference is not necessarily disconnected from the internet: the model can run under our control while approved market/news data is ingested separately.
-- No LLM should be invoked for every price tick. Any future low-latency strategy requires a separately measured and justified architecture.
+- Risk and execution services must remain safe without an AI response.
+- No LLM should be invoked for every price tick.
 
 ## 5. Market data requirements
 
-Before selecting a provider, compare:
-- Historical coverage and depth.
-- Daily and intraday availability, if later needed.
-- Corporate actions and adjusted/unadjusted prices.
-- Point-in-time fundamentals and filings.
-- Data corrections and timestamp semantics.
-- Reliability and missing-data behaviour.
-- API limits, cost and support.
-- Licence terms and permitted automated use.
-
-Do not assume free or unofficial endpoints are suitable for systematic research or commercial/automated use.
+Before selecting a provider, compare historical coverage, corporate actions, point-in-time fundamentals, timestamp semantics, reliability, API limits, cost, licensing and permitted automated use. Do not assume free or unofficial endpoints are suitable for systematic research or automated use.
 
 ## 6. Broker and paper-trading requirements
 
-HDFC SKY is the first broker candidate for integration. The integration must begin read-only and remain optional behind a broker adapter. See [HDFC SKY integration notes](../integrations/hdfc-sky.md). Evaluation criteria:
-- Official API and current documentation.
-- Availability of a genuine paper/sandbox environment.
-- Order types and lifecycle visibility.
-- Webhook/polling support and rate limits.
-- Authentication, token expiry and MFA.
-- API terms, automation restrictions and current regulatory requirements.
-- Exportable order and trade history for reconciliation.
+HDFC SKY is the first broker candidate. Integration begins read-only behind a broker adapter, subject to actual account permissions and API availability. See [HDFC SKY integration notes](../integrations/hdfc-sky.md).
 
-A simulated internal execution adapter may be used before broker paper trading, but it must be clearly labelled as a simulator and must not be presented as broker-confirmed paper execution.
+Evaluate official API availability, sandbox support, order lifecycle, rate limits, authentication, API terms, regulatory requirements and exportable history. An internal simulator must be labelled as simulation, not broker-confirmed paper execution.
 
-## 7. Two operating desks
+## 7. Operating mandates
 
-The platform will support two distinct operating desks:
+The owner has approved the two-desk model. The detailed policy is in [Operating Mandates](../mandates/operating-mandates.md).
 
-### Investment Desk
-- Read and analyse holdings, cash and portfolio history.
-- Monitor allocation, concentration, sector exposure and drift.
-- Produce research and proposed rebalancing actions.
-- Require human approval for all portfolio changes.
-- Focus on longer-term portfolio outcomes; any shorter-term tactical activity must be explicitly classified.
-
-### Trading Desk
-- Discover and test systematic swing and positional strategies.
-- Maintain separate strategy capital, positions, P&L and risk limits.
-- Report swing and positional performance separately.
-- Progress through backtesting and paper trading before any live capability.
-- Require its own approval and execution controls.
-
-The desks may share market data, instrument reference data, research evidence and infrastructure. They must not silently share capital, positions, performance attribution or risk budgets. Portfolio-level aggregate exposure should still be visible to the Risk Wall where legally and technically permitted.
+- **Investment Desk:** read-only portfolio monitoring, company research, allocation/concentration analysis, watchlists and proposed rebalancing. No portfolio action without explicit human approval. Core and tactical/satellite holdings are classified separately.
+- **Trading Desk:** systematic swing and positional strategy discovery, testing and paper trading. Each strategy has its own ID, virtual capital allocation, risk budget, benchmark, cost model and performance record.
+- The desks may share approved market/reference data but keep separate ledgers, capital, positions, P&L and risk budgets.
+- Aggregate exposure may be displayed for oversight without merging desk accounting.
+- Previously stated 10% single-name and 30% sector levels are proposed Investment Desk review/alert thresholds, not automatic sell rules. Their calculation conventions and continued applicability need confirmation.
+- No numerical Trading Desk risk budget is approved yet.
 
 ## 8. Research and strategy lifecycle
 
-Every idea should move through explicit states:
+`IDEA → SOURCED → CHALLENGED → TESTABLE → BACKTESTED → PAPER_CANDIDATE → PAPER_ACTIVE → PAUSED/RETIRED`
 
-`DRAFT → SOURCED → CHALLENGED → TESTABLE → BACKTESTED → PAPER_CANDIDATE → PAPER_ACTIVE → RETIRED`
+Every state change must be timestamped and attributable. An AI agent cannot approve its own promotion.
 
-A failed check moves an idea to a rejected or needs-research state with a reason. State changes must be recorded; an AI agent cannot promote its own idea.
-
-## 9. Decisions requiring owner confirmation
+## 9. Remaining decisions before implementation
 
 1. Confirm NSE cash equities and ETFs as the initial universe.
-2. Confirm end-of-day research as the first operating cadence.
-3. The two-desk objective is confirmed: Investment Desk and Trading Desk, kept operationally and financially separate.
-4. Swing and positional trading horizons are confirmed; strategy-level definitions and risk budgets remain to be specified.
-5. Hybrid AI is confirmed: self-hosted/offline-capable inference with cloud AI as a controlled fallback.
-6. Agree whether the first Lab should evaluate one transparent baseline strategy before exploring AI-generated strategies.
+2. Confirm the end-of-day research cadence.
+3. Define the Investment Desk concentration calculation denominator and treatment of cash, ETFs, REITs and InvITs.
+4. Confirm whether the 10% single-name and 30% sector review thresholds remain current.
+5. Define core/tactical classification workflow and review cadence.
+6. Define swing and positional holding-period boundaries per strategy.
+7. Set Trading Desk virtual capital allocations and numerical risk limits.
+8. Select benchmarks, minimum evidence and sample-size requirements.
+9. Confirm whether the first Lab should evaluate a transparent baseline strategy before AI-generated hypotheses.
 
-## 10. Recommended first implementation milestone
+## 10. Next implementation milestone
 
-After the remaining scope is confirmed:
-
-**M1.0 — Research Desk contract**
-- Define versioned JSON schemas for ideas, evidence and judgements.
+**M1.0 — Research Desk contracts**
+- Define versioned schemas for portfolio snapshots, holdings, research ideas, evidence and judgements.
 - Define source allowlist and evidence requirements.
 - Define Chief/Scout/Judge input/output contracts.
-- Define a model gateway contract supporting self-hosted and cloud providers.
-- Create sample fixtures and schema validation tests.
-- Implement a research-only workflow with no broker or order capability.
+- Define a model gateway contract for self-hosted and cloud providers.
+- Create fixtures and schema-validation tests.
+- Implement read-only portfolio/research workflows with no broker order capability.
 
 ## 11. Guardrail
 
-No broker credentials, live order endpoints, or live-trading code should be introduced during M0.2 or Phase 1.
+No broker credentials, live order endpoints or live-trading code should be introduced during M0.2 or Phase 1.
