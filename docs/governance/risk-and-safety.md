@@ -66,6 +66,48 @@ Definitions and enforcement:
 - **Gap/slippage caveat:** actual losses may exceed planned stop risk in a gap, halt or illiquid market. The simulator must model conservative slippage and gap scenarios and report breaches rather than hiding them.
 - These are initial paper-only limits. Any modification requires explicit owner approval, versioned policy change and audit record. They do not authorise live trading.
 
+### Benchmarks and strategy-evidence gates (owner-approved 2026-12-18)
+
+**Benchmark policy**
+- **Primary benchmark for Swing and Positional:** Nifty 500 TRI.
+- **Secondary market-context benchmark:** Nifty MidSmallcap 400 TRI.
+- **Large-cap reference:** Nifty 50 TRI.
+- For an ETF-focused strategy, additionally compare against the ETF's own underlying index total-return version where a reliable, comparable series is available.
+- Use total-return series where available so dividends are treated consistently. Record the exact index variant, data vendor/source, currency, observation calendar and data timestamp. Do not silently substitute a price index for a TRI series; disclose any proxy and its limitations.
+- Benchmark comparisons must use aligned dates and the same cash-flow, fee and tax assumptions. These are evaluation references, not investable portfolio allocations.
+
+**Gate 1 — Historical backtest**
+- Prefer at least five years of suitable historical data, where available, and include materially different market regimes (bull, bear and sideways).
+- Require at least 100 completed trades for an initial statistical review. If the strategy naturally produces fewer trades, classify the evidence as insufficient rather than relaxing the threshold silently.
+- Include realistic brokerage, statutory charges, taxes where applicable, bid/ask spread, slippage and market impact assumptions.
+- Address survivorship bias, look-ahead bias, corporate actions, delisted securities, point-in-time universe membership and data gaps.
+- Record all assumptions, code/version identifiers and data provenance.
+
+**Gate 2 — Out-of-sample validation**
+- Reserve at least 30% of the eligible historical period as untouched out-of-sample data.
+- Do not tune parameters, select features or make discretionary rule changes using the reserved period.
+- Use walk-forward validation and report each test window, not only a blended headline.
+- Report in-sample, out-of-sample and walk-forward results separately. A failed out-of-sample result blocks promotion to paper trading until a new hypothesis/version is independently tested.
+
+**Gate 3 — Paper trading**
+- Minimum observation period: six calendar months.
+- Minimum sample: 20 completed paper trades. If 20 trades are not completed, extend observation up to 12 months; if the sample is still insufficient, retain the strategy as inconclusive.
+- Preserve the strategy version and rules throughout the evaluation. A material rule/parameter change creates a new version and restarts the relevant validation clock.
+- Record signals, intended and simulated fills, rejected orders, costs, slippage, missed trades, data outages and Risk Wall decisions.
+
+**Gate 4 — Promotion review**
+- Positive net performance after all modelled costs over the paper evaluation period.
+- Better risk-adjusted performance than the primary benchmark over comparable periods, with sample size and uncertainty disclosed.
+- Drawdown and all risk controls remain within approved limits; no unresolved risk-limit breach.
+- No unresolved data-quality, operational, reconciliation, security or audit failures.
+- Review performance across market regimes and out-of-sample windows; report uncertainty and avoid treating a small sample as proof.
+- Promotion requires explicit owner approval. Passing these gates does not guarantee future profitability and does not authorise live trading.
+
+**Mandatory strategy report**
+- Net and benchmark-relative returns; maximum drawdown; volatility; Sharpe and Sortino ratios with calculation conventions; profit factor; win rate; average win/loss; trade count; average holding period; turnover; costs and slippage; exposure; and performance by market regime and validation window.
+- Show benchmark series, strategy series, date range, data source, strategy/code version and assumptions.
+- Report failed tests and operational incidents alongside successful results. Do not rank strategies on win rate alone.
+
 ## 3. Risk dimensions
 
 The Risk Wall must eventually evaluate, at minimum:
