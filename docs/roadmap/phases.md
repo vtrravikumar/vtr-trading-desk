@@ -13,6 +13,9 @@ Deliverables:
 - Initial data, audit and security standards.
 - GitHub-first development workflow.
 - Decision log and issue-based backlog.
+- Separate Investment and Trading Desk mandates.
+- Swing and positional horizon definitions at strategy level.
+- Provider-neutral hybrid AI architecture and latency boundary.
 
 Exit criteria:
 - Initial market and instrument scope agreed.
@@ -29,12 +32,15 @@ Deliverables:
 - Judge challenge/verdict workflow.
 - Versioned research idea and evidence schemas.
 - Source/time provenance and audit records.
+- Provider-neutral Model Gateway with at least one initial inference provider.
+- Evaluation harness comparing self-hosted and cloud models on representative tasks.
 - Daily research report.
 
 Constraints:
 - Read-only research; no orders.
 - No claim that a research signal is profitable.
 - AI output is validated against schemas and treated as untrusted.
+- AI inference is asynchronous; no LLM in the price-tick, risk or execution path.
 
 Exit criteria:
 - Repeated research runs produce complete, traceable records.
@@ -42,11 +48,12 @@ Exit criteria:
 - Judge can reject ideas with structured reasons.
 - Failures/timeouts do not produce implied approval.
 - Operator can reproduce a report from stored inputs and versions.
+- Model routing, quality, latency and cost are measured rather than assumed.
 
 ## Phase 2 — Validation Lab
 
 Deliverables:
-- Deterministic strategy interface.
+- Deterministic strategy interface for swing and positional horizons.
 - Data ingestion and quality checks.
 - Historical simulation engine.
 - Brokerage, fees, taxes, slippage and impact assumptions as appropriate.
@@ -60,6 +67,7 @@ Exit criteria:
 - Costs and assumptions are explicit.
 - Independent reruns reproduce results within defined tolerances.
 - Strategy evaluation includes drawdown, turnover, exposure and risk-adjusted metrics, not just return.
+- Swing and positional performance are separately reported.
 - Holdout data has not been repeatedly used to tune the strategy.
 
 ## Phase 3 — Paper Trading
@@ -71,6 +79,7 @@ Deliverables:
 - Position/cash ledger and reconciliation.
 - Kill switch and operator alerts.
 - Monitoring, restart and incident procedures.
+- AI-independent operation of signal, risk and execution services.
 
 Exit criteria:
 - Risk tests pass, including fault injection.
