@@ -68,6 +68,11 @@ Each holding should be explicitly classified as one of:
 
 **Classification workflow (owner decision, 2026-12-18):** The owner classifies holdings manually. The system may recommend a classification or flag a possible change, but must leave the holding unchanged until the owner approves it. Unclassified remains the default for holdings not yet reviewed.
 
+**Review cadence (owner-approved 2026-12-18):**
+- Conduct a full Core/Tactical classification review **quarterly**.
+- Raise event-driven review flags when material developments occur, including earnings or business deterioration, governance concerns, significant corporate actions, or a material change to the investment thesis.
+- AI may identify and explain review candidates, but classification changes remain manual and require explicit owner approval.
+
 The desk should flag tactical positions that grow beyond their approved role and core holdings whose original thesis or risk profile materially changes.
 
 ### Decision rights
