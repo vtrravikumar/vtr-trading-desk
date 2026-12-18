@@ -32,6 +32,15 @@
 - Core/Tactical/Unclassified classification is manual by the owner. AI may recommend but cannot alter the classification without explicit owner approval.
 - No portfolio order or rebalancing action occurs without explicit owner approval.
 
+
+**Owner-approved sector taxonomy, valuation and freshness policy (2026-12-18):**
+- Sector attribution uses the official NSE Indices four-level hierarchy (Macro-Economic Sector → Sector → Industry → Basic Industry); the second-level **Sector** is used for the 30% concentration review/alert. Retain all four levels and record the published source/version and effective/publication date. Official classifications are applied prospectively; preserve historical versions for backtests. Unknown classifications remain unknown; do not guess or manually split diversified businesses.
+- Primary end-of-day valuation uses the official NSE closing price. Produce the authoritative snapshot after market close in IST, identified by trading date, exact timestamp and source. Use the latest successfully reconciled broker quantity; otherwise mark the portfolio unreconciled/incomplete. Record confirmed corporate-action quantity adjustments with audit history.
+- Keep authoritative end-of-day snapshots separate from indicative intraday monitoring. During market hours, an intraday quote is current only if no more than 15 minutes old; stale quotes suppress actionable signals and new paper entries that depend on them.
+- Require the current session's official close for EOD valuation. Do not silently carry forward an old close. Use the latest published NSE classification and latest available ETF constituent disclosure, recording version/as-of dates. Unverified classification is flagged outdated; stale/incomplete ETF look-through is unknown/partial, never zero.
+- Missing data is never zero. Missing critical price or quantity makes valuation incomplete. Each snapshot records valuation date/time/timezone, market source, broker reconciliation timestamp, classification version/effective date, ETF constituent as-of date, freshness status and exceptions.
+- Official taxonomy reference: [NSE Indices — Industry Classification](https://www.niftyindices.com/resources/industry-classification).
+
 ### Trading Desk
 - Initial paper-trading virtual capital is ₹2,50,000 total (owner-approved 2026-12-18); this is simulation capital only, not live/funded capital.
 - Owner approved an equal starting allocation: ₹1,25,000 to Swing and ₹1,25,000 to Positional.
