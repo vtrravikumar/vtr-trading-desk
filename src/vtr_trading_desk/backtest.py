@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from math import isfinite
-from typing import Iterable, Mapping, Sequence
+from math import isfinite, sqrt
+from statistics import mean, stdev
+from typing import Mapping, Sequence
 
 from .market_data import DailyBar, MarketDataError, validate_daily_bars
 
@@ -100,6 +101,20 @@ class BacktestResult:
     trades: tuple[Trade, ...]
     equity_curve: tuple[EquityPoint, ...]
     total_costs: float
+    gross_realized_pnl: float
+    net_realized_pnl: float
+    win_rate_pct: float
+    profit_factor: float | None
+    average_win: float
+    average_loss: float
+    average_holding_sessions: float
+    turnover_ratio: float
+    annualized_volatility_pct: float
+    sharpe_ratio: float | None
+    sortino_ratio: float | None
+    open_position_count: int
+    unfilled_signal_count: int
+    rejected_entry_count: int
 
 
 @dataclass
@@ -125,6 +140,10 @@ def _validate_signal(signal: EntrySignal) -> None:
         not isfinite(signal.target_price) or signal.target_price <= signal.stop_price
     ):
         raise BacktestError("target_price must be finite and above stop_price")
+
+
+def _ratio(numerator: float, denominator: float) -> float | None:
+    return numerator / denominator if denominator > 0 else None
 
 
 def run_backtest(
@@ -161,9 +180,13 @@ def run_backtest(
     for day, day_signals in signals.items():
         if day not in all_dates:
             raise BacktestError(f"signal date {day} has no market session")
+        seen_instruments: set[str] = set()
         for signal in day_signals:
             if signal.instrument_id not in normalized:
                 raise BacktestError(f"signal instrument not found: {signal.instrument_id}")
+            if signal.instrument_id in seen_instruments:
+                raise BacktestError(f"multiple signals for {signal.instrument_id} on {day}")
+            seen_instruments.add(signal.instrument_id)
             if isinstance(signal, EntrySignal):
                 _validate_signal(signal)
             elif not isinstance(signal, ExitSignal):
@@ -175,6 +198,8 @@ def run_backtest(
     completed: list[Trade] = []
     curve: list[EquityPoint] = []
     total_costs = 0.0
+    traded_notional = 0.0
+    rejected_entry_count = 0
     last_close: dict[str, float] = {}
     session_index = {day: i for i, day in enumerate(all_dates)}
     cost = config.costs
@@ -184,7 +209,7 @@ def run_backtest(
         return reference * (1 + factor if side == "buy" else 1 - factor)
 
     def close_position(instrument: str, day: date, reference: float, reason: str) -> None:
-        nonlocal cash, total_costs
+        nonlocal cash, total_costs, traded_notional
         pos = positions.pop(instrument)
         price = fill_price(reference, "sell")
         gross = (price - pos.entry_price) * pos.quantity
@@ -192,6 +217,7 @@ def run_backtest(
         proceeds = price * pos.quantity - exit_cost
         cash += proceeds
         total_costs += exit_cost
+        traded_notional += price * pos.quantity
         completed.append(Trade(
             instrument, pos.entry_date, day, pos.quantity, pos.entry_price, price,
             pos.entry_cost, exit_cost, gross, gross - pos.entry_cost - exit_cost,
@@ -212,17 +238,20 @@ def run_backtest(
                     close_position(instrument, day, bar.open, signal.reason)
                 continue
             if instrument in positions:
-                continue
-            raw_notional = signal.quantity * bar.open
-            if raw_notional > config.max_position_notional:
+                rejected_entry_count += 1
                 continue
             entry_price = fill_price(bar.open, "buy")
             notional = signal.quantity * entry_price
             entry_cost = notional * cost.fee_rate
-            if notional + entry_cost > cash:
+            if (signal.stop_price >= entry_price
+                    or (signal.target_price is not None and signal.target_price <= entry_price)
+                    or notional > config.max_position_notional
+                    or notional + entry_cost > cash):
+                rejected_entry_count += 1
                 continue
             cash -= notional + entry_cost
             total_costs += entry_cost
+            traded_notional += notional
             positions[instrument] = _Position(
                 instrument, signal.quantity, day, session_index[day], entry_price,
                 entry_cost, signal.stop_price, signal.target_price,
@@ -244,8 +273,7 @@ def run_backtest(
             else:
                 last_close[instrument] = bar.close
 
-        # Mark open positions to close; a missing bar uses last known close and
-        # is intentionally visible through unchanged valuation, not fabricated.
+        # Mark open positions to close; a missing bar uses last known close.
         market_value = 0.0
         for instrument, pos in positions.items():
             bar = todays.get(instrument)
@@ -266,8 +294,39 @@ def run_backtest(
         if peak > 0:
             max_dd = max(max_dd, (peak - point.equity) / peak)
     final_equity = curve[-1].equity if curve else config.initial_cash
+    returns = [
+        curve[i].equity / curve[i - 1].equity - 1
+        for i in range(1, len(curve)) if curve[i - 1].equity > 0
+    ]
+    volatility = stdev(returns) * sqrt(252) if len(returns) > 1 else 0.0
+    avg_return = mean(returns) if returns else 0.0
+    downside = [min(value, 0.0) for value in returns]
+    downside_deviation = sqrt(mean(value * value for value in downside)) if downside else 0.0
+    winners = [trade.net_pnl for trade in completed if trade.net_pnl > 0]
+    losers = [trade.net_pnl for trade in completed if trade.net_pnl < 0]
+    gross_wins = sum(winners)
+    gross_losses = abs(sum(losers))
+    average_equity = mean(point.equity for point in curve) if curve else config.initial_cash
     return BacktestResult(
-        config.initial_cash, final_equity,
-        (final_equity / config.initial_cash - 1) * 100,
-        max_dd * 100, tuple(completed), tuple(curve), total_costs,
+        initial_cash=config.initial_cash,
+        final_equity=final_equity,
+        net_return_pct=(final_equity / config.initial_cash - 1) * 100,
+        max_drawdown_pct=max_dd * 100,
+        trades=tuple(completed),
+        equity_curve=tuple(curve),
+        total_costs=total_costs,
+        gross_realized_pnl=sum(trade.gross_pnl for trade in completed),
+        net_realized_pnl=sum(trade.net_pnl for trade in completed),
+        win_rate_pct=(len(winners) / len(completed) * 100) if completed else 0.0,
+        profit_factor=_ratio(gross_wins, gross_losses),
+        average_win=mean(winners) if winners else 0.0,
+        average_loss=mean(losers) if losers else 0.0,
+        average_holding_sessions=mean(trade.holding_sessions for trade in completed) if completed else 0.0,
+        turnover_ratio=traded_notional / average_equity if average_equity > 0 else 0.0,
+        annualized_volatility_pct=volatility * 100,
+        sharpe_ratio=_ratio(avg_return * sqrt(252), volatility),
+        sortino_ratio=_ratio(avg_return * sqrt(252), downside_deviation * sqrt(252)),
+        open_position_count=len(positions),
+        unfilled_signal_count=len(pending),
+        rejected_entry_count=rejected_entry_count,
     )
