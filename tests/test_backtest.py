@@ -61,10 +61,11 @@ def test_explicit_exit_signal_executes_next_open_and_books_costs():
 def test_stop_gap_fills_at_open_and_stop_wins_ambiguous_bar():
     bars = {"NSE:TEST": [
         make_bar(1, 100, 101, 99, 100),
-        make_bar(2, 90, 102, 88, 95),
+        make_bar(2, 100, 103, 98, 101),
+        make_bar(3, 90, 96, 88, 93),
     ]}
     result = run_backtest(
-        bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95, 100)]}, config(),
+        bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95, 110)]}, config(),
     )
     assert len(result.trades) == 1
     assert result.trades[0].exit_reason == "stop_gap"
@@ -114,3 +115,67 @@ def test_repeatable_run_and_drawdown_metric():
     b = run_backtest(bars, signals, config())
     assert a == b
     assert a.max_drawdown_pct >= 0
+
+    
+def test_entry_rejects_stop_or_target_on_wrong_side_of_actual_fill():
+    bars = {"NSE:TEST": [
+        make_bar(1, 100, 101, 99, 100),
+        make_bar(2, 90, 95, 89, 92),
+    ]}
+    result = run_backtest(
+        bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95, 110)]}, config(),
+    )
+    assert result.rejected_entry_count == 1
+    assert result.open_position_count == 0
+
+
+def test_filled_notional_includes_adverse_execution_costs():
+    bars = {"NSE:TEST": [
+        make_bar(1, 100, 101, 99, 100),
+        make_bar(2, 100, 105, 99, 103),
+    ]}
+    result = run_backtest(
+        bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 50, 90)]},
+        BacktestConfig(10000, 5000, CostModel(slippage_bps=100)),
+    )
+    assert result.rejected_entry_count == 1
+    assert result.open_position_count == 0
+
+
+def test_duplicate_same_day_signals_for_instrument_are_rejected():
+    with pytest.raises(BacktestError, match="multiple signals"):
+        run_backtest(
+            setup_bars(),
+            {date(2026, 1, 1): [
+                EntrySignal("NSE:TEST", 1, 90),
+                ExitSignal("NSE:TEST"),
+            ]},
+            config(),
+        )
+
+
+def test_performance_metrics_and_unfilled_end_signal_are_reported():
+    result = run_backtest(
+        setup_bars(),
+        {
+            date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95)],
+            date(2026, 1, 4): [EntrySignal("NSE:TEST", 1, 90)],
+        },
+        config(),
+    )
+    assert result.gross_realized_pnl != 0
+    assert result.net_realized_pnl == pytest.approx(sum(t.net_pnl for t in result.trades))
+    assert 0 <= result.win_rate_pct <= 100
+    assert result.average_holding_sessions >= 0
+    assert result.turnover_ratio > 0
+    assert result.annualized_volatility_pct >= 0
+    assert result.open_position_count == 0
+    assert result.unfilled_signal_count == 1
+
+
+def test_metrics_handle_no_completed_trades_without_inventing_profit_factor():
+    result = run_backtest(setup_bars(), {}, config())
+    assert result.profit_factor is None
+    assert result.sharpe_ratio is None
+    assert result.sortino_ratio is None
+    assert result.win_rate_pct == 0
