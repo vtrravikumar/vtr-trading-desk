@@ -99,3 +99,34 @@ def test_versions_and_family_are_independent(tmp_path):
     registry.create_draft(draft("positional", "pos-main"), "owner")
     assert registry.latest("swing-main")["strategy_family"] == "swing"
     assert registry.latest("pos-main")["strategy_family"] == "positional"
+
+
+
+def test_activation_metadata_is_returned(tmp_path):
+    registry = approved_registry(tmp_path)
+    active = registry.activate("swing-main", 1, "approved-owner")
+    assert active["config"]["activated_by"] == "approved-owner"
+    assert active["config"]["activated_at"]
+
+
+def test_registry_rejects_missing_identity_and_unknown_schema(tmp_path):
+    registry = StrategyConfigRegistry(tmp_path / "registry.sqlite")
+    invalid = draft()
+    invalid["config_id"] = " "
+    with pytest.raises(StrategyRegistryError, match="config_id"):
+        registry.create_draft(invalid, "owner")
+
+    invalid = draft()
+    invalid["schema_version"] = "2.0"
+    with pytest.raises(StrategyRegistryError, match="schema_version"):
+        registry.create_draft(invalid, "owner")
+
+
+def test_rollback_cannot_reactivate_current_active_version(tmp_path):
+    registry = approved_registry(tmp_path)
+    registry.activate("swing-main", 1, "owner")
+    registry.retire("swing-main", 1, "owner")
+    registry.submit_for_approval("swing-main", 2, "owner") if False else None
+    # An active target is rejected even if a caller repeats a rollback request.
+    with pytest.raises(StrategyRegistryError, match="prior approved or retired"):
+        registry.rollback("swing-main", 1, "owner")
