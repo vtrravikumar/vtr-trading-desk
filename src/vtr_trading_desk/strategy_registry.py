@@ -96,14 +96,20 @@ class StrategyConfigRegistry:
         candidate["approved_at"] = None
         candidate["approved_by"] = None
         candidate["activated_at"] = None
+        if candidate.get("schema_version") != "1.0":
+            raise StrategyRegistryError("schema_version must be 1.0")
+        config_id = candidate.get("config_id")
+        if not isinstance(config_id, str) or not config_id.strip():
+            raise StrategyRegistryError("config_id is required")
+        version = candidate.get("version")
+        family = candidate.get("strategy_family")
         validate_strategy_config(candidate)
-        config_id, version = candidate["config_id"], candidate["version"]
-        family = candidate["strategy_family"]
         # Lifecycle metadata is kept in dedicated columns; parameter JSON is immutable.
         payload = {k: v for k, v in candidate.items()
                    if k not in {"status", "created_at", "created_by", "approved_at",
                                 "approved_by", "activated_at"}}
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             try:
                 db.execute(
                     """INSERT INTO strategy_configs
@@ -146,6 +152,7 @@ class StrategyConfigRegistry:
                     fields: dict[str, Any] | None = None) -> dict[str, Any]:
         actor = self._actor(actor)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT * FROM strategy_configs WHERE config_id=? AND version=?",
                 (config_id, version),
@@ -183,6 +190,7 @@ class StrategyConfigRegistry:
     def activate(self, config_id: str, version: int, actor: str) -> dict[str, Any]:
         actor = self._actor(actor)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT * FROM strategy_configs WHERE config_id=? AND version=?",
                 (config_id, version),
@@ -213,6 +221,7 @@ class StrategyConfigRegistry:
         """Activate a prior approved/retired version after retiring current active version."""
         actor = self._actor(actor)
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             target = db.execute(
                 "SELECT * FROM strategy_configs WHERE config_id=? AND version=?",
                 (config_id, version),
@@ -223,6 +232,8 @@ class StrategyConfigRegistry:
                 "SELECT * FROM strategy_configs WHERE strategy_family=? AND status='active'",
                 (target["strategy_family"],),
             ).fetchone()
+            if active and active["config_id"] == config_id and active["version"] == version:
+                raise StrategyRegistryError("rollback target is already active")
             if active:
                 db.execute(
                     """UPDATE strategy_configs SET status='retired'
@@ -283,6 +294,7 @@ class StrategyConfigRegistry:
             "status": row["status"], "created_at": row["created_at"],
             "created_by": row["created_by"], "approved_at": row["approved_at"],
             "approved_by": row["approved_by"], "activated_at": row["activated_at"],
+            "activated_by": row["activated_by"],
         })
         return {
             "config_id": row["config_id"], "version": row["version"],
