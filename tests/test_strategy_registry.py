@@ -44,7 +44,7 @@ def test_lifecycle_and_audit_trail(tmp_path):
 
     assert active["status"] == "active"
     assert active["config"]["approved_by"] == "owner"
-    assert active["config"]["activated_by"] is None  # actor is retained in event log
+    assert registry.events("swing-main", 1)[-1]["actor"] == "owner"
     assert [e["event_type"] for e in registry.events("swing-main", 1)] == [
         "draft_created", "submitted_for_approval", "approved", "activated"
     ]
