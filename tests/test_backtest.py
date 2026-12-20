@@ -169,7 +169,7 @@ def test_performance_metrics_and_unfilled_end_signal_are_reported():
     assert result.average_holding_sessions >= 0
     assert result.turnover_ratio > 0
     assert result.annualized_volatility_pct >= 0
-    assert result.open_position_count == 0
+    assert result.open_position_count == 1
     assert result.unfilled_signal_count == 1
 
 
