@@ -125,8 +125,6 @@ def test_registry_rejects_missing_identity_and_unknown_schema(tmp_path):
 def test_rollback_cannot_reactivate_current_active_version(tmp_path):
     registry = approved_registry(tmp_path)
     registry.activate("swing-main", 1, "owner")
-    registry.retire("swing-main", 1, "owner")
-    registry.submit_for_approval("swing-main", 2, "owner") if False else None
-    # An active target is rejected even if a caller repeats a rollback request.
+    # An active version is not a valid rollback target.
     with pytest.raises(StrategyRegistryError, match="prior approved or retired"):
         registry.rollback("swing-main", 1, "owner")
