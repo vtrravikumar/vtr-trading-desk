@@ -92,10 +92,10 @@ class StrategyConfigRegistry:
         candidate = dict(config)
         candidate["status"] = "draft"
         candidate["created_by"] = actor
-        candidate.setdefault("created_at", _now())
-        candidate.setdefault("approved_at", None)
-        candidate.setdefault("approved_by", None)
-        candidate.setdefault("activated_at", None)
+        candidate["created_at"] = _now()
+        candidate["approved_at"] = None
+        candidate["approved_by"] = None
+        candidate["activated_at"] = None
         validate_strategy_config(candidate)
         config_id, version = candidate["config_id"], candidate["version"]
         family = candidate["strategy_family"]
