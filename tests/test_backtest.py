@@ -159,6 +159,7 @@ def test_performance_metrics_and_unfilled_end_signal_are_reported():
         setup_bars(),
         {
             date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95)],
+            date(2026, 1, 3): [ExitSignal("NSE:TEST", "metric_test_exit")],
             date(2026, 1, 4): [EntrySignal("NSE:TEST", 1, 90)],
         },
         config(),
