@@ -42,7 +42,7 @@ def test_atr_includes_previous_close_gap():
     rows = [bar(1, 10, 11, 9), bar(2, 12, 14, 11), bar(3, 11, 12, 9)]
     values = atr(rows, 2)
     assert values[:2] == [None, None]
-    assert values[2] == pytest.approx(3.0)
+    assert values[2] == pytest.approx(3.5)
 
 def test_invalid_period_rejected():
     with pytest.raises(MarketDataError):
