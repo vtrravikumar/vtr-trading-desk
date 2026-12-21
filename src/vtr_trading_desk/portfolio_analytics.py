@@ -194,6 +194,12 @@ def validate_price(h: Holding, *, now: datetime, current_trading_date: date,
     timestamp = _parse_timestamp(h.price_timestamp)
     if timestamp is None or now.tzinfo is None:
         return False, "invalid_timestamp"
+    if h.price_kind == "official_close":
+        evaluation = now.astimezone(IST)
+        if evaluation.time().replace(tzinfo=None) < time(15, 30):
+            return False, "evaluation_before_close"
+        if evaluation.date() != current_trading_date:
+            return False, "evaluation_session_mismatch"
     if timestamp > now:
         return False, "future_timestamp"
     if h.valuation_date != current_trading_date:
@@ -256,8 +262,21 @@ def _valid_values(holdings, now: datetime, current_trading_date: date, session_i
     return values, freshness
 
 
+def _classification_payload(cls: NSEIndustryClassification | None) -> dict | None:
+    if cls is None:
+        return None
+    cls.validate()
+    return {
+        "macro_economic_sector": cls.macro_economic_sector, "sector": cls.sector,
+        "industry": cls.industry, "basic_industry": cls.basic_industry,
+        "source": cls.source, "effective_date": cls.effective_date.isoformat(),
+        "version": cls.version,
+    }
+
+
 def value_portfolio(holdings: Sequence[Holding], *, now: datetime,
-                    current_trading_date: date, session_is_trading_day: bool) -> dict:
+                    current_trading_date: date, session_is_trading_day: bool,
+                    classification_repository: ClassificationHistoryRepository) -> dict:
     validate_holdings(holdings)
     values, freshness = _valid_values(holdings, now, current_trading_date, session_is_trading_day)
     rows, total, statuses = [], Decimal(0), set()
@@ -273,21 +292,16 @@ def value_portfolio(holdings: Sequence[Holding], *, now: datetime,
                      "status": status, "price_timestamp": h.price_timestamp,
                      "price_source": h.price_source, "valuation_date": h.valuation_date.isoformat() if h.valuation_date else None,
                      "freshness_status": freshness[h.instrument_id],
-                     "nse_classification": ({
-                         "macro_economic_sector": h.nse_classification.macro_economic_sector,
-                         "sector": h.nse_classification.sector, "industry": h.nse_classification.industry,
-                         "basic_industry": h.nse_classification.basic_industry,
-                         "source": h.nse_classification.source,
-                         "effective_date": h.nse_classification.effective_date.isoformat(),
-                         "version": h.nse_classification.version,
-                     } if h.nse_classification else None)})
+                     "nse_classification": _classification_payload(
+                         classification_repository.at(h.instrument_id, current_trading_date))})
     result_status = "unresolved" if "unresolved" in statuses else ("incomplete" if "incomplete" in statuses else "complete")
     return {"status": result_status, "authoritative": result_status == "complete",
             "total_market_value": str(total) if result_status == "complete" else None, "holdings": rows}
 
 
 def concentration(holdings: Sequence[Holding], *, now: datetime,
-                  current_trading_date: date, session_is_trading_day: bool) -> dict:
+                  current_trading_date: date, session_is_trading_day: bool,
+                  classification_repository: ClassificationHistoryRepository) -> dict:
     validate_holdings(holdings)
     values, freshness = _valid_values(holdings, now, current_trading_date, session_is_trading_day)
     direct: dict[str, Decimal] = {}
@@ -312,10 +326,8 @@ def concentration(holdings: Sequence[Holding], *, now: datetime,
         denominator += mv
         if h.asset_class == "equity":
             direct[h.instrument_id] = direct.get(h.instrument_id, Decimal(0)) + mv
-            cls = h.nse_classification
-            if cls:
-                cls.validate()
-            sector = cls.sector if cls and cls.effective_date <= current_trading_date else None
+            cls = classification_repository.at(h.instrument_id, current_trading_date)
+            sector = cls.sector if cls else None
             if sector:
                 sectors[sector] = sectors.get(sector, Decimal(0)) + mv
             else:
@@ -328,26 +340,17 @@ def concentration(holdings: Sequence[Holding], *, now: datetime,
                     direct[name] = direct.get(name, Decimal(0)) + mv * weight
                 if sum(h.lookthrough.values(), Decimal(0)) < 1:
                     unresolved.append(h.instrument_id + ":lookthrough_remainder"); incomplete = True
-            mapped = h.lookthrough_sectors
-            classifications_complete = False
-            if h.lookthrough is not None and h.lookthrough_classifications is not None:
-                classified: dict[str, Decimal] = {}
-                classifications_complete = True
+            mapped: dict[str, Decimal] = {}
+            classifications_complete = h.lookthrough is not None
+            if h.lookthrough is not None:
                 for name, weight in h.lookthrough.items():
-                    cls = h.lookthrough_classifications.get(name)
+                    cls = classification_repository.at(name, current_trading_date)
                     if cls:
                         cls.validate()
-                        if cls.effective_date <= current_trading_date:
-                            classified[cls.sector] = classified.get(cls.sector, Decimal(0)) + weight
-                        else:
-                            classifications_complete = False
+                        mapped[cls.sector] = mapped.get(cls.sector, Decimal(0)) + weight
                     else:
                         classifications_complete = False
-                if classifications_complete:
-                    mapped = classified
-            if (mapped is None or not h.lookthrough_sector_source
-                    or not h.lookthrough_sector_effective_date or not h.lookthrough_sector_version
-                    or h.lookthrough_sector_effective_date > current_trading_date) and not classifications_complete:
+            if not classifications_complete:
                 unresolved.append(h.instrument_id + ":sector_lookthrough"); incomplete = True
             else:
                 for sector, weight in mapped.items():

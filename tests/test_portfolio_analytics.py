@@ -1,5 +1,6 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
+from tempfile import TemporaryDirectory
 import pytest
 
 from vtr_trading_desk.portfolio_analytics import (
@@ -27,11 +28,33 @@ def h(name, asset="equity", qty=1, price=100, **kw):
 
 
 def value(rows):
-    return value_portfolio(rows, now=NOW, current_trading_date=TODAY, session_is_trading_day=True)
+    with TemporaryDirectory() as directory:
+        repository = _seed_repository(rows, directory)
+        return value_portfolio(rows, now=NOW, current_trading_date=TODAY,
+                               session_is_trading_day=True, classification_repository=repository)
 
 
 def conc(rows):
-    return concentration(rows, now=NOW, current_trading_date=TODAY, session_is_trading_day=True)
+    with TemporaryDirectory() as directory:
+        repository = _seed_repository(rows, directory)
+        return concentration(rows, now=NOW, current_trading_date=TODAY,
+                             session_is_trading_day=True, classification_repository=repository)
+
+
+def _seed_repository(rows, directory):
+    repository = ClassificationHistory(f"{directory}/history.sqlite")
+    seen = set()
+    for holding in rows:
+        records = {}
+        if holding.nse_classification:
+            records[holding.instrument_id] = holding.nse_classification
+        records.update(holding.lookthrough_classifications or {})
+        for instrument_id, record in records.items():
+            key = (instrument_id, record.effective_date, record.version)
+            if key not in seen:
+                repository.add(instrument_id, record)
+                seen.add(key)
+    return repository
 
 
 def vp(holding, now=NOW, session=True):
@@ -68,7 +91,7 @@ def test_stale_bad_and_missing_provenance_prices_fail_closed():
 def test_close_must_match_session_and_timestamp_is_not_caller_status():
     holding = h("A", price_kind="official_close", price_source="nse_official_close",
                 price_timestamp="2026-12-20T15:30:00+05:30")
-    assert vp(holding) == (False, "stale_close")
+    assert vp(holding, now=AFTER_CLOSE) == (False, "stale_close")
     good = h("A", price_kind="official_close", price_source="nse_official_close",
              price_timestamp="2026-12-21T15:30:00+05:30")
     assert vp(good, now=datetime(2026, 12, 21, 11, 0, tzinfo=timezone.utc)) == (
@@ -105,11 +128,15 @@ def test_official_close_session_boundary_timezone_and_source_validation():
 def test_official_close_future_and_valuation_date_mismatch_rejected():
     future = h("A", price_kind="official_close", price_source="nse_official_close",
                price_timestamp="2026-12-21T16:31:00+05:30")
-    assert vp(future)[1] == "future_timestamp"
+    assert vp(future, now=AFTER_CLOSE)[1] == "future_timestamp"
     wrong_day = h("A", price_kind="official_close", price_source="nse_official_close",
                   valuation_date=date(2026, 12, 20), price_timestamp="2026-12-21T15:30:00+05:30")
     assert vp(wrong_day, now=AFTER_CLOSE)[1] == "wrong_valuation_date"
     assert vp(h("holiday"), now=AFTER_CLOSE, session=False)[1] == "non_trading_session"
+    before_close_evaluation = h("A", price_kind="official_close", price_source="nse_official_close",
+                                price_timestamp="2026-12-21T15:30:00+05:30")
+    assert vp(before_close_evaluation,
+              now=datetime(2026, 12, 21, 9, 59, tzinfo=timezone.utc))[1] == "evaluation_before_close"
 
 
 def test_unknown_asset_unresolved_and_unknown_classification_visible():
@@ -120,10 +147,15 @@ def test_unknown_asset_unresolved_and_unknown_classification_visible():
 
 
 def test_etf_complete_exposure_combines_direct_and_multiple_funds_without_double_counting():
-    rows = [h("A", qty=1, price=80, sector="Tech", **CLASS_META),
-            h("E1", "etf", 1, 10, lookthrough={"A": D(1)}, lookthrough_sectors={"Tech": D(1)}, **ETF_META),
+    tech = NSEIndustryClassification("Macro", "Tech", "Software", "Apps",
+                                     "NSE Indices", TODAY, "fixture-v1")
+    health = NSEIndustryClassification("Macro", "Health", "Care", "Services",
+                                       "NSE Indices", TODAY, "fixture-health")
+    rows = [h("A", qty=1, price=80, nse_classification=tech),
+            h("E1", "etf", 1, 10, lookthrough={"A": D(1)},
+              lookthrough_classifications={"A": tech}),
             h("E2", "etf", 1, 10, lookthrough={"A": D(".5"), "B": D(".5")},
-              lookthrough_sectors={"Tech": D(".5"), "Health": D(".5")}, **ETF_META)]
+              lookthrough_classifications={"A": tech, "B": health})]
     r = conc(rows)
     assert r["status"] == "complete" and r["authoritative"] and r["denominator"] == "100"
     names = {x["name"]: D(x["value"]) for x in r["single_name"]}
@@ -139,7 +171,7 @@ def test_unknown_or_partial_etf_lookthrough_preserves_known_exposure_but_suppres
     assert r["status"] == "unresolved" and not r["authoritative"] and r["denominator"] is None
     assert r["known_denominator"] == "100"
     assert "E:lookthrough_remainder" in r["unresolved"]
-    assert "E:sector_lookthrough" in r["unresolved"]
+    assert "E:sector_lookthrough_remainder" in r["unresolved"]
     assert next(x for x in r["single_name"] if x["name"] == "A")["value"] == "46.0"
 
 
@@ -195,6 +227,32 @@ def test_classification_history_persists_reload_and_applies_prospectively(tmp_pa
     holding = h("X", price=10, nse_classification=v1)
     historical_value = value([holding])
     assert historical_value["holdings"][0]["nse_classification"]["basic_industry"] == "B1"
+
+
+def test_analytics_use_repository_lookup_instead_of_caller_classification(tmp_path):
+    repository = ClassificationHistory(tmp_path / "source-of-truth.sqlite")
+    old = NSEIndustryClassification("Macro", "Old Sector", "Old Industry", "Old Basic",
+                                    "NSE Indices", date(2025, 1, 1), "v1")
+    current = NSEIndustryClassification("Macro", "Current Sector", "Industry", "Basic",
+                                        "NSE Indices", date(2026, 1, 1), "v2")
+    repository.add("A", old)
+    repository.add("A", current)
+    holding = h("A", price=100, sector="Caller Sector")
+    result = concentration([holding], now=NOW, current_trading_date=TODAY,
+                           session_is_trading_day=True, classification_repository=repository)
+    assert [x["name"] for x in result["sectors"]] == ["Current Sector"]
+    valuation = value_portfolio([holding], now=NOW, current_trading_date=TODAY,
+                                session_is_trading_day=True, classification_repository=repository)
+    assert valuation["holdings"][0]["nse_classification"]["version"] == "v2"
+
+
+def test_caller_classification_without_repository_record_remains_unresolved(tmp_path):
+    repository = ClassificationHistory(tmp_path / "empty.sqlite")
+    holding = h("A", price=100, sector="Invented Caller Sector")
+    result = concentration([holding], now=NOW, current_trading_date=TODAY,
+                           session_is_trading_day=True, classification_repository=repository)
+    assert result["status"] == "unresolved"
+    assert result["sectors"] == []
 
 
 def test_owner_classification_and_bad_values():
