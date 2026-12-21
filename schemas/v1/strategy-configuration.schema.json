@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vtrrk.in/schemas/v1/strategy-configuration.schema.json",
+  "title": "VTR Trading Desk Strategy Configuration",
+  "description": "Versioned, owner-approved strategy parameters. Global Risk Wall limits are deliberately not configurable here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "config_id", "version", "strategy_family", "status", "created_at", "created_by", "risk_policy_ref", "parameters"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "config_id": {"type": "string", "minLength": 1},
+    "version": {"type": "integer", "minimum": 1},
+    "strategy_family": {"enum": ["swing", "positional"]},
+    "status": {"enum": ["draft", "pending_approval", "approved", "active", "retired"]},
+    "created_at": {"type": "string", "format": "date-time"},
+    "created_by": {"type": "string", "minLength": 1},
+    "approved_at": {"type": ["string", "null"], "format": "date-time"},
+    "approved_by": {"type": ["string", "null"]},
+    "activated_at": {"type": ["string", "null"], "format": "date-time"},
+    "based_on_version": {"type": ["integer", "null"], "minimum": 1},
+    "risk_policy_ref": {"type": "string", "minLength": 1},
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "value_type", "value", "description"],
+        "properties": {
+          "key": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "value_type": {"enum": ["integer", "number", "boolean", "string", "enum"]},
+          "value": {},
+          "unit": {"type": "string"},
+          "minimum": {"type": "number"},
+          "maximum": {"type": "number"},
+          "allowed_values": {"type": "array", "items": {"type": ["string", "number", "integer", "boolean"]}, "uniqueItems": true},
+          "description": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "change_summary": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"enum": ["approved", "active"]}}},
+      "then": {
+        "required": ["approved_at", "approved_by"],
+        "properties": {"approved_at": {"type": "string", "format": "date-time"}, "approved_by": {"type": "string", "minLength": 1}}
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "active"}}},
+      "then": {"required": ["activated_at"], "properties": {"activated_at": {"type": "string", "format": "date-time"}}}
+    }
+  ]
+}
