@@ -51,3 +51,24 @@ def test_duplicate_isins_are_excluded_from_reconciled_positions():
     assert result["reconciliation_status"] == "requires_review"
     assert result["positions"] == []
     assert any(item["code"] == "duplicate_isin" for item in result["exceptions"])
+
+def test_duplicate_serials_missing_rows_and_malformed_numbers_require_review():
+    text = sample_text().replace(
+        "2 BHARAT ELECTRONIC-EQ INE263A01024",
+        "1 BHARAT ELECTRONIC-EQ INE263A01024",
+    )
+    result = parse_holding_statement_text(text)
+    assert result["reconciliation_status"] == "requires_review"
+    assert any(item["code"] == "duplicate_source_row" for item in result["exceptions"])
+    gap = parse_holding_statement_text(sample_text().replace("1 AEQUS", "2 AEQUS").replace("2 BHARAT", "3 BHARAT"))
+    assert any(item["code"] == "missing_source_rows" for item in gap["exceptions"])
+    malformed = parse_holding_statement_text(sample_text().replace("228.40", "NaN"))
+    assert any(item["code"] == "invalid_numeric_field" for item in malformed["exceptions"])
+
+def test_malformed_date_and_unexpected_format_fail_closed():
+    with pytest.raises(HoldingStatementError):
+        parse_holding_statement_text(sample_text().replace("18-Dec-2026", "31-Feb-2026"))
+    text = "Holding Statement As on 18-Dec-2026\nTotal Value (Rs.) of Holdings: 0"
+    result = parse_holding_statement_text(text)
+    assert result["reconciliation_status"] == "requires_review"
+    assert any(item["code"] == "unexpected_statement_format" for item in result["exceptions"])

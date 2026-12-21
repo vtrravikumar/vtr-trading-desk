@@ -1,57 +1,157 @@
+from datetime import date, datetime, timezone
 from decimal import Decimal as D
 import pytest
 
-from vtr_trading_desk.portfolio_analytics import Holding, PortfolioError, concentration, value_portfolio
+from vtr_trading_desk.portfolio_analytics import (
+    ClassificationHistory, Holding, NSEIndustryClassification, PortfolioError,
+    concentration, validate_price, value_portfolio,
+)
+
+TODAY = date(2026, 12, 21)
+NOW = datetime(2026, 12, 21, 5, 0, tzinfo=timezone.utc)  # 10:30 IST, weekday
+CLASS_META = dict(sector_source="NSE Indices", sector_effective_date=TODAY, sector_version="v1")
+ETF_META = dict(lookthrough_sector_source="NSE Indices", lookthrough_sector_effective_date=TODAY,
+                lookthrough_sector_version="v1")
 
 
 def h(name, asset="equity", qty=1, price=100, **kw):
-    return Holding(name, D(qty), asset, price=None if price is None else D(price), **kw)
+    values = dict(price_source="fixture", price_timestamp="2026-12-21T10:25:00+05:30",
+                  price_kind="intraday", valuation_date=TODAY)
+    values.update(kw)
+    sector = values.pop("sector", None)
+    if sector is not None and "nse_classification" not in values:
+        values["nse_classification"] = NSEIndustryClassification(
+            "Macro", sector, "Industry", "Basic Industry", "NSE Indices", TODAY, "fixture-v1")
+    return Holding(name, D(qty), asset, price=None if price is None else D(price), **values)
 
 
-def test_complete_and_incomplete_valuation_keeps_missing_visible_and_provenance():
-    result = value_portfolio([h("A", price=10, price_source="NSE", price_timestamp="2026-01-01T10:00:00Z"),
-                              h("B", price=None)])
+def value(rows):
+    return value_portfolio(rows, now=NOW, current_trading_date=TODAY)
+
+
+def conc(rows):
+    return concentration(rows, now=NOW, current_trading_date=TODAY)
+
+
+def test_complete_incomplete_and_missing_price_never_authoritative():
+    complete = value([h("A", price=10)])
+    assert complete["status"] == "complete" and complete["total_market_value"] == "10"
+    result = value([h("A", price=10), h("B", price=None)])
     assert result["status"] == "incomplete" and not result["authoritative"]
-    assert result["total_market_value"] is None
-    assert result["holdings"][0]["price_source"] == "NSE"
-    assert result["holdings"][1]["status"] == "incomplete"
-    assert value_portfolio([h("A", price=10)])["total_market_value"] == "10"
+    assert result["total_market_value"] is None and result["holdings"][1]["freshness_status"] == "missing"
+    assert result["holdings"][0]["price_source"] == "fixture"
 
 
-def test_unknown_asset_is_unresolved():
-    assert value_portfolio([h("X", asset="unknown")])["holdings"][0]["status"] == "unresolved"
+def test_stale_bad_and_missing_provenance_prices_fail_closed():
+    assert validate_price(h("edge", price_timestamp="2026-12-21T10:15:00+05:30"),
+                          now=NOW, current_trading_date=TODAY) == (True, "fresh_intraday")
+    stale = h("A", price_timestamp="2026-12-21T10:14:00+05:30")
+    assert validate_price(stale, now=NOW, current_trading_date=TODAY) == (False, "stale_intraday")
+    bad = h("A", price_source=None)
+    assert not validate_price(bad, now=NOW, current_trading_date=TODAY)[0]
+    outside = datetime(2026, 12, 21, 10, 1, tzinfo=timezone.utc)
+    assert validate_price(h("A"), now=outside, current_trading_date=TODAY)[1] == "outside_market_hours"
+    assert value([stale])["authoritative"] is False
+    future = h("future", price_timestamp="2026-12-21T10:31:00+05:30")
+    assert validate_price(future, now=NOW, current_trading_date=TODAY)[1] == "future_timestamp"
+    incomplete_concentration = conc([h("A", price=100, price_timestamp="2026-12-21T10:14:00+05:30",
+                                       sector="Tech", **CLASS_META), h("B", price=90, sector="Health", **CLASS_META)])
+    assert incomplete_concentration["status"] == "incomplete"
+    assert all(item["review"] is None for item in incomplete_concentration["single_name"])
 
 
-def test_etf_lookthrough_combines_exposure_without_adding_twice():
-    rows = [h("A", qty=1, price=80, sector="Tech"),
-            h("ETF", "etf", 1, 20, lookthrough={"A": D(".5"), "B": D(".5")},
-              lookthrough_sectors={"Tech": D(".5"), "Health": D(".5")})]
-    result = concentration(rows)
-    assert D(result["denominator"]) == 100
-    names = {x["name"]: D(x["weight"]) for x in result["single_name"]}
-    assert names["A"] == D(".9") and names["B"] == D(".1")
-    sectors = {x["name"]: D(x["weight"]) for x in result["sectors"]}
-    assert sectors["Tech"] == D(".9")
+def test_close_must_match_session_and_timestamp_is_not_caller_status():
+    holding = h("A", price_kind="official_close", price_timestamp="2026-12-20T15:30:00+05:30")
+    assert validate_price(holding, now=NOW, current_trading_date=TODAY) == (False, "stale_close")
+    good = h("A", price_kind="official_close", price_timestamp="2026-12-21T15:30:00+05:30")
+    assert validate_price(good, now=datetime(2026, 12, 21, 11, 0, tzinfo=timezone.utc),
+                          current_trading_date=TODAY)[0]
 
 
-def test_unknown_etf_lookthrough_is_explicit_and_thresholds_inclusive():
-    result = concentration([h("A", price=10, sector="Tech"), h("ETF", "etf", 1, 90)])
-    assert result["unresolved"] == ["ETF:lookthrough"]
-    assert next(x for x in result["single_name"] if x["name"] == "A")["review"] is True
-    sector = concentration([h("A", price=30, sector="Tech"), h("B", price=70, sector="Other")])
-    assert next(x for x in sector["sectors"] if x["name"] == "Tech")["review"] is True
+def test_unknown_asset_unresolved_and_unknown_classification_visible():
+    result = value([h("X", asset="mystery")])
+    assert result["status"] == "unresolved" and not result["authoritative"]
+    c = conc([h("A", asset="mystery")])
+    assert c["status"] == "unresolved" and "A:asset_class" in c["unresolved"]
 
 
-def test_cash_and_deposits_excluded_and_reported_separately():
-    result = concentration([h("A", price=100), h("cash", "cash", price=50),
-                            h("fd", "fixed_deposit", price=25)])
-    assert (result["denominator"], result["cash"], result["fixed_deposits"]) == ("100", "50", "25")
+def test_etf_complete_exposure_combines_direct_and_multiple_funds_without_double_counting():
+    rows = [h("A", qty=1, price=80, sector="Tech", **CLASS_META),
+            h("E1", "etf", 1, 10, lookthrough={"A": D(1)}, lookthrough_sectors={"Tech": D(1)}, **ETF_META),
+            h("E2", "etf", 1, 10, lookthrough={"A": D(".5"), "B": D(".5")},
+              lookthrough_sectors={"Tech": D(".5"), "Health": D(".5")}, **ETF_META)]
+    r = conc(rows)
+    assert r["status"] == "complete" and r["authoritative"] and r["denominator"] == "100"
+    names = {x["name"]: D(x["value"]) for x in r["single_name"]}
+    assert names == {"A": D(95), "B": D(5)}
+    sectors = {x["name"]: D(x["value"]) for x in r["sectors"]}
+    assert sectors == {"Health": D(5), "Tech": D(95)}
+    assert r["threshold_semantics"] == "review_alert_only"
 
 
-def test_owner_classification_validated_and_not_inferred():
-    result = value_portfolio([h("A")])
-    assert result["holdings"][0]["classification"] == "unclassified"
-    assert value_portfolio([h("B", classification="core")])["holdings"][0]["classification"] == "core"
+def test_unknown_or_partial_etf_lookthrough_preserves_known_exposure_but_suppresses_totals():
+    r = conc([h("A", price=10, sector="Tech", **CLASS_META),
+              h("E", "etf", 1, 90, lookthrough={"A": D(".4")})])
+    assert r["status"] == "unresolved" and not r["authoritative"] and r["denominator"] is None
+    assert r["known_denominator"] == "100"
+    assert "E:lookthrough_remainder" in r["unresolved"]
+    assert "E:sector_lookthrough" in r["unresolved"]
+    assert next(x for x in r["single_name"] if x["name"] == "A")["value"] == "46.0"
+
+
+def test_etf_sector_is_derived_from_versioned_four_level_nse_classifications():
+    tech = NSEIndustryClassification("Macro", "IT", "Software", "Application Software",
+                                     "NSE Indices", TODAY, "2026-12")
+    bank = NSEIndustryClassification("Macro", "Financial Services", "Banks", "Private Banks",
+                                     "NSE Indices", TODAY, "2026-12")
+    r = conc([h("ETF", "etf", 1, 100, lookthrough={"A": D(".6"), "B": D(".4")},
+                lookthrough_classifications={"A": tech, "B": bank})])
+    assert r["status"] == "complete"
+    assert {x["name"]: x["value"] for x in r["sectors"]} == {"Financial Services": "40.0", "IT": "60.0"}
+
+
+def test_sector_missing_metadata_is_unresolved_and_thresholds_are_inclusive():
+    result = conc([h("A", price=30), h("B", price=70, sector="Other", **CLASS_META)])
+    assert result["status"] == "unresolved"
+    assert "A:sector" in result["unresolved"]
+    sectors = {x["name"]: x for x in result["sectors"]}
+    assert sectors["Other"]["review"] is None
+    full = conc([h("A", price=30, sector="Tech", **CLASS_META),
+                 h("B", price=70, sector="Other", **CLASS_META)])
+    assert next(x for x in full["sectors"] if x["name"] == "Tech")["review"] is True
+    name = conc([h("A", price=10, sector="Tech", **CLASS_META),
+                 h("B", price=90, sector="Other", **CLASS_META)])
+    assert next(x for x in name["single_name"] if x["name"] == "A")["review"] is True
+
+
+def test_cash_fixed_deposit_zero_and_empty_portfolio():
+    r = conc([h("A", price=100), h("cash", "cash", price=50), h("fd", "fixed_deposit", price=25)])
+    assert r["known_denominator"] == "100" and r["cash"] == "50" and r["fixed_deposits"] == "25"
+    assert conc([])["status"] == "complete" and conc([])["known_denominator"] == "0"
+    zero = conc([h("A", qty=0, price=10, sector="Tech", **CLASS_META)])
+    assert zero["status"] == "complete" and zero["denominator"] == "0"
+
+
+def test_classification_history_preserves_versions_and_applies_prospectively():
+    history = ClassificationHistory()
+    v1 = NSEIndustryClassification("A", "Old", "I1", "B1", "NSE Indices", date(2025, 1, 1), "2025")
+    v2 = NSEIndustryClassification("A", "New", "I2", "B2", "NSE Indices", date(2026, 1, 1), "2026")
+    history.add("X", v1); history.add("X", v2)
+    assert history.at("X", date(2025, 12, 1)) == v1
+    assert history.at("X", date(2026, 12, 1)) == v2
     with pytest.raises(PortfolioError):
-        value_portfolio([h("A", classification="automatic")])
+        history.add("X", v2)
+    holding = h("X", price=10, nse_classification=v1)
+    historical_value = value([holding])
+    assert historical_value["holdings"][0]["nse_classification"]["basic_industry"] == "B1"
 
+
+def test_owner_classification_and_bad_values():
+    assert value([h("A")])["holdings"][0]["classification"] == "unclassified"
+    assert value([h("B", classification="core")])["holdings"][0]["classification"] == "core"
+    with pytest.raises(PortfolioError):
+        value([h("A", classification="automatic")])
+    with pytest.raises(PortfolioError):
+        value([h("A", qty=-1)])
+    with pytest.raises(PortfolioError):
+        conc([h("A", lookthrough={"X": D("1.1")})])
