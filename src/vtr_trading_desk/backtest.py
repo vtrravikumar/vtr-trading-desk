@@ -243,7 +243,8 @@ def run_backtest(
             entry_price = fill_price(bar.open, "buy")
             notional = signal.quantity * entry_price
             entry_cost = notional * cost.fee_rate
-            if (signal.stop_price >= entry_price
+            if (bar.open <= signal.stop_price
+                    or signal.stop_price >= entry_price
                     or (signal.target_price is not None and signal.target_price <= entry_price)
                     or notional > config.max_position_notional
                     or notional + entry_cost > cash):
@@ -324,8 +325,8 @@ def run_backtest(
         average_holding_sessions=mean(trade.holding_sessions for trade in completed) if completed else 0.0,
         turnover_ratio=traded_notional / average_equity if average_equity > 0 else 0.0,
         annualized_volatility_pct=volatility * 100,
-        sharpe_ratio=_ratio(avg_return * sqrt(252), volatility),
-        sortino_ratio=_ratio(avg_return * sqrt(252), downside_deviation * sqrt(252)),
+        sharpe_ratio=_ratio(avg_return * 252, volatility),
+        sortino_ratio=_ratio(avg_return * 252, downside_deviation * sqrt(252)),
         open_position_count=len(positions),
         unfilled_signal_count=len(pending),
         rejected_entry_count=rejected_entry_count,

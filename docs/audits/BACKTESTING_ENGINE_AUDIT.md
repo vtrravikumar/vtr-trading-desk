@@ -113,3 +113,7 @@ Until items 1 to 4 and H-06 are done, treat results as engineering checks rather
 ## Baseline refresh
 
 H-01 was resolved in the refreshed `preview` baseline: the Contract Tests workflow now watches `src/**` and `pyproject.toml` for both pushes and pull requests, and push runs include `codex/**`. Its regression assertion remains active without an expected-failure marker. The remaining audit findings are unchanged; the backtesting engine was not modified.
+
+## Remediation R1
+
+C-01 was resolved by annualising mean return by 252 while retaining annualised standard deviation and downside deviation denominators. M-01 was resolved by rejecting entries whose next-session open is at or below the proposed stop before slippage is applied. Independent regression assertions for both fixes pass. Other findings remain open; this is not production-readiness approval.

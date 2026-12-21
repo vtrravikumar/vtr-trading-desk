@@ -1,4 +1,6 @@
 from datetime import date, datetime, timezone
+from math import sqrt
+from statistics import mean, stdev
 
 import pytest
 
@@ -127,6 +129,55 @@ def test_entry_rejects_stop_or_target_on_wrong_side_of_actual_fill():
     )
     assert result.rejected_entry_count == 1
     assert result.open_position_count == 0
+
+
+def test_entry_at_or_below_stop_open_is_rejected_before_slippage():
+    for opening in (99.9, 100.0):
+        bars = {"NSE:TEST": [
+            make_bar(1, 100, 101, 99, 100),
+            make_bar(2, opening, opening + 10, opening - 1, opening + 1),
+        ]}
+        result = run_backtest(
+            bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 100)]},
+            config(slippage_bps=1000),
+        )
+        assert result.rejected_entry_count == 1
+        assert result.open_position_count == 0
+
+
+def test_entry_above_stop_open_remains_valid():
+    bars = {"NSE:TEST": [
+        make_bar(1, 100, 101, 99, 100),
+        make_bar(2, 101, 103, 100.5, 102),
+    ]}
+    result = run_backtest(
+        bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 1, 100)]},
+        config(slippage_bps=100),
+    )
+    assert result.rejected_entry_count == 0
+    assert result.open_position_count == 1
+
+
+def test_sharpe_and_sortino_use_annualised_return_denominators():
+    bars = {"NSE:TEST": [
+        make_bar(1, 100, 100, 100, 100),
+        make_bar(2, 100, 104, 100, 104),
+        make_bar(3, 104, 104, 101, 101),
+        make_bar(4, 101, 107, 101, 107),
+        make_bar(5, 107, 107, 103, 103),
+        make_bar(6, 103, 110, 103, 110),
+    ]}
+    result = run_backtest(
+        bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 50)]}, config(),
+    )
+    equities = [point.equity for point in result.equity_curve]
+    returns = [current / previous - 1 for previous, current in zip(equities, equities[1:])]
+    annualized_mean = mean(returns) * 252
+    annualized_deviation = stdev(returns) * sqrt(252)
+    downside_deviation = sqrt(mean(min(value, 0.0) ** 2 for value in returns))
+    annualized_downside_deviation = downside_deviation * sqrt(252)
+    assert result.sharpe_ratio == pytest.approx(annualized_mean / annualized_deviation)
+    assert result.sortino_ratio == pytest.approx(annualized_mean / annualized_downside_deviation)
 
 
 def test_filled_notional_includes_adverse_execution_costs():

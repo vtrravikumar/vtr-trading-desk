@@ -53,14 +53,12 @@ def returns(result):
     return [b / a - 1 for a, b in zip(eq, eq[1:])]
 
 
-@defect("C-01 Sharpe is not annualised")
 def test_sharpe_is_annualised():
     result = wavy()
     r = returns(result)
     assert result.sharpe_ratio == pytest.approx(mean(r) / stdev(r) * sqrt(252))
 
 
-@defect("C-01 Sortino is not annualised")
 def test_sortino_is_annualised():
     result = wavy()
     r = returns(result)
@@ -162,7 +160,6 @@ def test_drawdown_halt():
     assert result.open_position_count == 0
 
 
-@defect("M-01 entry accepted although the open is already through the stop")
 def test_reject_entry_when_open_is_below_stop():
     result = run({A: [bar(1, 101), bar(2, 99.9)]}, {d(1): [buy(stop=100)]}, slippage_bps=100)
     assert result.trades == ()
