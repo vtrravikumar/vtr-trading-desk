@@ -1,0 +1,8 @@
+{
+  "name": "vtr-trading-desk-pages-functions",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:pages": "node --test tests/pages-functions.test.mjs"
+  }
+}
