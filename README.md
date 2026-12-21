@@ -8,7 +8,7 @@ The confirmed AI direction is **hybrid**: prefer self-hosted/open-weight inferen
 
 The project will progress from read-only portfolio visibility and research to historical validation and paper trading. Live trading is explicitly out of scope until robust evidence and all operational, broker and regulatory requirements have been reviewed.
 
-> **Current status:** Documentation and architecture definition. No trading engine, strategy, broker integration or automated execution is currently implemented.
+ > **Current status:** Version `0.1.0` is deployed as a dashboard and engineering foundation. Deterministic market-data/indicator and backtesting cores, strategy configuration, contract validation and a D1 portfolio schema are implemented. Portfolio analytics and secure ingestion are still in progress; no provider feed, activated strategy, broker order integration or live trading is present.
 
 ## Operating mandates
 
@@ -63,7 +63,10 @@ GitHub Actions is not a permanent 24/7 trading or inference host. Persistent wor
 - `docs/mandates/` — Investment and Trading Desk operating mandates
 - `docs/architecture/` — system context, component boundaries and data flow
 - `docs/governance/` — safety, risk, security and operating rules
-- `docs/roadmap/` — phases, milestones and acceptance gates
+- `docs/roadmap/` — phases, milestone roadmap and acceptance gates
+- `docs/PROJECT_STATUS.md` — current verified delivery status
+- `docs/BACKLOG.md` — prioritised engineering backlog
+- `CHANGELOG.md` and `VERSION` — production release history and current version
 - `docs/decisions/` — architecture decision records
 - `docs/integrations/` — broker integration notes
 - `docs/research/` — research methodology, AI signal validation and data-quality standards
