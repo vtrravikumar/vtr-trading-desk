@@ -37,3 +37,17 @@ def test_unexpected_row_column_count_is_flagged():
     result = parse_holding_statement_text(sample_text().replace("3.00 3.00 0.00", "3.00 3.00"))
     assert result["reconciliation_status"] == "requires_review"
     assert any(item["code"] == "unparsed_holding_row" for item in result["exceptions"])
+
+def test_invalid_source_digest_fails_closed():
+    with pytest.raises(HoldingStatementError):
+        parse_holding_statement_text(sample_text(), source_sha256="not-a-digest")
+
+def test_duplicate_isins_are_excluded_from_reconciled_positions():
+    duplicate = sample_text().replace(
+        "2 BHARAT ELECTRONIC-EQ INE263A01024",
+        "2 BHARAT ELECTRONIC-EQ INE947N01017",
+    )
+    result = parse_holding_statement_text(duplicate)
+    assert result["reconciliation_status"] == "requires_review"
+    assert result["positions"] == []
+    assert any(item["code"] == "duplicate_isin" for item in result["exceptions"])
