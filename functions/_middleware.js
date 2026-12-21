@@ -69,7 +69,15 @@ export async function onRequest(context) {
     return Response.json({ status: "ok", service: "vtr-trading-desk-api", data: "not-connected" });
   }
   if (!url.pathname.startsWith("/api/")) return next();
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
+  // Cloudflare Access may inject the assertion header at the origin. For
+  // browser-originated Pages Function requests, also accept the Access
+  // session cookie so same-origin fetches can authenticate after login.
+  const cookieToken = (request.headers.get("Cookie") || "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("CF_Authorization="))
+    ?.slice("CF_Authorization=".length);
+  const token = request.headers.get("Cf-Access-Jwt-Assertion") || cookieToken;
   if (!token) return Response.json({ error: "authentication_required" }, { status: 401 });
   try {
     const identity = await verifyAccessJwt(token, env);
