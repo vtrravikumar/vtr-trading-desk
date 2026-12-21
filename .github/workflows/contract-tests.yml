@@ -17,7 +17,12 @@ on:
   pull_request:
     paths:
       - "schemas/**"
+      - "functions/**"
+      - "migrations/**"
+      - "dashboard/**"
       - "tests/**"
+      - "package.json"
+      - "wrangler.toml"
       - "requirements-dev.txt"
       - ".github/workflows/contract-tests.yml"
 
