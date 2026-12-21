@@ -2,5 +2,12 @@ name = "vtr-trading-desk"
 pages_build_output_dir = "./dashboard"
 compatibility_date = "2026-12-21"
 
-# Bind a separate D1 database as TRADING_DB in Cloudflare Pages settings
-# for production and preview. Do not commit account-specific database IDs.
+[vars]
+CF_ACCESS_TEAM_DOMAIN = "vtr-trading-desk-pages.cloudflareaccess.com"
+OWNER_EMAIL = "vtrravikumar@gmail.com"
+
+[[d1_databases]]
+binding = "TRADING_DB"
+database_name = "vtr-trading-prod"
+database_id = "8f0f3a7c-d88e-4b97-a8b6-083d38074dd7"
+preview_database_id = "7ee5a7f0-15f8-4cc4-a0a8-c80328d92012"
