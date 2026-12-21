@@ -51,7 +51,7 @@ There is no connected production market-data provider, no integrated Risk Wall, 
 
 ### In progress
 
-- **PR #23 — Backtesting audit and remediation:** open against preview; R1 fixes C-01 Sharpe/Sortino annualisation and M-01 entry-through-stop. R1 CI was verified successful. Codex is working on R2 for H-02/H-03 (exchange-session calendar and pending-order lifecycle). R2 is not yet verified or merged.
+- **PR #23 — Backtesting audit and remediation:** open against preview; R1 fixes C-01 Sharpe/Sortino annualisation and M-01 entry-through-stop. R2 implementation for H-02/H-03 has been independently reviewed on PR head `b83ce01c46d69a338c95f3299422aa1ae0c21f01`; the required exchange-session calendar, entry expiry/rejection, persistent exit lifecycle and order counters are present. GitHub Actions Contract Tests run #73 succeeded. R2 remains on the open PR branch and is not yet merged into preview; PR #23 reports mergeability as false, so do not treat it as integrated.
 - **Investment Desk:** analytics foundation is in preview; real data connections, secure ingestion/persistence and real-holdings validation remain.
 - **Production-readiness tracking:** this checklist and status tracker establish the baseline for subsequent updates.
 
@@ -78,7 +78,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-1. Complete and independently verify PR #23 backtesting remediation, beginning with H-02/H-03.
+1. Resolve PR #23 mergeability and integrate the independently verified R2 changes into preview; then continue remaining audit remediation.
 2. Address remaining high-severity backtesting findings: stale marks, corporate actions and deterministic Risk Wall enforcement.
 3. Complete remaining execution, liquidity, cost and reporting correctness findings.
 4. Verify data-provider permissions and implement approved market/reference data ingestion.
@@ -93,7 +93,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 | Date | Update | Readiness estimate |
 |---|---|---:|
-| 2026-12-21 | Initial production-readiness baseline created. M1.1 analytics is in preview; PR #23 R1 verified; R2 is in progress. | ~30% |
+| 2026-12-21 | Initial production-readiness baseline created. M1.1 analytics is in preview; PR #23 R1 verified. | ~30% |\n| 2026-12-21 | PR #23 R2 independently reviewed: explicit session calendar and pending-order lifecycle are implemented; Contract Tests run #73 succeeded. R2 awaits PR integration; overall estimate unchanged. | ~30% |
 
 ## Update rules
 
