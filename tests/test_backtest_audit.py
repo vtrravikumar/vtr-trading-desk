@@ -35,9 +35,9 @@ def buy(name=A, qty=10, stop=50, target=None):
     return EntrySignal(name, qty, stop, target)
 
 
-def run(bars, signals, cash=10_000, cap=None, *, session_calendar, **costs):
+def run(bars, signals, cash=10_000, cap=None, *, session_calendar, max_mark_age_sessions=1, **costs):
     return run_backtest(
-        bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs)),
+        bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs), max_mark_age_sessions),
         session_calendar=session_calendar,
     )
 
@@ -193,11 +193,63 @@ def test_exit_remains_explicitly_pending_at_end_of_calendar():
     assert result.unfilled_signal_count == 1
 
 
-@defect("H-04 no bound on stale marks; delisted or halted holding keeps full value")
-def test_stale_position_is_surfaced():
-    bars = {A: [bar(1, 100), bar(2, 100)], B: [bar(i, 10, name=B) for i in range(1, 61)]}
-    result = run(bars, {d(1): [buy()]}, session_calendar=[d(1), d(2)])
-    assert result.equity_curve[-1].market_value < 1_000 or hasattr(result, "stale_mark_count")
+def test_consecutive_price_observations_keep_mark_age_zero():
+    calendar = [d(i) for i in range(1, 4)]
+    bars = {A: [bar(i, 100 + i) for i in range(1, 4)]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=calendar)
+    assert [point.mark_ages for point in result.equity_curve] == [
+        (), ((A, d(2), 0),), ((A, d(3), 0),),
+    ]
+
+
+def test_missing_instrument_bar_increments_mark_age_by_exchange_sessions():
+    calendar = [d(i) for i in range(1, 6)]
+    bars = {A: [bar(1, 100), bar(2, 101), bar(5, 104)]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=calendar, max_mark_age_sessions=2)
+    assert result.equity_curve[1].mark_ages == ((A, d(2), 0),)
+    assert result.equity_curve[2].mark_ages == ((A, d(2), 1),)
+    assert result.equity_curve[3].mark_ages == ((A, d(2), 2),)
+    assert result.equity_curve[4].mark_ages == ((A, d(5), 0),)
+
+
+def test_omitted_exchange_holiday_does_not_increase_mark_age():
+    calendar = [d(1), d(3), d(4)]  # d(2) is not an exchange session.
+    bars = {A: [bar(1, 100), bar(3, 103), bar(4, 104)]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=calendar)
+    assert [point.mark_ages for point in result.equity_curve] == [
+        (), ((A, d(3), 0),), ((A, d(4), 0),),
+    ]
+
+
+def test_stale_mark_breach_fails_with_instrument_date_and_age():
+    calendar = [d(i) for i in range(1, 5)]
+    bars = {A: [bar(1, 100), bar(2, 101)], B: [bar(i, 10, name=B) for i in range(1, 5)]}
+    with pytest.raises(ValueError, match=r"NSE:AAA.*2026-01-02.*mark age 2 exchange sessions"):
+        run(bars, {d(1): [buy()]}, session_calendar=calendar)
+
+
+def test_stale_position_fails_before_it_can_inflate_equity_or_suppress_drawdown():
+    calendar = [d(i) for i in range(1, 5)]
+    bars = {A: [bar(1, 100), bar(2, 101)], B: [bar(i, 10, name=B) for i in range(1, 5)]}
+    with pytest.raises(ValueError, match="stale mark"):
+        run(bars, {d(1): [buy()]}, session_calendar=calendar)
+
+
+def test_new_entry_is_blocked_when_another_position_breaches_mark_age():
+    calendar = [d(i) for i in range(1, 5)]
+    bars = {A: [bar(1, 100), bar(2, 101)], B: [bar(i, 10, name=B) for i in range(1, 5)]}
+    signals = {d(1): [buy(A)], d(3): [buy(B)]}
+    with pytest.raises(ValueError, match="stale mark for NSE:AAA"):
+        run(bars, signals, session_calendar=calendar)
+
+
+def test_instruments_track_mark_age_independently():
+    calendar = [d(i) for i in range(1, 5)]
+    bars = {A: [bar(1, 100), bar(2, 101), bar(4, 103)], B: [bar(i, 10, name=B) for i in range(1, 5)]}
+    result = run(bars, {d(1): [buy(A), buy(B, stop=5)]}, session_calendar=calendar)
+    assert result.equity_curve[1].mark_ages == ((A, d(2), 0), (B, d(2), 0))
+    assert result.equity_curve[2].mark_ages == ((A, d(2), 1), (B, d(3), 0))
+    assert result.equity_curve[3].mark_ages == ((A, d(4), 0), (B, d(4), 0))
 
 
 @defect("H-05 an unadjusted 1:5 split is booked as a stop-loss")

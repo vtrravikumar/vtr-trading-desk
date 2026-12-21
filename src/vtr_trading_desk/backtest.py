@@ -60,6 +60,7 @@ class BacktestConfig:
     initial_cash: float
     max_position_notional: float
     costs: CostModel = CostModel()
+    max_mark_age_sessions: int = 1
 
     def __post_init__(self) -> None:
         if not isfinite(self.initial_cash) or self.initial_cash <= 0:
@@ -68,6 +69,10 @@ class BacktestConfig:
                 or self.max_position_notional <= 0
                 or self.max_position_notional > self.initial_cash):
             raise BacktestError("max_position_notional must be positive and no greater than initial_cash")
+        if (isinstance(self.max_mark_age_sessions, bool)
+                or not isinstance(self.max_mark_age_sessions, int)
+                or self.max_mark_age_sessions < 0):
+            raise BacktestError("max_mark_age_sessions must be a non-negative integer")
 
 
 @dataclass(frozen=True)
@@ -92,6 +97,7 @@ class EquityPoint:
     cash: float
     market_value: float
     equity: float
+    mark_ages: tuple[tuple[str, date, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -171,6 +177,9 @@ def run_backtest(
     are checked against the daily range; if both are touched, stop wins.
     Open gaps through a stop/target fill at the open (then costs are applied).
     Entries are rejected, not partially filled, if cash or notional is insufficient.
+    Open positions may be marked for at most ``config.max_mark_age_sessions``
+    exchange sessions after their last valid bar (default: one). An older mark
+    fails the run before that session's orders or equity are processed.
     """
     if not bars:
         raise BacktestError("at least one instrument series is required")
@@ -226,6 +235,8 @@ def run_backtest(
     expired_entry_count = 0
     cancelled_signal_count = 0
     last_close: dict[str, float] = {}
+    last_price_date: dict[str, date] = {}
+    last_price_session_index: dict[str, int] = {}
     session_index = {day: i for i, day in enumerate(all_dates)}
     cost = config.costs
 
@@ -252,6 +263,22 @@ def run_backtest(
 
     for day in all_dates:
         todays = {instrument: mapping[day] for instrument, mapping in by_instrument_date.items() if day in mapping}
+
+        # Fail before processing any orders or adding this session to the
+        # equity curve. This prevents an over-age mark from influencing new
+        # entries, returns, volatility, drawdown or final equity.
+        for instrument in sorted(positions):
+            if instrument in todays:
+                # This session supplies a valid observation, so a gap up
+                # to this open cannot breach the mark-age policy.
+                continue
+            age = session_index[day] - last_price_session_index[instrument]
+            if age > config.max_mark_age_sessions:
+                raise BacktestError(
+                    f"stale mark for {instrument}: last valid price date "
+                    f"{last_price_date[instrument]}, mark age {age} exchange sessions "
+                    f"exceeds maximum {config.max_mark_age_sessions}"
+                )
 
         # Execute due entries on precisely the next exchange session. Exits
         # remain pending through sessions without an instrument bar.
@@ -317,9 +344,15 @@ def run_backtest(
             bar = todays.get(instrument)
             if bar is not None:
                 last_close[instrument] = bar.close
+                last_price_date[instrument] = day
+                last_price_session_index[instrument] = session_index[day]
             mark = last_close.get(instrument, pos.entry_price)
             market_value += mark * pos.quantity
-        curve.append(EquityPoint(day, cash, market_value, cash + market_value))
+        ages = tuple(
+            (instrument, last_price_date[instrument], session_index[day] - last_price_session_index[instrument])
+            for instrument in sorted(positions)
+        )
+        curve.append(EquityPoint(day, cash, market_value, cash + market_value, ages))
 
         # Signals are observed after the close. Resolve each instrument's
         # group independent of input list order, with exits first.
