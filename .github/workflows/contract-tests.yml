@@ -5,8 +5,14 @@ on:
     branches: [main, "feature/**"]
     paths:
       - "schemas/**"
+      - "functions/**"
+      - "migrations/**"
+      - "wrangler.toml"
       - "tests/**"
       - "requirements-dev.txt"
+      - "functions/**"
+      - "migrations/**"
+      - "wrangler.toml"
       - ".github/workflows/contract-tests.yml"
   pull_request:
     paths:
