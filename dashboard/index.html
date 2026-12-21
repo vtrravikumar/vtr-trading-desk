@@ -13,7 +13,7 @@
 </head>
 <body>
 <div class="shell">
-<header class="top"><div class="brand"><div class="mark">VTR</div><div><h1>Trading Desk</h1><p>Research • Portfolio intelligence • Risk-first trading</p></div></div><div class="status">● PREVIEW · SAMPLE DATA</div></header>
+<header class="top"><div class="brand"><div class="mark">VTR</div><div><h1>Trading Desk</h1><p>Research • Portfolio intelligence • Risk-first trading</p></div></div><div class="status" id="environment-badge">● ENVIRONMENT · SAMPLE DATA</div></header>
 <nav class="tabs" aria-label="Desk navigation"><button class="tab active" data-view="investment">Investment Desk</button><button class="tab" data-view="trading">Trading Desk</button><button class="tab" data-view="system">System Health</button></nav>
 <section id="investment">
 <p class="desk-note">Long-term portfolio oversight · Read-only · Values below are illustrative, not connected to your holdings.</p>
@@ -33,13 +33,43 @@
 <div class="card"><div class="section-head"><h2>Research pipeline</h2><span>Current stage</span></div><div class="status-row"><span>Market data validation</span><span class="pill">Foundation</span></div><div class="status-row"><span>Indicator calculations</span><span class="pill">Foundation</span></div><div class="status-row"><span>Backtest engine</span><span class="pill">Next</span></div><div class="status-row"><span>Paper execution</span><span class="pill">Later</span></div></div>
 </div></section>
 <section id="system" class="hidden"><p class="desk-note">Operational readiness and data provenance. Statuses reflect current engineering stage.</p><div class="grid">
-<div class="card wide"><div class="section-head"><h2>Component status</h2><span>As of preview build</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Versioned data contracts</div><span class="green">Implemented</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Strategy configuration registry</div><span class="green">Implemented in PR</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Daily bars and indicators</div><span class="green">Implemented in PR</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Market data provider</div><span>Not connected</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Backtest engine</div><span>Implemented · validation pending</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Portfolio import</div><span>Awaiting integration</span></div></div>
+<div class="card wide"><div class="section-head"><h2>Live API checks</h2><button class="pill" id="api-check-button" type="button">Check now</button></div><p class="sub">Checks the deployed Pages Function and authenticated portfolio endpoint. No portfolio data is changed.</p><div class="status-row"><div class="status-left"><span class="led" id="api-health-led"></span>API health</div><span id="api-health-result">Not checked</span></div><div class="status-row"><div class="status-left"><span class="led" id="portfolio-api-led"></span>Portfolio API</div><span id="portfolio-api-result">Not checked</span></div><div class="sub" id="api-check-time" aria-live="polite" style="margin-top:10px">Run a check to inspect this deployment.</div></div>
+<div class="card wide"><div class="section-head"><h2>Component status</h2><span id="component-build-label">Current deployment</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Versioned data contracts</div><span class="green">Implemented</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Strategy configuration registry</div><span class="green">Implemented in PR</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Daily bars and indicators</div><span class="green">Implemented in PR</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Market data provider</div><span>Not connected</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Backtest engine</div><span>Implemented · validation pending</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Portfolio import</div><span>Awaiting integration</span></div></div>
 <div class="card"><div class="section-head"><h2>Data policy</h2></div><div class="status-row"><span>Trading data</span><b>Not connected</b></div><div class="status-row"><span>Source permissions</span><b>Pending verification</b></div><div class="status-row"><span>Live trading</span><b class="red">Disabled</b></div><div class="status-row"><span>AI execution authority</span><b class="green">None</b></div></div>
 </div></section>
-<div class="notice">Preview build only. All displayed portfolio and market figures are illustrative sample values. No live market feed, personal holdings, broker account, or order execution is connected.</div>
-<footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span>Build 0.1 · Dark terminal preview</span></footer>
+<div class="notice" id="environment-notice">Environment status loading. All displayed portfolio and market figures are illustrative sample values. No live market feed, personal holdings, broker account, or order execution is connected.</div>
+<footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span id="build-label">Build 0.2 · Environment-aware dashboard</span></footer>
 </div>
 <script>
-const tabs=[...document.querySelectorAll('.tab')];tabs.forEach(btn=>btn.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===btn));['investment','trading','system'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.view));}));
+const isProduction=location.hostname==='trading.vtrrk.in';
+document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · SAMPLE DATA';
+document.getElementById('component-build-label').textContent=isProduction?'Production deployment':'Preview deployment';
+document.getElementById('environment-notice').textContent=(isProduction?'Production environment. ':'Preview environment. ')+'All displayed portfolio and market figures are illustrative sample values. No personal holdings, live market feed, broker account, or order execution is connected.';
+const tabs=[...document.querySelectorAll('.tab')];
+tabs.forEach(btn=>btn.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===btn));['investment','trading','system'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.view));}));
+const setApiStatus=(id,ledId,message,ok)=>{document.getElementById(id).textContent=message;document.getElementById(ledId).classList.toggle('ok',Boolean(ok));};
+async function checkApi(){
+ const button=document.getElementById('api-check-button');button.disabled=true;button.textContent='Checking…';
+ setApiStatus('api-health-result','api-health-led','Checking…',false);
+ setApiStatus('portfolio-api-result','portfolio-api-led','Checking…',false);
+ try{
+  const response=await fetch('/api/health',{headers:{Accept:'application/json'},cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok||data.status!=='ok')throw new Error('Health endpoint returned '+response.status);
+  setApiStatus('api-health-result','api-health-led','Online · '+data.service,true);
+ }catch(error){setApiStatus('api-health-result','api-health-led','Unavailable · '+error.message,false);}
+ try{
+  const response=await fetch('/api/portfolio/summary',{headers:{Accept:'application/json'},cache:'no-store'});
+  const data=await response.json();
+  if(response.status===401||response.status===403){setApiStatus('portfolio-api-result','portfolio-api-led','Access authentication required',false);}
+  else if(response.status===503){setApiStatus('portfolio-api-result','portfolio-api-led','Database not configured',false);}
+  else if(!response.ok){setApiStatus('portfolio-api-result','portfolio-api-led','Request failed · '+response.status,false);}
+  else if(data.status==='empty'){setApiStatus('portfolio-api-result','portfolio-api-led','Connected · awaiting first import',true);}
+  else{setApiStatus('portfolio-api-result','portfolio-api-led','Connected · '+data.status,true);}
+ }catch(error){setApiStatus('portfolio-api-result','portfolio-api-led','Unavailable · '+error.message,false);}
+ document.getElementById('api-check-time').textContent='Last checked '+new Date().toLocaleString();
+ button.disabled=false;button.textContent='Check again';
+}
+document.getElementById('api-check-button').addEventListener('click',checkApi);
 </script>
 </body></html>
