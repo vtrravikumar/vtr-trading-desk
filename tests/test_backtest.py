@@ -5,7 +5,8 @@ from statistics import mean, stdev
 import pytest
 
 from vtr_trading_desk.backtest import (
-    BacktestConfig, BacktestError, CostModel, EntrySignal, ExitSignal, run_backtest,
+    BacktestConfig, BacktestError, CorporateActionSeries, CostModel, EntrySignal,
+    ExitSignal, PriceAdjustmentStatus, run_backtest as _run_backtest,
 )
 from vtr_trading_desk.market_data import DailyBar
 
@@ -32,6 +33,17 @@ def config(**kwargs):
 
 def sessions(*days):
     return [date(2026, 1, day) for day in days]
+
+
+def raw_contracts(bars):
+    return {instrument: CorporateActionSeries(
+        PriceAdjustmentStatus.RAW, frozenset(), frozenset(), True,
+    ) for instrument in bars}
+
+
+def run_backtest(bars, signals, config, **kwargs):
+    kwargs.setdefault("corporate_actions", raw_contracts(bars))
+    return _run_backtest(bars, signals, config, **kwargs)
 
 
 def test_close_signal_fills_next_session_open_not_same_close():
