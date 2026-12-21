@@ -1,7 +1,7 @@
 """Deterministic long-only daily-bar backtesting primitives.
 
 Signals formed after a session close are executed no earlier than the next
-next exchange session open. Callers must provide an explicit ordered exchange
+exchange session open. Callers must provide an explicit ordered exchange
 calendar; instrument observations never define the exchange schedule. This
 module is a research simulator, not an order router.
 """
@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from enum import Enum
+from fractions import Fraction
 from math import isfinite, sqrt
 from statistics import mean, stdev
 from typing import Mapping, Sequence
@@ -53,6 +55,108 @@ class EntrySignal:
 class ExitSignal:
     instrument_id: str
     reason: str = "signal"
+
+
+class PriceAdjustmentStatus(str, Enum):
+    RAW = "raw"
+    ADJUSTED = "adjusted"
+
+
+class CorporateActionType(str, Enum):
+    SPLIT = "split"
+    BONUS = "bonus"
+    REVERSE_SPLIT = "reverse_split"
+    CASH_DIVIDEND = "cash_dividend"
+
+
+class OHLCField(str, Enum):
+    OPEN = "open"
+    HIGH = "high"
+    LOW = "low"
+    CLOSE = "close"
+
+
+@dataclass(frozen=True)
+class CorporateAction:
+    """Dated corporate action; share_ratio is new shares per old share."""
+
+    action_id: str
+    instrument_id: str
+    action_type: CorporateActionType
+    effective_date: date
+    sequence: int
+    source: str
+    share_ratio: Fraction | None = None
+    cash_per_share: float | None = None
+
+    def __post_init__(self) -> None:
+        if (not isinstance(self.action_id, str) or not self.action_id.strip()
+                or not isinstance(self.instrument_id, str) or not self.instrument_id.strip()
+                or not isinstance(self.source, str) or not self.source.strip()):
+            raise BacktestError("corporate action requires action_id, instrument_id and source provenance")
+        if not isinstance(self.action_type, CorporateActionType):
+            raise BacktestError(f"unsupported corporate action type: {self.action_type}")
+        if type(self.effective_date) is not date:
+            raise BacktestError("corporate action effective_date must be a date")
+        if isinstance(self.sequence, bool) or not isinstance(self.sequence, int) or self.sequence < 0:
+            raise BacktestError("corporate action sequence must be a non-negative integer")
+        if self.action_type in (CorporateActionType.SPLIT, CorporateActionType.BONUS,
+                                CorporateActionType.REVERSE_SPLIT):
+            if not isinstance(self.share_ratio, Fraction) or self.share_ratio <= 0 or self.cash_per_share is not None:
+                raise BacktestError("share actions require a positive exact share_ratio and no cash_per_share")
+            if self.action_type == CorporateActionType.REVERSE_SPLIT and self.share_ratio >= 1:
+                raise BacktestError("reverse split share_ratio must be below one")
+            if self.action_type in (CorporateActionType.SPLIT, CorporateActionType.BONUS) and self.share_ratio <= 1:
+                raise BacktestError("split and bonus share_ratio must exceed one")
+        elif self.action_type == CorporateActionType.CASH_DIVIDEND:
+            if self.share_ratio is not None or self.cash_per_share is None or not isfinite(self.cash_per_share) or self.cash_per_share <= 0:
+                raise BacktestError("cash dividend requires positive cash_per_share and no share_ratio")
+        else:
+            raise BacktestError(f"unsupported corporate action type: {self.action_type}")
+
+
+@dataclass(frozen=True)
+class CorporateActionSeries:
+    """Explicit adjustment and complete event-history declaration for one series."""
+
+    status: PriceAdjustmentStatus
+    adjusted_action_types: frozenset[CorporateActionType]
+    adjusted_price_fields: frozenset[OHLCField]
+    action_history_complete: bool
+    actions: tuple[CorporateAction, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.status, PriceAdjustmentStatus):
+            raise BacktestError("corporate-action adjustment status must be explicitly raw or adjusted")
+        if type(self.action_history_complete) is not bool or not self.action_history_complete:
+            raise BacktestError("corporate-action event history must be explicitly complete")
+        if not isinstance(self.adjusted_action_types, frozenset) or any(
+            not isinstance(item, CorporateActionType) for item in self.adjusted_action_types
+        ):
+            raise BacktestError("adjusted_action_types must explicitly list supported action types")
+        if not isinstance(self.adjusted_price_fields, frozenset) or any(
+            not isinstance(item, OHLCField) for item in self.adjusted_price_fields
+        ):
+            raise BacktestError("adjusted_price_fields must explicitly list OHLC fields")
+        if self.status == PriceAdjustmentStatus.RAW:
+            if self.adjusted_action_types or self.adjusted_price_fields:
+                raise BacktestError("raw price series cannot declare adjusted action types or fields")
+        elif self.adjusted_price_fields != frozenset(OHLCField):
+            raise BacktestError("adjusted series must declare adjustment across open, high, low and close")
+        if not isinstance(self.actions, tuple) or any(not isinstance(action, CorporateAction) for action in self.actions):
+            raise BacktestError("actions must be a tuple of validated CorporateAction records")
+
+
+@dataclass(frozen=True)
+class CorporateActionRecord:
+    action_id: str
+    instrument_id: str
+    action_type: CorporateActionType
+    effective_date: date
+    share_ratio: Fraction | None
+    cash_per_share: float | None
+    source: str
+    outcome: str
 
 
 @dataclass(frozen=True)
@@ -129,6 +233,7 @@ class BacktestResult:
     cancelled_signal_count: int
     pending_exit_count: int
     pending_exit_instrument_ids: tuple[str, ...]
+    corporate_action_records: tuple[CorporateActionRecord, ...] = ()
 
 
 @dataclass
@@ -166,6 +271,7 @@ def run_backtest(
     config: BacktestConfig,
     *,
     session_calendar: Sequence[date] | None = None,
+    corporate_actions: Mapping[str, CorporateActionSeries] | None = None,
 ) -> BacktestResult:
     """Run a reproducible long-only daily-bar simulation.
 
@@ -183,6 +289,10 @@ def run_backtest(
     """
     if not bars:
         raise BacktestError("at least one instrument series is required")
+    if corporate_actions is None:
+        raise BacktestError("explicit corporate_actions adjustment status is required for every instrument")
+    if set(corporate_actions) != set(bars):
+        raise BacktestError("corporate_actions must declare adjustment status for exactly the supplied instruments")
     if session_calendar is None:
         raise BacktestError("an explicit session_calendar is required")
     calendar = list(session_calendar)
@@ -210,6 +320,32 @@ def run_backtest(
         instrument: {bar.session_date: bar for bar in rows}
         for instrument, rows in normalized.items()
     }
+    actions_by_date: dict[date, list[CorporateAction]] = {}
+    seen_action_ids: set[tuple[str, str]] = set()
+    seen_sequences: set[tuple[str, date, int]] = set()
+    for instrument, declaration in corporate_actions.items():
+        if not isinstance(declaration, CorporateActionSeries):
+            raise BacktestError(f"ambiguous corporate-action adjustment status for {instrument}")
+        for action in declaration.actions:
+            if action.instrument_id != instrument:
+                raise BacktestError(f"corporate action {action.action_id} instrument does not match {instrument}")
+            if action.effective_date not in calendar_set:
+                raise BacktestError(f"corporate action {action.action_id} date is outside session_calendar")
+            identity = (instrument, action.action_id)
+            sequence_key = (instrument, action.effective_date, action.sequence)
+            if identity in seen_action_ids:
+                raise BacktestError(f"duplicate corporate action id: {action.action_id}")
+            if sequence_key in seen_sequences:
+                raise BacktestError(f"duplicate corporate action sequence on {action.effective_date}: {action.sequence}")
+            if action.action_type in declaration.adjusted_action_types:
+                outcome = "already_in_adjusted_ohlc"
+            else:
+                outcome = "applied_from_event"
+            seen_action_ids.add(identity)
+            seen_sequences.add(sequence_key)
+            actions_by_date.setdefault(action.effective_date, []).append(action)
+    for day_actions in actions_by_date.values():
+        day_actions.sort(key=lambda item: (item.instrument_id, item.sequence, item.action_id))
     for day, day_signals in signals.items():
         if day not in calendar_set:
             raise BacktestError(f"signal date {day} is not in session_calendar")
@@ -234,6 +370,7 @@ def run_backtest(
     filled_exit_count = 0
     expired_entry_count = 0
     cancelled_signal_count = 0
+    corporate_action_records: list[CorporateActionRecord] = []
     last_close: dict[str, float] = {}
     last_price_date: dict[str, date] = {}
     last_price_session_index: dict[str, int] = {}
@@ -263,6 +400,54 @@ def run_backtest(
 
     for day in all_dates:
         todays = {instrument: mapping[day] for instrument, mapping in by_instrument_date.items() if day in mapping}
+
+        # Actions take effect before the ex-date open. Sequence explicitly
+        # defines same-day action ordering, including dividend entitlement.
+        for action in actions_by_date.get(day, ()):
+            declaration = corporate_actions[action.instrument_id]
+            already_adjusted = action.action_type in declaration.adjusted_action_types
+            outcome = "already_in_adjusted_ohlc"
+            if not already_adjusted:
+                outcome = "applied_from_event"
+                if action.action_type == CorporateActionType.CASH_DIVIDEND:
+                    position = positions.get(action.instrument_id)
+                    if position is not None:
+                        cash += position.quantity * action.cash_per_share
+                else:
+                    ratio = action.share_ratio
+                    position = positions.get(action.instrument_id)
+                    if position is not None:
+                        transformed = Fraction(position.quantity) * ratio
+                        if transformed.denominator != 1:
+                            raise BacktestError(
+                                f"corporate action {action.action_id} creates fractional entitlement "
+                                f"for {action.instrument_id}; cash-in-lieu is unsupported"
+                            )
+                        position.quantity = transformed.numerator
+                        position.entry_price /= float(ratio)
+                        position.stop_price /= float(ratio)
+                        if position.target_price is not None:
+                            position.target_price /= float(ratio)
+                    if action.instrument_id in last_close:
+                        last_close[action.instrument_id] /= float(ratio)
+                    pending_order = pending.get(action.instrument_id)
+                    if pending_order and isinstance(pending_order[0], EntrySignal):
+                        signal, due_index = pending_order
+                        transformed = Fraction(signal.quantity) * ratio
+                        if transformed.denominator != 1:
+                            raise BacktestError(
+                                f"corporate action {action.action_id} creates fractional entitlement "
+                                f"for pending entry {action.instrument_id}; cash-in-lieu is unsupported"
+                            )
+                        pending[action.instrument_id] = (EntrySignal(
+                            signal.instrument_id, transformed.numerator,
+                            signal.stop_price / float(ratio),
+                            signal.target_price / float(ratio) if signal.target_price is not None else None,
+                        ), due_index)
+            corporate_action_records.append(CorporateActionRecord(
+                action.action_id, action.instrument_id, action.action_type, action.effective_date,
+                action.share_ratio, action.cash_per_share, action.source, outcome,
+            ))
 
         # Fail before processing any orders or adding this session to the
         # equity curve. This prevents an over-age mark from influencing new
@@ -440,4 +625,5 @@ def run_backtest(
             instrument for instrument, (signal, _) in pending.items()
             if isinstance(signal, ExitSignal)
         )),
+        corporate_action_records=tuple(corporate_action_records),
     )

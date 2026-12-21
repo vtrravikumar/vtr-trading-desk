@@ -5,6 +5,7 @@ desired behaviour, so a fix turns it into XPASS and fails the run until the
 marker is removed. Unmarked tests verify or pin current behaviour.
 """
 from datetime import date, datetime, timedelta, timezone
+from fractions import Fraction
 from math import sqrt
 from pathlib import Path
 from statistics import mean, stdev
@@ -12,7 +13,9 @@ from statistics import mean, stdev
 import pytest
 
 from vtr_trading_desk.backtest import (
-    BacktestConfig, CostModel, EntrySignal, ExitSignal, run_backtest,
+    BacktestConfig, BacktestError, CorporateAction, CorporateActionSeries,
+    CorporateActionType, CostModel, EntrySignal, ExitSignal, OHLCField,
+    PriceAdjustmentStatus, run_backtest,
 )
 from vtr_trading_desk.market_data import DailyBar
 
@@ -35,10 +38,22 @@ def buy(name=A, qty=10, stop=50, target=None):
     return EntrySignal(name, qty, stop, target)
 
 
-def run(bars, signals, cash=10_000, cap=None, *, session_calendar, max_mark_age_sessions=1, **costs):
+def raw_contracts(bars, actions=None):
+    actions = actions or {}
+    return {instrument: CorporateActionSeries(
+        PriceAdjustmentStatus.RAW, frozenset(), frozenset(), True,
+        tuple(actions.get(instrument, ())),
+    ) for instrument in bars}
+
+
+def run(bars, signals, cash=10_000, cap=None, *, session_calendar,
+        max_mark_age_sessions=1, corporate_actions=None, **costs):
+    if corporate_actions is None:
+        corporate_actions = raw_contracts(bars)
     return run_backtest(
         bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs), max_mark_age_sessions),
         session_calendar=session_calendar,
+        corporate_actions=corporate_actions,
     )
 
 
@@ -252,10 +267,181 @@ def test_instruments_track_mark_age_independently():
     assert result.equity_curve[3].mark_ages == ((A, d(4), 0), (B, d(4), 0))
 
 
-@defect("H-05 an unadjusted 1:5 split is booked as a stop-loss")
+def action(action_id, kind, effective_day, *, sequence=0, ratio=None, dividend=None, instrument=A):
+    return CorporateAction(
+        action_id, instrument, kind, d(effective_day), sequence, "synthetic exchange notice",
+        share_ratio=ratio, cash_per_share=dividend,
+    )
+
+
+def adjusted_contract(bars, actions, adjusted_types):
+    fields = frozenset(OHLCField)
+    return {instrument: CorporateActionSeries(
+        PriceAdjustmentStatus.ADJUSTED, frozenset(adjusted_types), fields, True,
+        tuple(actions.get(instrument, ())),
+    ) for instrument in bars}
+
+
+def test_split_preserves_value_and_transforms_position_stop_target_and_pending_exit():
+    calendar = [d(i) for i in range(1, 5)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 50, h=54, l=46), bar(4, 50)]}
+    split = action("split-2-for-1", CorporateActionType.SPLIT, 3, ratio=Fraction(2, 1))
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=90, target=110)], d(3): [ExitSignal(A, "post_split_exit")]},
+        session_calendar=calendar, corporate_actions=raw_contracts(bars, {A: [split]}),
+    )
+    # Quantity doubles, cost basis and protective levels halve; no false loss.
+    assert result.trades[0].quantity == 20
+    assert result.trades[0].entry_price == 50
+    assert result.trades[0].exit_price == 50
+    assert result.trades[0].gross_pnl == 0
+    assert result.equity_curve[2].market_value == 1_000
+    assert result.corporate_action_records[0].outcome == "applied_from_event"
+
+
+def test_split_adjusted_stop_and_target_levels_keep_their_economic_meaning():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 50, h=56, l=46)]}
+    split = action("protective-level-split", CorporateActionType.SPLIT, 3,
+                   ratio=Fraction(2, 1))
+    result = run(bars, {d(1): [buy(qty=10, stop=90, target=110)]},
+                 session_calendar=calendar, corporate_actions=raw_contracts(bars, {A: [split]}))
+    assert result.trades[0].exit_reason == "target"
+    assert result.trades[0].exit_price == 55
+
+
+def test_bonus_issue_preserves_position_value():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 50)]}
+    bonus = action("bonus-1-for-1", CorporateActionType.BONUS, 3, ratio=Fraction(2, 1))
+    result = run(bars, {d(1): [buy(qty=4, stop=80)]}, session_calendar=calendar,
+                 corporate_actions=raw_contracts(bars, {A: [bonus]}))
+    assert result.open_position_count == 1
+    assert result.equity_curve[-1].market_value == 400
+    assert result.equity_curve[-1].equity == pytest.approx(10_000)
+
+
+def test_reverse_split_fractional_entitlement_fails_without_rounding_or_discarding_value():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 30), bar(2, 30), bar(3, 90)]}
+    reverse = action("reverse-1-for-3", CorporateActionType.REVERSE_SPLIT, 3,
+                     ratio=Fraction(1, 3))
+    with pytest.raises(BacktestError, match="fractional entitlement.*cash-in-lieu is unsupported"):
+        run(bars, {d(1): [buy(qty=10, stop=20)]}, session_calendar=calendar,
+            corporate_actions=raw_contracts(bars, {A: [reverse]}))
+
+
+def test_reverse_split_exact_entitlement_transforms_quantity_and_prices():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 30), bar(2, 30), bar(3, 90)]}
+    reverse = action("reverse-1-for-3", CorporateActionType.REVERSE_SPLIT, 3,
+                     ratio=Fraction(1, 3))
+    result = run(bars, {d(1): [buy(qty=9, stop=20, target=40)]}, session_calendar=calendar,
+                 corporate_actions=raw_contracts(bars, {A: [reverse]}))
+    assert result.equity_curve[-1].market_value == 270
+    assert result.open_position_count == 1
+
+
+def test_cash_dividend_credits_entitled_quantity_once_on_ex_date():
+    calendar = [d(1), d(2), d(3), d(4)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 98), bar(4, 98)]}
+    dividend = action("div-2", CorporateActionType.CASH_DIVIDEND, 3, dividend=2.0)
+    result = run(bars, {d(1): [buy(qty=10, stop=80)]}, session_calendar=calendar,
+                 corporate_actions=raw_contracts(bars, {A: [dividend]}))
+    assert result.equity_curve[2].cash == 9_000 + 20
+    assert result.equity_curve[2].equity == pytest.approx(10_000)
+    assert result.equity_curve[3].cash == 9_020
+    assert result.corporate_action_records[0].outcome == "applied_from_event"
+
+
+def test_actions_already_in_adjusted_ohlc_are_recorded_but_not_applied_twice():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 50), bar(2, 50), bar(3, 50)]}
+    split = action("historical-adjusted-split", CorporateActionType.SPLIT, 3,
+                   ratio=Fraction(2, 1))
+    contract = adjusted_contract(bars, {A: [split]}, {CorporateActionType.SPLIT})
+    result = run(bars, {d(1): [buy(qty=10, stop=40)]}, session_calendar=calendar,
+                 corporate_actions=contract)
+    assert result.equity_curve[-1].market_value == 500
+    assert result.corporate_action_records[0].outcome == "already_in_adjusted_ohlc"
+
+
+def test_missing_adjustment_status_and_partial_adjusted_ohlc_are_rejected():
+    bars = {A: [bar(1, 100), bar(2, 100)]}
+    with pytest.raises(BacktestError, match="explicit corporate_actions"):
+        run_backtest(bars, {}, BacktestConfig(10_000, 10_000), session_calendar=[d(1), d(2)])
+    with pytest.raises(BacktestError, match="open, high, low and close"):
+        CorporateActionSeries(
+            PriceAdjustmentStatus.ADJUSTED, frozenset({CorporateActionType.SPLIT}),
+            frozenset({OHLCField.CLOSE}), True,
+        )
+    with pytest.raises(BacktestError, match="event history must be explicitly complete"):
+        CorporateActionSeries(PriceAdjustmentStatus.RAW, frozenset(), frozenset(), False)
+
+
+def test_invalid_duplicate_and_unsupported_actions_fail_clearly():
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 50)]}
+    split = action("duplicate-id", CorporateActionType.SPLIT, 3, ratio=Fraction(2, 1))
+    with pytest.raises(BacktestError, match="duplicate corporate action id"):
+        run(bars, {}, session_calendar=[d(1), d(2), d(3)],
+            corporate_actions=raw_contracts(bars, {A: [split, split]}))
+    with pytest.raises(BacktestError, match="unsupported corporate action type"):
+        CorporateAction("unknown", A, "merger", d(3), 0, "synthetic notice")
+    with pytest.raises(BacktestError, match="share_ratio must exceed one"):
+        CorporateAction("bad-ratio", A, CorporateActionType.SPLIT, d(3), 0,
+                        "synthetic notice", share_ratio=Fraction(1, 1))
+    with pytest.raises(BacktestError, match="source provenance"):
+        CorporateAction("missing-source", A, CorporateActionType.CASH_DIVIDEND, d(3), 0,
+                        "", cash_per_share=1.0)
+
+
+def test_same_date_actions_follow_sequence_and_dividend_uses_post_split_quantity():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 49)]}
+    split = action("same-day-split", CorporateActionType.SPLIT, 3,
+                   sequence=1, ratio=Fraction(2, 1))
+    dividend = action("same-day-div", CorporateActionType.CASH_DIVIDEND, 3,
+                      sequence=2, dividend=1.0)
+    result = run(bars, {d(1): [buy(qty=10, stop=80)]}, session_calendar=calendar,
+                 corporate_actions=raw_contracts(bars, {A: [dividend, split]}))
+    assert result.equity_curve[-1].cash == 9_020
+    assert result.equity_curve[-1].market_value == 980
+    assert [record.action_id for record in result.corporate_action_records] == [
+        "same-day-split", "same-day-div",
+    ]
+
+
+def test_pending_entry_is_transformed_before_ex_date_execution():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 100), bar(2, 50), bar(3, 50)]}
+    split = action("entry-date-split", CorporateActionType.SPLIT, 2,
+                   ratio=Fraction(2, 1))
+    result = run(bars, {d(1): [buy(qty=10, stop=90, target=110)]}, session_calendar=calendar,
+                 corporate_actions=raw_contracts(bars, {A: [split]}))
+    assert result.filled_entry_count == 1
+    assert result.equity_curve[1].market_value == 1_000
+    assert result.corporate_action_records[0].outcome == "applied_from_event"
+
+
+def test_pending_exit_survives_split_and_missing_bar_until_next_valid_bar():
+    calendar = [d(1), d(2), d(3), d(4)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(4, 50)]}
+    split = action("pending-exit-split", CorporateActionType.SPLIT, 3, ratio=Fraction(2, 1))
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=80)], d(2): [ExitSignal(A, "after_split")]},
+        session_calendar=calendar, corporate_actions=raw_contracts(bars, {A: [split]}),
+    )
+    assert result.filled_exit_count == 1
+    assert result.trades[0].quantity == 20
+    assert result.trades[0].exit_price == 50
+    assert result.pending_exit_count == 0
+
+
 def test_split_does_not_create_a_loss():
     bars = {A: [bar(1, 500), bar(2, 500), bar(3, 100)]}
-    result = run(bars, {d(1): [buy(stop=450)]}, session_calendar=[d(1), d(2), d(3)])
+    split = action("split-1-for-5", CorporateActionType.SPLIT, 3, ratio=Fraction(5, 1))
+    result = run(bars, {d(1): [buy(stop=450)]}, session_calendar=[d(1), d(2), d(3)],
+                 corporate_actions=raw_contracts(bars, {A: [split]}))
     assert result.final_equity == pytest.approx(10_000)
 
 
