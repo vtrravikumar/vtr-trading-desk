@@ -15,6 +15,7 @@ _NUMBER = re.compile(r"^-?\d+(?:,\d{3})*(?:\.\d+)?$")
 _ROW = re.compile(r"^\s*(\d+)\s+(.+?)\s+([A-Z0-9]{12})\s+(.+?)\s*$")
 _REPORT_DATE = re.compile(r"Holding Statement As on\s+(\d{1,2}-[A-Za-z]{3}-\d{4})", re.I)
 _TOTAL = re.compile(r"Total Value\s*\(Rs\.\)\s*of Holdings\s*:\s*([\d,]+(?:\.\d+)?)", re.I)
+_SERIAL_LINE = re.compile(r"^\s*(\d+)\s+")
 
 class HoldingStatementError(ValueError):
     """Raised when the source cannot be safely interpreted."""
@@ -34,23 +35,40 @@ def parse_holding_statement_text(text: str, *, source_sha256: str | None = None)
     """Parse extracted PDF text into a privacy-minimised snapshot."""
     if not isinstance(text, str) or not text.strip():
         raise HoldingStatementError("The statement contains no extractable text.")
+    if source_sha256 is not None and not re.fullmatch(r"[a-f0-9]{64}", source_sha256):
+        raise HoldingStatementError("source_sha256 must be a lowercase SHA-256 digest.")
     date_match = _REPORT_DATE.search(text)
     if not date_match:
         raise HoldingStatementError("Could not identify the holding statement date.")
-    report_date = date.fromisoformat(
-        __import__("datetime").datetime.strptime(date_match.group(1), "%d-%b-%Y").date().isoformat()
-    )
+    try:
+        report_date = __import__("datetime").datetime.strptime(date_match.group(1), "%d-%b-%Y").date()
+    except ValueError as exc:
+        raise HoldingStatementError("The holding statement date is malformed.") from exc
+    if re.search(r"Holding Statement As on\s+\S+", text, re.I) is None:
+        raise HoldingStatementError("Could not identify the holding statement date.")
     total_match = _TOTAL.search(text)
     if not total_match:
         raise HoldingStatementError("Could not identify the statement holdings total.")
     reported_total = _amount(total_match.group(1))
     positions: list[dict[str, Any]] = []
     exceptions: list[dict[str, str]] = []
+    seen_rows: set[int] = set()
+    serials: list[int] = []
+    candidate_count = 0
     for line_number, line in enumerate(text.splitlines(), start=1):
+        if _SERIAL_LINE.match(line):
+            candidate_count += 1
         match = _ROW.match(line)
         if not match:
+            if _SERIAL_LINE.match(line):
+                exceptions.append({"code": "unparsed_holding_row", "line": str(line_number)})
             continue
         serial, company, isin, numeric_text = match.groups()
+        if int(serial) in seen_rows:
+            exceptions.append({"code": "duplicate_source_row", "row": serial, "line": str(line_number)})
+            continue
+        seen_rows.add(int(serial))
+        serials.append(int(serial))
         fields = numeric_text.split()
         if len(fields) != 11:
             exceptions.append({"code": "unparsed_holding_row", "row": serial, "line": str(line_number)})
@@ -75,11 +93,19 @@ def parse_holding_statement_text(text: str, *, source_sha256: str | None = None)
             "quantity_pending_remat": str(pending_remat), "closing_price_inr": str(closing_price),
             "market_value_inr": str(market_value),
         })
+    if candidate_count == 0:
+        exceptions.append({"code": "unexpected_statement_format"})
+    if serials and sorted(set(serials)) != list(range(1, max(serials) + 1)):
+        exceptions.append({"code": "missing_source_rows"})
     seen: set[str] = set()
+    duplicate_isins: set[str] = set()
     for position in positions:
         if position["isin"] in seen:
             exceptions.append({"code": "duplicate_isin", "isin": position["isin"]})
+            duplicate_isins.add(position["isin"])
         seen.add(position["isin"])
+    if duplicate_isins:
+        positions = [p for p in positions if p["isin"] not in duplicate_isins]
     calculated_total = sum((Decimal(p["market_value_inr"]) for p in positions), Decimal("0"))
     difference = calculated_total - reported_total
     if abs(difference) > Decimal("0.01"):

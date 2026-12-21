@@ -2,7 +2,7 @@ name: Contract Tests
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "codex/**"]
     paths:
       - "schemas/**"
       - "functions/**"
@@ -10,9 +10,8 @@ on:
       - "wrangler.toml"
       - "tests/**"
       - "requirements-dev.txt"
-      - "functions/**"
-      - "migrations/**"
-      - "wrangler.toml"
+      - "src/**"
+      - "pyproject.toml"
       - ".github/workflows/contract-tests.yml"
   pull_request:
     paths:
@@ -24,6 +23,8 @@ on:
       - "package.json"
       - "wrangler.toml"
       - "requirements-dev.txt"
+      - "src/**"
+      - "pyproject.toml"
       - ".github/workflows/contract-tests.yml"
 
 permissions:
