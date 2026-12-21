@@ -28,6 +28,15 @@ test("API requests without an Access assertion are rejected", async () => {
   assert.deepEqual(await response.json(), { error: "authentication_required" });
 });
 
+test("Cloudflare Access cookie is recognised when assertion header is absent", async () => {
+  const response = await onRequest(context(
+    "/api/portfolio/summary",
+    { Cookie: "CF_Authorization=malformed-token" }
+  ));
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "unauthorised" });
+});
+
 test("non-API assets pass through without authentication", async () => {
   const response = await onRequest(context("/"));
   assert.equal(response.status, 200);
