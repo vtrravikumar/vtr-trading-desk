@@ -1,0 +1,76 @@
+# Engineering Backlog
+
+**Last updated:** 2026-12-21  
+**Current production version:** `0.1.0`
+
+This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
+
+## P0 — Next / critical path
+
+| ID | Work item | Status | Acceptance criteria / notes |
+|---|---|---|---|
+| TD-001 | Reconstruct M1.1 portfolio analytics on current main | Blocked by stale PR #8 branch | New implementation based on current main; resolve review issues; CI passes; incomplete totals cannot appear authoritative |
+| TD-002 | Correct valuation completeness semantics | Not started | Missing price/quantity, unresolved instrument and unreconciled holdings produce explicit incomplete/unresolved status and exception totals |
+| TD-003 | Complete ETF look-through concentration | Not started | Reliable dated constituents and weights contribute to single-name and sector exposure without double counting; incomplete look-through remains unknown |
+| TD-004 | Validate price provenance | Not started | A caller-supplied status alone cannot establish official EOD provenance; source and timestamp evidence are validated |
+| TD-005 | Secure owner portfolio import | Not started | Access-protected CSV/XLSX/PDF import, strict validation, preview, exception report and explicit owner confirmation before persistence |
+| TD-006 | D1 portfolio persistence and reconciliation | Foundation exists | Store immutable snapshots and positions; duplicate/idempotency controls; reconciliation status and audit trail; no silent overwrite |
+| TD-007 | Add operational status/API tests | Partially implemented | Test Access boundary, authorised API requests, unauthorised requests, D1 unavailable, malformed payloads and safe error responses |
+
+## P1 — Data and risk foundations
+
+| ID | Work item | Status | Acceptance criteria / notes |
+|---|---|---|---|
+| TD-010 | Upstox read-only market-data adapter | Gated | Current account terms and permission for automated private research, historical storage, backtesting and paper trading verified; no order scope |
+| TD-011 | Market-data freshness and source registry | Not started | Provider, licence/permission, timestamps, corrections, stale-data policy and source health recorded |
+| TD-012 | NSE classification ingestion | Not started | Official four-level taxonomy, effective date and version; unknown remains unknown |
+| TD-013 | ETF holdings/AUM ingestion | Not started | Source, as-of date, completeness and freshness recorded; no incomplete look-through treated as zero |
+| TD-014 | Deterministic Risk Wall | Not started | Enforce approved per-family risk, exposure, loss and drawdown limits; fail closed; restart-safe state |
+| TD-015 | Swing and Positional strategy interfaces | Foundation only | Independent configs, signals, exits, time stops, benchmarks and validation records |
+| TD-016 | Backtest hardening | In progress after foundation | Address stale mark bounds, cross-instrument session calendars, annualised return and regime metrics; realistic cost assumptions and validation gates |
+| TD-017 | Benchmark TRI data | Not started | Approved source, exact index variant and rights; Nifty 500 TRI primary, Nifty MidSmallcap 400 TRI secondary, Nifty 50 TRI reference |
+
+## P2 — Research and paper-trading workflows
+
+| ID | Work item | Status | Acceptance criteria / notes |
+|---|---|---|---|
+| TD-020 | Provider-neutral Model Gateway | Not started | Explicit providers, routing, timeout, cost, privacy and fallback policies; no LLM in deterministic risk path |
+| TD-021 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
+| TD-022 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
+| TD-023 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
+| TD-024 | Paper execution adapter and order lifecycle | Not started | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
+| TD-025 | Separate Swing/Positional paper ledgers | Not started | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
+| TD-026 | Kill switch, alerts and incident runbooks | Not started | Tested safe pause, stale-data handling, restart and operator notification |
+
+## P3 — Evidence, operations and later scope
+
+| ID | Work item | Status | Acceptance criteria / notes |
+|---|---|---|---|
+| TD-030 | Historical backtest evidence programme | Not started | Prefer ≥5 years, ≥100 completed trades where data permits, realistic costs, survivorship/look-ahead controls, regime coverage |
+| TD-031 | Out-of-sample and walk-forward evaluation | Not started | ≥30% untouched holdout; no tuning on reserved period; separate in-sample/OOS results |
+| TD-032 | Paper-trading evidence programme | Not started | ≥6 calendar months and ≥20 completed trades; extend up to 12 months if sample is insufficient |
+| TD-033 | Security, backup and recovery review | Not started | Threat model, access/credential isolation, data retention, backup restore and incident tests |
+| TD-034 | Production observability | Not started | Health, freshness, ingestion, reconciliation, risk events and audit status |
+| TD-035 | Controlled live pilot assessment | Explicitly unauthorised | Separate future owner decision after legal/regulatory/broker/security review and all evidence gates; not an implementation assumption |
+
+## Completed foundations
+
+- TD-100: GitHub-first project governance and decision records.
+- TD-101: Versioned data contracts and validation CI.
+- TD-102: HDFC SKY PDF statement importer foundation.
+- TD-103: Versioned strategy configuration schema and validator.
+- TD-104: Persistent strategy configuration registry.
+- TD-105: Deterministic daily market-data and indicator core.
+- TD-106: Deterministic daily-bar backtesting foundation.
+- TD-107: Cloudflare Pages dashboard foundation.
+- TD-108: Market-data source rollout decision recorded.
+- TD-109: Project versioning baseline `0.1.0`.
+
+## Backlog rules
+
+1. Keep one accountable work item per independently verifiable outcome.
+2. Each item must have observable acceptance criteria.
+3. Do not mark work complete because documentation or a stub exists; verify code, tests and deployment where applicable.
+4. External licensing, account entitlements and regulatory checks are gates, not assumptions.
+5. Changes to owner-approved capital, risk limits, mandates or live-trading authority require explicit owner approval.
+6. When priorities change, update this file and the roadmap together.
