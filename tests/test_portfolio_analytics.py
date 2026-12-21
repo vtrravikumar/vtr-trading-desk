@@ -9,6 +9,7 @@ from vtr_trading_desk.portfolio_analytics import (
 
 TODAY = date(2026, 12, 21)
 NOW = datetime(2026, 12, 21, 5, 0, tzinfo=timezone.utc)  # 10:30 IST, weekday
+AFTER_CLOSE = datetime(2026, 12, 21, 11, 0, tzinfo=timezone.utc)  # 16:30 IST
 CLASS_META = dict(sector_source="NSE Indices", sector_effective_date=TODAY, sector_version="v1")
 ETF_META = dict(lookthrough_sector_source="NSE Indices", lookthrough_sector_effective_date=TODAY,
                 lookthrough_sector_version="v1")
@@ -26,11 +27,16 @@ def h(name, asset="equity", qty=1, price=100, **kw):
 
 
 def value(rows):
-    return value_portfolio(rows, now=NOW, current_trading_date=TODAY)
+    return value_portfolio(rows, now=NOW, current_trading_date=TODAY, session_is_trading_day=True)
 
 
 def conc(rows):
-    return concentration(rows, now=NOW, current_trading_date=TODAY)
+    return concentration(rows, now=NOW, current_trading_date=TODAY, session_is_trading_day=True)
+
+
+def vp(holding, now=NOW, session=True):
+    return validate_price(holding, now=now, current_trading_date=TODAY,
+                          session_is_trading_day=session)
 
 
 def test_complete_incomplete_and_missing_price_never_authoritative():
@@ -43,17 +49,16 @@ def test_complete_incomplete_and_missing_price_never_authoritative():
 
 
 def test_stale_bad_and_missing_provenance_prices_fail_closed():
-    assert validate_price(h("edge", price_timestamp="2026-12-21T10:15:00+05:30"),
-                          now=NOW, current_trading_date=TODAY) == (True, "fresh_intraday")
+    assert vp(h("edge", price_timestamp="2026-12-21T10:15:00+05:30")) == (True, "fresh_intraday")
     stale = h("A", price_timestamp="2026-12-21T10:14:00+05:30")
-    assert validate_price(stale, now=NOW, current_trading_date=TODAY) == (False, "stale_intraday")
+    assert vp(stale) == (False, "stale_intraday")
     bad = h("A", price_source=None)
-    assert not validate_price(bad, now=NOW, current_trading_date=TODAY)[0]
+    assert not vp(bad)[0]
     outside = datetime(2026, 12, 21, 10, 1, tzinfo=timezone.utc)
-    assert validate_price(h("A"), now=outside, current_trading_date=TODAY)[1] == "outside_market_hours"
+    assert vp(h("A"), now=outside)[1] == "outside_market_hours"
     assert value([stale])["authoritative"] is False
     future = h("future", price_timestamp="2026-12-21T10:31:00+05:30")
-    assert validate_price(future, now=NOW, current_trading_date=TODAY)[1] == "future_timestamp"
+    assert vp(future)[1] == "future_timestamp"
     incomplete_concentration = conc([h("A", price=100, price_timestamp="2026-12-21T10:14:00+05:30",
                                        sector="Tech", **CLASS_META), h("B", price=90, sector="Health", **CLASS_META)])
     assert incomplete_concentration["status"] == "incomplete"
@@ -61,11 +66,50 @@ def test_stale_bad_and_missing_provenance_prices_fail_closed():
 
 
 def test_close_must_match_session_and_timestamp_is_not_caller_status():
-    holding = h("A", price_kind="official_close", price_timestamp="2026-12-20T15:30:00+05:30")
-    assert validate_price(holding, now=NOW, current_trading_date=TODAY) == (False, "stale_close")
-    good = h("A", price_kind="official_close", price_timestamp="2026-12-21T15:30:00+05:30")
-    assert validate_price(good, now=datetime(2026, 12, 21, 11, 0, tzinfo=timezone.utc),
-                          current_trading_date=TODAY)[0]
+    holding = h("A", price_kind="official_close", price_source="nse_official_close",
+                price_timestamp="2026-12-20T15:30:00+05:30")
+    assert vp(holding) == (False, "stale_close")
+    good = h("A", price_kind="official_close", price_source="nse_official_close",
+             price_timestamp="2026-12-21T15:30:00+05:30")
+    assert vp(good, now=datetime(2026, 12, 21, 11, 0, tzinfo=timezone.utc)) == (
+        True, "verified_official_close")
+
+
+def test_official_close_session_boundary_timezone_and_source_validation():
+    before = h("A", price_kind="official_close", price_source="nse_official_close",
+               price_timestamp="2026-12-21T15:29:59+05:30")
+    assert vp(before, now=AFTER_CLOSE) == (False, "pre_close_observation")
+    boundary = h("A", price_kind="official_close", price_source="NSE CM-UDiFF Bhavcopy Final",
+                 price_timestamp="2026-12-21T10:00:00Z")
+    exact_evaluation = datetime(2026, 12, 21, 10, 0, tzinfo=timezone.utc)
+    assert vp(boundary, now=exact_evaluation) == (
+        True, "verified_official_close")
+    after = h("A", price_kind="official_close", price_source="nse_official_close",
+              price_timestamp="2026-12-21T15:31:00+05:30")
+    assert vp(after, now=AFTER_CLOSE)[0]
+    incorrect_label = h("A", price_kind="official_close", price_source="broker_indicative",
+                        price_timestamp="2026-12-21T15:30:00+05:30")
+    assert vp(incorrect_label, now=AFTER_CLOSE) == (
+        False, "unverified_close_source")
+    missing = h("A", price_kind="official_close", price_source=None,
+                price_timestamp="2026-12-21T15:30:00+05:30")
+    assert vp(missing, now=AFTER_CLOSE)[0] is False
+    # A US daylight-time offset still represents the same instant as 15:30 IST.
+    summer_close = h("A", price_kind="official_close", price_source="nse_official_close",
+                     valuation_date=date(2026, 7, 21), price_timestamp="2026-07-21T06:00:00-04:00")
+    assert validate_price(summer_close, now=datetime(2026, 7, 21, 10, 0, tzinfo=timezone.utc),
+                          current_trading_date=date(2026, 7, 21),
+                          session_is_trading_day=True) == (True, "verified_official_close")
+
+
+def test_official_close_future_and_valuation_date_mismatch_rejected():
+    future = h("A", price_kind="official_close", price_source="nse_official_close",
+               price_timestamp="2026-12-21T16:31:00+05:30")
+    assert vp(future)[1] == "future_timestamp"
+    wrong_day = h("A", price_kind="official_close", price_source="nse_official_close",
+                  valuation_date=date(2026, 12, 20), price_timestamp="2026-12-21T15:30:00+05:30")
+    assert vp(wrong_day, now=AFTER_CLOSE)[1] == "wrong_valuation_date"
+    assert vp(h("holiday"), now=AFTER_CLOSE, session=False)[1] == "non_trading_session"
 
 
 def test_unknown_asset_unresolved_and_unknown_classification_visible():
@@ -132,15 +176,22 @@ def test_cash_fixed_deposit_zero_and_empty_portfolio():
     assert zero["status"] == "complete" and zero["denominator"] == "0"
 
 
-def test_classification_history_preserves_versions_and_applies_prospectively():
-    history = ClassificationHistory()
+def test_classification_history_persists_reload_and_applies_prospectively(tmp_path):
+    history = ClassificationHistory(tmp_path / "classification.db")
     v1 = NSEIndustryClassification("A", "Old", "I1", "B1", "NSE Indices", date(2025, 1, 1), "2025")
     v2 = NSEIndustryClassification("A", "New", "I2", "B2", "NSE Indices", date(2026, 1, 1), "2026")
     history.add("X", v1); history.add("X", v2)
     assert history.at("X", date(2025, 12, 1)) == v1
     assert history.at("X", date(2026, 12, 1)) == v2
+    reloaded = ClassificationHistory(tmp_path / "classification.db")
+    assert reloaded.at("X", date(2025, 12, 1)) == v1
+    assert reloaded.at("X", date(2026, 12, 1)) == v2
     with pytest.raises(PortfolioError):
-        history.add("X", v2)
+        history.add("X", NSEIndustryClassification("A", "Replacement", "I", "B",
+                                                   "NSE Indices", date(2026, 1, 1), "2026"))
+    with pytest.raises(PortfolioError):
+        history.add("X", NSEIndustryClassification("A", "Retroactive", "I", "B",
+                                                   "NSE Indices", date(2025, 6, 1), "2025b"))
     holding = h("X", price=10, nse_classification=v1)
     historical_value = value([holding])
     assert historical_value["holdings"][0]["nse_classification"]["basic_industry"] == "B1"

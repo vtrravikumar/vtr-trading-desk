@@ -4,7 +4,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
+import sqlite3
 from typing import Mapping, Sequence
+from pathlib import Path
+from typing import Protocol
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -26,6 +29,8 @@ class NSEIndustryClassification:
     version: str
 
     def validate(self) -> None:
+        if not isinstance(self.effective_date, date) or isinstance(self.effective_date, datetime):
+            raise PortfolioError("classification effective_date must be a calendar date")
         if not all(isinstance(x, str) and x.strip() for x in (
             self.macro_economic_sector, self.sector, self.industry,
             self.basic_industry, self.source, self.version,
@@ -33,23 +38,95 @@ class NSEIndustryClassification:
             raise PortfolioError("all four NSE classification levels and provenance are required")
 
 
-class ClassificationHistory:
-    """Append-only classification versions; lookup is effective-date based."""
-    def __init__(self) -> None:
-        self._entries: dict[str, list[NSEIndustryClassification]] = {}
+class ClassificationHistoryRepository(Protocol):
+    """Durable classification history boundary used by investment analytics."""
+    def add(self, instrument_id: str, classification: NSEIndustryClassification) -> None:
+        ...
+
+    def at(self, instrument_id: str, as_of: date) -> NSEIndustryClassification | None:
+        ...
+
+
+class SQLiteClassificationHistoryRepository:
+    """SQLite-backed append-only storage, matching the existing strategy registry pattern.
+
+    Use a private, access-controlled database path. Cloudflare D1 integration can
+    implement the repository protocol without changing classification calculations.
+    """
+    def __init__(self, database: str | Path):
+        self.database = str(database)
+        if self.database == ":memory:":
+            raise PortfolioError("classification history requires a durable SQLite file")
+        with self._connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS nse_classification_history (
+                    instrument_id TEXT NOT NULL,
+                    effective_date TEXT NOT NULL,
+                    macro_economic_sector TEXT NOT NULL,
+                    sector TEXT NOT NULL,
+                    industry TEXT NOT NULL,
+                    basic_industry TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    version TEXT NOT NULL,
+                    PRIMARY KEY (instrument_id, effective_date),
+                    UNIQUE (instrument_id, version)
+                );
+                CREATE TRIGGER IF NOT EXISTS nse_classification_no_update
+                BEFORE UPDATE ON nse_classification_history
+                BEGIN SELECT RAISE(ABORT, 'classification history is append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS nse_classification_no_delete
+                BEFORE DELETE ON nse_classification_history
+                BEGIN SELECT RAISE(ABORT, 'classification history is append-only'); END;
+            """)
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.database)
+        db.row_factory = sqlite3.Row
+        return db
 
     def add(self, instrument_id: str, classification: NSEIndustryClassification) -> None:
         classification.validate()
-        entries = self._entries.setdefault(instrument_id, [])
-        if any(x.effective_date == classification.effective_date for x in entries):
-            raise PortfolioError("classification effective date already recorded")
-        if entries and classification.effective_date < max(x.effective_date for x in entries):
-            raise PortfolioError("classification history is append-only by effective date")
-        entries.append(classification)
+        if not isinstance(instrument_id, str) or not instrument_id.strip():
+            raise PortfolioError("classification instrument_id is required")
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            latest = db.execute(
+                "SELECT MAX(effective_date) AS latest FROM nse_classification_history WHERE instrument_id=?",
+                (instrument_id,),
+            ).fetchone()["latest"]
+            effective = classification.effective_date.isoformat()
+            if latest and effective < latest:
+                raise PortfolioError("retroactive classification overwrite is not allowed")
+            try:
+                db.execute(
+                    """INSERT INTO nse_classification_history
+                       (instrument_id,effective_date,macro_economic_sector,sector,industry,
+                        basic_industry,source,version) VALUES (?,?,?,?,?,?,?,?)""",
+                    (instrument_id, effective, classification.macro_economic_sector,
+                     classification.sector, classification.industry, classification.basic_industry,
+                     classification.source, classification.version),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise PortfolioError("duplicate classification effective date or version") from exc
 
     def at(self, instrument_id: str, as_of: date) -> NSEIndustryClassification | None:
-        eligible = [x for x in self._entries.get(instrument_id, ()) if x.effective_date <= as_of]
-        return eligible[-1] if eligible else None
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT * FROM nse_classification_history
+                   WHERE instrument_id=? AND effective_date<=?
+                   ORDER BY effective_date DESC LIMIT 1""",
+                (instrument_id, as_of.isoformat()),
+            ).fetchone()
+        if row is None:
+            return None
+        return NSEIndustryClassification(
+            row["macro_economic_sector"], row["sector"], row["industry"],
+            row["basic_industry"], row["source"], date.fromisoformat(row["effective_date"]),
+            row["version"],
+        )
+
+
+ClassificationHistory = SQLiteClassificationHistoryRepository
 
 
 @dataclass(frozen=True)
@@ -104,13 +181,15 @@ def _parse_timestamp(value: str | None) -> datetime | None:
     return result if result.tzinfo is not None else None
 
 
-def validate_price(h: Holding, *, now: datetime, current_trading_date: date) -> tuple[bool, str]:
+def validate_price(h: Holding, *, now: datetime, current_trading_date: date,
+                   session_is_trading_day: bool) -> tuple[bool, str]:
     """Derive price freshness from timestamp/source/type; never trusts a status flag."""
     if h.price is None:
         return False, "missing"
     if _decimal(h.price, "price") <= 0:
         return False, "invalid"
-    if not h.price_source or not h.price_kind or h.price_kind not in {"intraday", "official_close"}:
+    if (not isinstance(h.price_source, str) or not h.price_source.strip()
+            or not isinstance(h.price_kind, str) or h.price_kind not in {"intraday", "official_close"}):
         return False, "unverified_provenance"
     timestamp = _parse_timestamp(h.price_timestamp)
     if timestamp is None or now.tzinfo is None:
@@ -119,13 +198,24 @@ def validate_price(h: Holding, *, now: datetime, current_trading_date: date) -> 
         return False, "future_timestamp"
     if h.valuation_date != current_trading_date:
         return False, "wrong_valuation_date"
+    if not isinstance(session_is_trading_day, bool):
+        return False, "invalid_session_calendar"
+    if not session_is_trading_day:
+        return False, "non_trading_session"
     if h.price_kind == "official_close":
-        return (timestamp.astimezone(IST).date() == current_trading_date,
-                "current_session_close" if timestamp.astimezone(IST).date() == current_trading_date else "stale_close")
+        source = h.price_source.strip().casefold().replace("-", "_").replace(" ", "_")
+        official_source = source in {"nse_official_close", "nse_cm_udiff_bhavcopy_final"}
+        local_timestamp = timestamp.astimezone(IST)
+        if not official_source:
+            return False, "unverified_close_source"
+        if local_timestamp.date() != current_trading_date:
+            return False, "stale_close"
+        if local_timestamp.time().replace(tzinfo=None) < time(15, 30):
+            return False, "pre_close_observation"
+        return True, "verified_official_close"
     local = now.astimezone(IST)
-    # Weekday and NSE regular session envelope; exchange holidays require caller to supply the
-    # current trading date from its approved calendar, never from a price freshness flag.
-    in_session = local.weekday() < 5 and time(9, 15) <= local.time().replace(tzinfo=None) <= time(15, 30)
+    # The approved calendar supplies the session flag. This module never infers holidays.
+    in_session = time(9, 15) <= local.time().replace(tzinfo=None) <= time(15, 30)
     if not in_session:
         return False, "outside_market_hours"
     age = now.astimezone(timestamp.tzinfo) - timestamp
@@ -153,11 +243,12 @@ def validate_holdings(holdings: Sequence[Holding]) -> None:
                     raise PortfolioError("look-through weights must be non-negative and sum to at most 1")
 
 
-def _valid_values(holdings, now: datetime, current_trading_date: date):
+def _valid_values(holdings, now: datetime, current_trading_date: date, session_is_trading_day: bool):
     values, freshness = {}, {}
     for h in holdings:
         known_asset = h.asset_class in _ASSET_CLASSES
-        ok, status = validate_price(h, now=now, current_trading_date=current_trading_date)
+        ok, status = validate_price(h, now=now, current_trading_date=current_trading_date,
+                                    session_is_trading_day=session_is_trading_day)
         if not known_asset:
             ok, status = False, "unknown_asset_class"
         values[h.instrument_id] = h.quantity * h.price if ok and h.price is not None else None
@@ -166,9 +257,9 @@ def _valid_values(holdings, now: datetime, current_trading_date: date):
 
 
 def value_portfolio(holdings: Sequence[Holding], *, now: datetime,
-                    current_trading_date: date) -> dict:
+                    current_trading_date: date, session_is_trading_day: bool) -> dict:
     validate_holdings(holdings)
-    values, freshness = _valid_values(holdings, now, current_trading_date)
+    values, freshness = _valid_values(holdings, now, current_trading_date, session_is_trading_day)
     rows, total, statuses = [], Decimal(0), set()
     for h in holdings:
         value = values[h.instrument_id]
@@ -196,9 +287,9 @@ def value_portfolio(holdings: Sequence[Holding], *, now: datetime,
 
 
 def concentration(holdings: Sequence[Holding], *, now: datetime,
-                  current_trading_date: date) -> dict:
+                  current_trading_date: date, session_is_trading_day: bool) -> dict:
     validate_holdings(holdings)
-    values, freshness = _valid_values(holdings, now, current_trading_date)
+    values, freshness = _valid_values(holdings, now, current_trading_date, session_is_trading_day)
     direct: dict[str, Decimal] = {}
     sectors: dict[str, Decimal] = {}
     unresolved: list[str] = []
