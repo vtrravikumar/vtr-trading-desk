@@ -1,0 +1,105 @@
+# Production Readiness Status
+
+**Last reviewed:** 2026-12-21  
+**Overall production-readiness estimate:** **~30%**  
+**Engineering-foundation estimate:** **~60%**  
+**Target scope:** Read-only Investment Desk plus systematic Trading Desk research and paper trading.  
+**Production branch:** main  
+**Development branch:** preview  
+**Requirements checklist:** [checklist.md](checklist.md)
+
+> These percentages are planning estimates, not a formal weighted score or a claim of operational readiness. A feature counts as complete only when implementation and evidence have been verified. The overall estimate is deliberately conservative because data connectivity, risk enforcement, paper trading and validation evidence are not yet in place.
+
+## Executive summary
+
+The repository has a meaningful engineering foundation: versioned contracts, portfolio analytics foundations, strategy configuration, deterministic market-data/indicator code, an initial backtesting engine, CI and a deployed static dashboard. However, the system is not yet an end-to-end trading platform.
+
+There is no connected production market-data provider, no integrated Risk Wall, no paper-trading engine, no activated/validated strategy and no live order capability. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
+
+## Readiness by area
+
+| Area | Estimate | Current assessment |
+|---|---:|---|
+| Architecture and engineering foundations | 85% | Core boundaries, contracts, configuration, deterministic foundations and CI exist. Release/operational hardening remains. |
+| Investment Desk analytics | 65% | Importer and analytics foundations exist; external data, secure ingestion/persistence integration and real-holdings validation remain. |
+| Backtesting engine | 45% | Initial simulator and metrics exist; audit remediation remains in progress. |
+| Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
+| Risk Wall | 15% | Owner-approved limits and semantics are documented; integrated deterministic enforcement is outstanding. |
+| Paper trading | 0% | No paper execution engine or separate runtime ledgers yet. |
+| Strategy validation | 5% | Evidence gates are specified; no approved strategy validation programme has run. |
+| Dashboard and user experience | 35% | Static responsive shell is deployed; real data and operational workflows are not connected. |
+| Security and access control | 45% | Cloudflare Access and environment separation are configured; application-level and operational reviews remain. |
+| Operations, monitoring and recovery | 20% | Basic CI/deployment foundation exists; monitoring, backup/restore and incident procedures remain. |
+
+**Interpretation:** the overall ~30% is a judgement of end-to-end readiness, not the arithmetic average of the area estimates. The system cannot be considered production-ready while critical dependencies such as market data, risk enforcement and paper execution are absent.
+
+## Current delivery evidence
+
+### Delivered / verified foundations
+
+- Version 0.1.0 baseline, changelog and versioning policy are in the repository.
+- GitHub-first development model with main as production and preview as development.
+- Responsive static dashboard deployed through Cloudflare Pages.
+- Cloudflare Access and separate Preview/Production environments configured by the owner.
+- Initial D1 portfolio schema migration applied in both environments by the owner.
+- Versioned JSON contracts, synthetic fixtures and validation CI.
+- HDFC SKY PDF statement importer with validation and reconciliation checks.
+- Strategy configuration schema, validator and persistent registry foundation.
+- Deterministic daily-bar market-data model and SMA, Wilder RSI and ATR.
+- Initial long-only daily-bar backtesting simulator with execution-cost hooks and performance metrics.
+- M1.1 portfolio analytics implementation merged into preview by PR #24 (merge commit c034b09e3f7e7bad89fa70a8dccb1d7b339796a5). It is not yet in main.
+
+### In progress
+
+- **PR #23 — Backtesting audit and remediation:** open against preview; R1 fixes C-01 Sharpe/Sortino annualisation and M-01 entry-through-stop. R1 CI was verified successful. Codex is working on R2 for H-02/H-03 (exchange-session calendar and pending-order lifecycle). R2 is not yet verified or merged.
+- **Investment Desk:** analytics foundation is in preview; real data connections, secure ingestion/persistence and real-holdings validation remain.
+- **Production-readiness tracking:** this checklist and status tracker establish the baseline for subsequent updates.
+
+### Known constraints
+
+- preview is the development branch; main is production. Do not promote preview work to main without an explicit production promotion decision.
+- No market-data provider is connected. Upstox remains gated on current account-level entitlements and written/clear permission for the intended automated private research, historical storage, backtesting and paper-trading use.
+- NSE public data terms must not be bypassed for Trading Desk simulation.
+- No broker order integration, live order capability or live-trading authority exists.
+- Synthetic tests do not establish market-data quality or strategy profitability.
+- GitHub Actions is CI, not a permanent 24/7 trading host.
+
+## Production gates
+
+| Gate | Requirement | Status |
+|---|---|---|
+| Gate 1 — Engineering correctness | Backtesting audit, deterministic lifecycle, corporate actions, stale-data controls and Risk Wall | In progress |
+| Gate 2 — Reliable data | Verified providers, data rights, provenance, freshness and reconciliation | Not started |
+| Gate 3 — Paper-trading readiness | Paper engine, separate ledgers, risk controls, persistence and recovery | Not started |
+| Gate 4 — Evidence and validation | Historical/OOS/walk-forward and required paper-trading evidence | Not started |
+| Gate 5 — Operational readiness | Security, monitoring, backups, rollback, runbooks and owner sign-off | Not started |
+
+A gate is not passed based on partial implementation. Each must have testable acceptance evidence.
+
+## Immediate critical path
+
+1. Complete and independently verify PR #23 backtesting remediation, beginning with H-02/H-03.
+2. Address remaining high-severity backtesting findings: stale marks, corporate actions and deterministic Risk Wall enforcement.
+3. Complete remaining execution, liquidity, cost and reporting correctness findings.
+4. Verify data-provider permissions and implement approved market/reference data ingestion.
+5. Implement the Risk Wall as a shared deterministic component.
+6. Build the paper execution engine with separate Swing and Positional ledgers.
+7. Connect the dashboard to real, reconciled data and system health.
+8. Run historical, out-of-sample and walk-forward validation.
+9. Complete the minimum six-month paper-trading evidence programme.
+10. Complete security, operations, recovery and formal owner sign-off.
+
+## Update log
+
+| Date | Update | Readiness estimate |
+|---|---|---:|
+| 2026-12-21 | Initial production-readiness baseline created. M1.1 analytics is in preview; PR #23 R1 verified; R2 is in progress. | ~30% |
+
+## Update rules
+
+- Update this file after a material implementation, verified test result, merge, provider/permission decision or deployment.
+- Update the estimate only when evidence changes; explain meaningful increases or decreases.
+- Keep the requirements in checklist.md; do not silently weaken acceptance criteria to improve the percentage.
+- Link relevant PRs, commits, CI runs and deployment evidence when recording completion.
+- Keep completed, in-progress, blocked and planned work distinct.
+- A paper-trading readiness decision does not authorise live trading.
