@@ -204,7 +204,6 @@ def test_target_gap_and_touch_fills():
     assert touch.trades[0].exit_price == 110
 
 
-@defect("H-01 CI path filters omit src/")
 def test_ci_runs_when_source_changes():
     text = (Path(__file__).parents[1] / ".github/workflows/contract-tests.yml").read_text()
     assert text.count('"src/**"') >= 2

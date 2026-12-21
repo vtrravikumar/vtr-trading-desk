@@ -109,3 +109,7 @@ Not covered by a dedicated reproduction: M-04, M-05 (two pinning tests only), M-
 6. M-05 and M-07.
 
 Until items 1 to 4 and H-06 are done, treat results as engineering checks rather than Gate 1 evidence. No engine code was changed in this audit.
+
+## Baseline refresh
+
+H-01 was resolved in the refreshed `preview` baseline: the Contract Tests workflow now watches `src/**` and `pyproject.toml` for both pushes and pull requests, and push runs include `codex/**`. Its regression assertion remains active without an expected-failure marker. The remaining audit findings are unchanged; the backtesting engine was not modified.
