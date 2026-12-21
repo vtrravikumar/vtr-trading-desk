@@ -1,7 +1,9 @@
 """Deterministic long-only daily-bar backtesting primitives.
 
 Signals formed after a session close are executed no earlier than the next
-available session open. This module is a research simulator, not an order router.
+next exchange session open. Callers must provide an explicit ordered exchange
+calendar; instrument observations never define the exchange schedule. This
+module is a research simulator, not an order router.
 """
 from __future__ import annotations
 
@@ -115,6 +117,12 @@ class BacktestResult:
     open_position_count: int
     unfilled_signal_count: int
     rejected_entry_count: int
+    filled_entry_count: int
+    filled_exit_count: int
+    expired_entry_count: int
+    cancelled_signal_count: int
+    pending_exit_count: int
+    pending_exit_instrument_ids: tuple[str, ...]
 
 
 @dataclass
@@ -150,18 +158,32 @@ def run_backtest(
     bars: Mapping[str, Sequence[DailyBar]],
     signals: Mapping[date, Sequence[EntrySignal | ExitSignal]],
     config: BacktestConfig,
+    *,
+    session_calendar: Sequence[date] | None = None,
 ) -> BacktestResult:
     """Run a reproducible long-only daily-bar simulation.
 
-    Signals keyed to date D are observed after D's close and queued for the
-    next available session for that instrument. Entry/exit market fills occur
-    at the next bar open with adverse slippage and half-spread. Stops/targets
+    Signals keyed to date D are observed after D's close. Entries are eligible
+    only at the next exchange session open and expire if their instrument has
+    no bar then. Exits remain pending until the next available instrument bar.
+    Entry/exit market fills occur at the eligible bar open with adverse
+    slippage and half-spread. Stops/targets
     are checked against the daily range; if both are touched, stop wins.
     Open gaps through a stop/target fill at the open (then costs are applied).
     Entries are rejected, not partially filled, if cash or notional is insufficient.
     """
     if not bars:
         raise BacktestError("at least one instrument series is required")
+    if session_calendar is None:
+        raise BacktestError("an explicit session_calendar is required")
+    calendar = list(session_calendar)
+    if not calendar:
+        raise BacktestError("session_calendar must contain at least one session")
+    if any(type(day) is not date for day in calendar):
+        raise BacktestError("session_calendar values must be dates")
+    if calendar != sorted(calendar) or len(calendar) != len(set(calendar)):
+        raise BacktestError("session_calendar must be strictly ordered and unique")
+    calendar_set = set(calendar)
     normalized: dict[str, list[DailyBar]] = {}
     for instrument_id, series in bars.items():
         if not instrument_id:
@@ -170,23 +192,21 @@ def run_backtest(
             rows = validate_daily_bars(series, instrument_id)
         except MarketDataError as exc:
             raise BacktestError(str(exc)) from exc
+        if any(bar.session_date not in calendar_set for bar in rows):
+            raise BacktestError(f"bars for {instrument_id} contain a date outside session_calendar")
         normalized[instrument_id] = rows
 
-    all_dates = sorted({bar.session_date for rows in normalized.values() for bar in rows})
+    all_dates = calendar
     by_instrument_date = {
         instrument: {bar.session_date: bar for bar in rows}
         for instrument, rows in normalized.items()
     }
     for day, day_signals in signals.items():
-        if day not in all_dates:
-            raise BacktestError(f"signal date {day} has no market session")
-        seen_instruments: set[str] = set()
+        if day not in calendar_set:
+            raise BacktestError(f"signal date {day} is not in session_calendar")
         for signal in day_signals:
             if signal.instrument_id not in normalized:
                 raise BacktestError(f"signal instrument not found: {signal.instrument_id}")
-            if signal.instrument_id in seen_instruments:
-                raise BacktestError(f"multiple signals for {signal.instrument_id} on {day}")
-            seen_instruments.add(signal.instrument_id)
             if isinstance(signal, EntrySignal):
                 _validate_signal(signal)
             elif not isinstance(signal, ExitSignal):
@@ -194,12 +214,17 @@ def run_backtest(
 
     cash = config.initial_cash
     positions: dict[str, _Position] = {}
-    pending: dict[str, EntrySignal | ExitSignal] = {}
+    # Values are queued signal and the first calendar index at which it can execute.
+    pending: dict[str, tuple[EntrySignal | ExitSignal, int]] = {}
     completed: list[Trade] = []
     curve: list[EquityPoint] = []
     total_costs = 0.0
     traded_notional = 0.0
     rejected_entry_count = 0
+    filled_entry_count = 0
+    filled_exit_count = 0
+    expired_entry_count = 0
+    cancelled_signal_count = 0
     last_close: dict[str, float] = {}
     session_index = {day: i for i, day in enumerate(all_dates)}
     cost = config.costs
@@ -209,7 +234,7 @@ def run_backtest(
         return reference * (1 + factor if side == "buy" else 1 - factor)
 
     def close_position(instrument: str, day: date, reference: float, reason: str) -> None:
-        nonlocal cash, total_costs, traded_notional
+        nonlocal cash, total_costs, traded_notional, filled_exit_count
         pos = positions.pop(instrument)
         price = fill_price(reference, "sell")
         gross = (price - pos.entry_price) * pos.quantity
@@ -223,19 +248,30 @@ def run_backtest(
             pos.entry_cost, exit_cost, gross, gross - pos.entry_cost - exit_cost,
             reason, session_index[day] - pos.entry_session_index,
         ))
+        filled_exit_count += 1
 
     for day in all_dates:
         todays = {instrument: mapping[day] for instrument, mapping in by_instrument_date.items() if day in mapping}
 
-        # Execute orders created from the previous session's close.
+        # Execute due entries on precisely the next exchange session. Exits
+        # remain pending through sessions without an instrument bar.
         for instrument in list(pending):
-            bar = todays.get(instrument)
-            if bar is None:
+            signal, eligible_index = pending[instrument]
+            if session_index[day] < eligible_index:
                 continue
-            signal = pending.pop(instrument)
+            bar = todays.get(instrument)
             if isinstance(signal, ExitSignal):
+                if bar is None:
+                    continue
+                pending.pop(instrument)
                 if instrument in positions:
                     close_position(instrument, day, bar.open, signal.reason)
+                else:
+                    cancelled_signal_count += 1
+                continue
+            pending.pop(instrument)
+            if bar is None:
+                expired_entry_count += 1
                 continue
             if instrument in positions:
                 rejected_entry_count += 1
@@ -257,6 +293,7 @@ def run_backtest(
                 instrument, signal.quantity, day, session_index[day], entry_price,
                 entry_cost, signal.stop_price, signal.target_price,
             )
+            filled_entry_count += 1
 
         # Intraday protective exits; ambiguous stop/target bars resolve to stop.
         for instrument, pos in list(positions.items()):
@@ -284,9 +321,40 @@ def run_backtest(
             market_value += mark * pos.quantity
         curve.append(EquityPoint(day, cash, market_value, cash + market_value))
 
-        # Today's close signals become eligible only on the next available bar.
+        # Signals are observed after the close. Resolve each instrument's
+        # group independent of input list order, with exits first.
+        grouped: dict[str, list[EntrySignal | ExitSignal]] = {}
         for signal in signals.get(day, ()):
-            pending[signal.instrument_id] = signal
+            grouped.setdefault(signal.instrument_id, []).append(signal)
+        for instrument, day_group in grouped.items():
+            entries = [signal for signal in day_group if isinstance(signal, EntrySignal)]
+            exits = [signal for signal in day_group if isinstance(signal, ExitSignal)]
+            if instrument not in todays:
+                rejected_entry_count += len(entries)
+                entries = []
+            existing = pending.get(instrument)
+            if existing and isinstance(existing[0], ExitSignal):
+                # A pending exit is never replaced; all subsequent signals are
+                # explicitly cancelled while it waits for an available bar.
+                cancelled_signal_count += len(entries) + len(exits)
+                continue
+            if exits:
+                if existing and isinstance(existing[0], EntrySignal):
+                    pending.pop(instrument)
+                    cancelled_signal_count += 1
+                ordered_exits = sorted(exits, key=lambda signal: signal.reason)
+                selected = ordered_exits[0]
+                cancelled_signal_count += len(ordered_exits) - 1 + len(entries)
+                pending[instrument] = (selected, session_index[day] + 1)
+            elif entries:
+                if existing:
+                    cancelled_signal_count += len(entries)
+                elif len(entries) > 1:
+                    # Ambiguous same-session entries are all cancelled rather
+                    # than choosing by caller-supplied list order.
+                    cancelled_signal_count += len(entries)
+                else:
+                    pending[instrument] = (entries[0], session_index[day] + 1)
 
     peak = config.initial_cash
     max_dd = 0.0
@@ -330,4 +398,13 @@ def run_backtest(
         open_position_count=len(positions),
         unfilled_signal_count=len(pending),
         rejected_entry_count=rejected_entry_count,
+        filled_entry_count=filled_entry_count,
+        filled_exit_count=filled_exit_count,
+        expired_entry_count=expired_entry_count,
+        cancelled_signal_count=cancelled_signal_count,
+        pending_exit_count=sum(isinstance(signal, ExitSignal) for signal, _ in pending.values()),
+        pending_exit_instrument_ids=tuple(sorted(
+            instrument for instrument, (signal, _) in pending.items()
+            if isinstance(signal, ExitSignal)
+        )),
     )

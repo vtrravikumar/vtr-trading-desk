@@ -35,8 +35,11 @@ def buy(name=A, qty=10, stop=50, target=None):
     return EntrySignal(name, qty, stop, target)
 
 
-def run(bars, signals, cash=10_000, cap=None, **costs):
-    return run_backtest(bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs)))
+def run(bars, signals, cash=10_000, cap=None, *, session_calendar, **costs):
+    return run_backtest(
+        bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs)),
+        session_calendar=session_calendar,
+    )
 
 
 def defect(finding):
@@ -45,7 +48,8 @@ def defect(finding):
 
 def wavy():
     closes = [100, 100, 104, 101, 107, 103, 110]
-    return run({A: [bar(i, 100, c=c) for i, c in enumerate(closes, 1)]}, {d(1): [buy()]})
+    return run({A: [bar(i, 100, c=c) for i, c in enumerate(closes, 1)]},
+               {d(1): [buy()]}, session_calendar=[d(i) for i in range(1, 8)])
 
 
 def returns(result):
@@ -80,6 +84,7 @@ def test_volatility_drawdown_and_net_return_match_independent_calculation():
 def test_closed_trade_accounting_reconciles():
     result = run({A: [bar(1, 100), bar(2, 100), bar(3, 90), bar(4, 90)]},
                  {d(1): [buy()], d(2): [ExitSignal(A)]},
+                 session_calendar=[d(i) for i in range(1, 5)],
                  brokerage_bps=10, slippage_bps=10)
     assert result.final_equity == pytest.approx(10_000 + result.net_realized_pnl)
     t = result.trades[0]
@@ -87,60 +92,125 @@ def test_closed_trade_accounting_reconciles():
 
 
 def test_open_position_mark_excludes_exit_costs():
-    result = run({A: [bar(1, 100), bar(2, 100)]}, {d(1): [buy()]}, brokerage_bps=100)
+    result = run({A: [bar(1, 100), bar(2, 100)]}, {d(1): [buy()]},
+                 session_calendar=[d(1), d(2)], brokerage_bps=100)
     assert result.final_equity == pytest.approx(9_990)  # liquidation would be 9,980
     assert result.net_realized_pnl == 0
 
 
 def test_gross_pnl_is_already_net_of_slippage():
     result = run({A: [bar(1, 100), bar(2, 100), bar(3, 100)]},
-                 {d(1): [buy()], d(2): [ExitSignal(A)]}, slippage_bps=100)
+                 {d(1): [buy()], d(2): [ExitSignal(A)]},
+                 session_calendar=[d(1), d(2), d(3)], slippage_bps=100)
     assert result.gross_realized_pnl == pytest.approx(-20)
     assert result.total_costs == 0
 
 
-@defect("H-02 pending order survives a data gap with no expiry")
-def test_order_expires_when_instrument_misses_sessions():
-    bars = {A: [bar(1, 100), bar(30, 200)], B: [bar(i, 10, name=B) for i in range(1, 31)]}
-    assert run(bars, {d(1): [buy()]}).open_position_count == 0
+def test_entry_expires_if_next_exchange_session_has_no_instrument_bar():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 100), bar(3, 200)], B: [bar(i, 10, name=B) for i in (1, 2, 3)]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=calendar)
+    assert result.filled_entry_count == 0
+    assert result.expired_entry_count == 1
+    assert result.rejected_entry_count == 0
 
 
-@defect("H-02 signal accepted for a session with no bar for that instrument")
-def test_no_fill_from_signal_dated_without_instrument_bar():
-    bars = {A: [bar(3, 100)], B: [bar(i, 10, name=B) for i in range(1, 4)]}
-    try:
-        result = run(bars, {d(1): [buy()]})
-    except ValueError:
-        return
-    assert result.open_position_count == 0
+def test_exchange_holiday_not_in_calendar_does_not_expire_entry():
+    calendar = [d(1), d(3), d(4)]  # d(2) is an exchange holiday
+    bars = {A: [bar(1, 100), bar(3, 100), bar(4, 105)],
+            B: [bar(i, 10, name=B) for i in (1, 3, 4)]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=calendar)
+    assert result.filled_entry_count == 1
+    assert result.expired_entry_count == 0
+    assert result.equity_curve[1].session_date == d(3)
 
 
-@defect("H-03 a later signal silently overwrites a pending exit")
-def test_pending_exit_is_not_replaced_by_entry():
-    bars = {A: [bar(1, 100), bar(2, 100), bar(5, 80)],
+def test_missing_instrument_bar_on_calendar_session_is_not_treated_as_holiday():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 100), bar(3, 100)], B: [bar(i, 10, name=B) for i in (1, 2, 3)]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=calendar)
+    assert result.expired_entry_count == 1
+    assert result.filled_entry_count == 0
+
+
+def test_entry_on_session_without_instrument_bar_is_rejected():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(3, 100)], B: [bar(i, 10, name=B) for i in (1, 2, 3)]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=calendar)
+    assert result.rejected_entry_count == 1
+    assert result.expired_entry_count == 0
+    assert result.unfilled_signal_count == 0
+
+
+def test_pending_exit_takes_precedence_and_persists_through_missing_bar():
+    calendar = [d(i) for i in range(1, 6)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(4, 90), bar(5, 80)],
             B: [bar(i, 10, name=B) for i in range(1, 6)]}
-    result = run(bars, {d(1): [buy()], d(2): [ExitSignal(A)], d(3): [buy()]})
-    assert len(result.trades) == 1
+    signals = {
+        d(1): [buy()],
+        d(2): [ExitSignal(A, "approved_exit")],
+        d(3): [buy(A, qty=1, stop=50)],
+    }
+    result = run(bars, signals, session_calendar=calendar)
+    assert len(result.trades) == 1 and result.trades[0].exit_reason == "approved_exit"
+    assert result.filled_entry_count == 1 and result.filled_exit_count == 1
+    assert result.rejected_entry_count == 1  # Entry had no bar on its signal session.
+    assert result.cancelled_signal_count == 0
+    assert result.pending_exit_count == 0
+
+
+def test_exit_precedence_is_independent_of_signal_list_order():
+    calendar = [d(i) for i in range(1, 5)]
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 100), bar(4, 100)]}
+    batch_a = [buy(A, qty=1, stop=50), ExitSignal(A, "exit")]
+    batch_b = list(reversed(batch_a))
+    first = run(bars, {d(1): [buy(A, qty=1, stop=50)], d(2): batch_a},
+                session_calendar=calendar)
+    second = run(bars, {d(1): [buy(A, qty=1, stop=50)], d(2): batch_b},
+                 session_calendar=calendar)
+    assert first.trades == second.trades
+    assert first.cancelled_signal_count == second.cancelled_signal_count == 1
+    assert first.filled_entry_count == second.filled_entry_count == 1
+    assert first.filled_exit_count == second.filled_exit_count == 1
+
+
+def test_repeated_exit_signals_choose_deterministic_reason_and_count_cancellation():
+    calendar = [d(i) for i in range(1, 5)]
+    bars = {A: [bar(i, 100, name=A) for i in range(1, 5)]}
+    signals = {d(1): [buy()], d(2): [ExitSignal(A, "z_reason"), ExitSignal(A, "a_reason")]}
+    result = run(bars, signals, session_calendar=calendar)
+    assert result.trades[0].exit_reason == "a_reason"
+    assert result.cancelled_signal_count == 1
+
+
+def test_exit_remains_explicitly_pending_at_end_of_calendar():
+    calendar = [d(1), d(2), d(3)]
+    bars = {A: [bar(1, 100), bar(2, 100)]}
+    result = run(bars, {d(1): [buy()], d(2): [ExitSignal(A, "end_pending")]},
+                 session_calendar=calendar)
+    assert result.pending_exit_count == 1
+    assert result.pending_exit_instrument_ids == (A,)
+    assert result.unfilled_signal_count == 1
 
 
 @defect("H-04 no bound on stale marks; delisted or halted holding keeps full value")
 def test_stale_position_is_surfaced():
     bars = {A: [bar(1, 100), bar(2, 100)], B: [bar(i, 10, name=B) for i in range(1, 61)]}
-    result = run(bars, {d(1): [buy()]})
+    result = run(bars, {d(1): [buy()]}, session_calendar=[d(1), d(2)])
     assert result.equity_curve[-1].market_value < 1_000 or hasattr(result, "stale_mark_count")
 
 
 @defect("H-05 an unadjusted 1:5 split is booked as a stop-loss")
 def test_split_does_not_create_a_loss():
     bars = {A: [bar(1, 500), bar(2, 500), bar(3, 100)]}
-    result = run(bars, {d(1): [buy(stop=450)]})
+    result = run(bars, {d(1): [buy(stop=450)]}, session_calendar=[d(1), d(2), d(3)])
     assert result.final_equity == pytest.approx(10_000)
 
 
 @defect("H-06 0.5% risk-per-trade limit not enforced")
 def test_risk_per_trade_limit():
     result = run({A: [bar(1, 1000), bar(2, 1000)]}, {d(1): [buy(qty=25, stop=500)]},
-                 cash=125_000, cap=25_000)  # planned risk 12,500 against a 625 limit
+                 cash=125_000, cap=25_000, session_calendar=[d(1), d(2)])  # planned risk 12,500 against a 625 limit
     assert result.open_position_count == 0
 
 
@@ -149,19 +219,21 @@ def test_max_five_positions():
     names = [f"NSE:{i}" for i in range(6)]
     bars = {n: [bar(1, 100, name=n), bar(2, 100, name=n)] for n in names}
     result = run(bars, {d(1): [buy(n, qty=1, stop=99) for n in names]},
-                 cash=125_000, cap=25_000)
+                 cash=125_000, cap=25_000, session_calendar=[d(1), d(2)])
     assert result.open_position_count <= 5
 
 
 @defect("H-06 entries continue after the 8% drawdown halt")
 def test_drawdown_halt():
     bars = {A: [bar(1, 100), bar(2, 100), bar(3, 80), bar(4, 80), bar(5, 80)]}
-    result = run(bars, {d(1): [buy(qty=100, stop=90)], d(3): [buy(qty=1)]})
+    result = run(bars, {d(1): [buy(qty=100, stop=90)], d(3): [buy(qty=1)]},
+                 session_calendar=[d(i) for i in range(1, 6)])
     assert result.open_position_count == 0
 
 
 def test_reject_entry_when_open_is_below_stop():
-    result = run({A: [bar(1, 101), bar(2, 99.9)]}, {d(1): [buy(stop=100)]}, slippage_bps=100)
+    result = run({A: [bar(1, 101), bar(2, 99.9)]}, {d(1): [buy(stop=100)]},
+                 session_calendar=[d(1), d(2)], slippage_bps=100)
     assert result.trades == ()
 
 
@@ -169,34 +241,38 @@ def test_reject_entry_when_open_is_below_stop():
 def test_signal_order_does_not_change_result():
     bars = {n: [bar(i, 100, name=n) for i in range(1, 4)] for n in (A, B)}
     def go(second):
-        return run(bars, {d(1): [buy(A, qty=90)], d(2): second})
+        return run(bars, {d(1): [buy(A, qty=90)], d(2): second},
+                   session_calendar=[d(1), d(2), d(3)])
     exit_a, buy_b = ExitSignal(A), buy(B, qty=90)
     assert go([exit_a, buy_b]).open_position_count == go([buy_b, exit_a]).open_position_count
 
 
 @defect("M-03 fills on a zero-volume bar")
 def test_no_fill_on_zero_volume():
-    result = run({A: [bar(1, 100), bar(2, 100, volume=0)]}, {d(1): [buy()]})
+    result = run({A: [bar(1, 100), bar(2, 100, volume=0)]}, {d(1): [buy()]},
+                 session_calendar=[d(1), d(2)])
     assert result.open_position_count == 0
 
 
-@defect("M-06 holding_sessions depends on unrelated instruments")
 def test_holding_period_independent_of_other_series():
     a = [bar(1, 100), bar(2, 100), bar(4, 100)]
     signals = {d(1): [buy()], d(2): [ExitSignal(A)]}
-    alone = run({A: a}, signals)
-    mixed = run({A: a, B: [bar(3, 10, name=B)]}, signals)
+    calendar = [d(1), d(2), d(3), d(4)]
+    alone = run({A: a}, signals, session_calendar=calendar)
+    mixed = run({A: a, B: [bar(3, 10, name=B)]}, signals, session_calendar=calendar)
     assert alone.trades[0].holding_sessions == mixed.trades[0].holding_sessions
 
 
 def test_close_signal_never_fills_same_session():
-    result = run({A: [bar(1, 100)]}, {d(1): [buy()]})
+    result = run({A: [bar(1, 100)]}, {d(1): [buy()]}, session_calendar=[d(1)])
     assert result.open_position_count == 0 and result.unfilled_signal_count == 1
 
 
 def test_target_gap_and_touch_fills():
-    gap = run({A: [bar(1, 100), bar(2, 100), bar(3, 120)]}, {d(1): [buy(stop=90, target=110)]})
-    touch = run({A: [bar(1, 100), bar(2, 100, h=110)]}, {d(1): [buy(stop=90, target=110)]})
+    gap = run({A: [bar(1, 100), bar(2, 100), bar(3, 120)]},
+              {d(1): [buy(stop=90, target=110)]}, session_calendar=[d(1), d(2), d(3)])
+    touch = run({A: [bar(1, 100), bar(2, 100, h=110)]},
+                {d(1): [buy(stop=90, target=110)]}, session_calendar=[d(1), d(2)])
     assert gap.trades[0].exit_price == 120
     assert touch.trades[0].exit_price == 110
 

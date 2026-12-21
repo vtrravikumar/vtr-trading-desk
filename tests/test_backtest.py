@@ -30,10 +30,14 @@ def config(**kwargs):
     return BacktestConfig(10000, 5000, CostModel(**kwargs))
 
 
+def sessions(*days):
+    return [date(2026, 1, day) for day in days]
+
+
 def test_close_signal_fills_next_session_open_not_same_close():
     result = run_backtest(
         setup_bars(), {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95)]},
-        config(),
+        config(), session_calendar=sessions(1, 2, 3, 4),
     )
     assert len(result.equity_curve) == 4
     assert result.equity_curve[0].cash == 10000
@@ -50,6 +54,7 @@ def test_explicit_exit_signal_executes_next_open_and_books_costs():
             date(2026, 1, 2): [ExitSignal("NSE:TEST", "test_exit")],
         },
         config(brokerage_bps=10, statutory_bps=5, slippage_bps=10, spread_bps=10),
+        session_calendar=sessions(1, 2, 3, 4),
     )
     assert len(result.trades) == 1
     trade = result.trades[0]
@@ -68,6 +73,7 @@ def test_stop_gap_fills_at_open_and_stop_wins_ambiguous_bar():
     ]}
     result = run_backtest(
         bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95, 110)]}, config(),
+        session_calendar=sessions(1, 2, 3),
     )
     assert len(result.trades) == 1
     assert result.trades[0].exit_reason == "stop_gap"
@@ -81,15 +87,18 @@ def test_stop_intraday_precedes_target_if_both_touched():
     ]}
     result = run_backtest(
         bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95, 108)]}, config(),
+        session_calendar=sessions(1, 2),
     )
     assert result.trades[0].exit_reason == "stop"
 
 
 def test_invalid_stop_and_missing_signal_session_rejected():
     with pytest.raises(BacktestError):
-        run_backtest(setup_bars(), {date(2026, 1, 1): [EntrySignal("NSE:TEST", 1, 0)]}, config())
-    with pytest.raises(BacktestError, match="no market session"):
-        run_backtest(setup_bars(), {date(2026, 2, 1): []}, config())
+        run_backtest(setup_bars(), {date(2026, 1, 1): [EntrySignal("NSE:TEST", 1, 0)]},
+                     config(), session_calendar=sessions(1, 2, 3, 4))
+    with pytest.raises(BacktestError, match="not in session_calendar"):
+        run_backtest(setup_bars(), {date(2026, 2, 1): []}, config(),
+                     session_calendar=sessions(1, 2, 3, 4))
 
 
 def test_cost_model_rejects_negative_costs():
@@ -97,9 +106,22 @@ def test_cost_model_rejects_negative_costs():
         CostModel(slippage_bps=-1)
 
 
+def test_session_calendar_is_required_and_validated():
+    bars = setup_bars()
+    with pytest.raises(BacktestError, match="explicit session_calendar is required"):
+        run_backtest(bars, {}, config())
+    with pytest.raises(BacktestError, match="strictly ordered and unique"):
+        run_backtest(bars, {}, config(), session_calendar=[date(2026, 1, 2), date(2026, 1, 1)])
+    with pytest.raises(BacktestError, match="strictly ordered and unique"):
+        run_backtest(bars, {}, config(), session_calendar=[date(2026, 1, 1), date(2026, 1, 1)])
+    with pytest.raises(BacktestError, match="outside session_calendar"):
+        run_backtest(bars, {}, config(), session_calendar=sessions(1, 2, 3))
+
+
 def test_notional_and_cash_constraints_reject_oversized_entry():
     result = run_backtest(
         setup_bars(), {date(2026, 1, 1): [EntrySignal("NSE:TEST", 100, 95)]}, config(),
+        session_calendar=sessions(1, 2, 3, 4),
     )
     assert all(point.cash == 10000 for point in result.equity_curve)
     assert result.trades == ()
@@ -113,8 +135,8 @@ def test_repeatable_run_and_drawdown_metric():
         make_bar(4, 92, 94, 91, 93),
     ]}
     signals = {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 80)]}
-    a = run_backtest(bars, signals, config())
-    b = run_backtest(bars, signals, config())
+    a = run_backtest(bars, signals, config(), session_calendar=sessions(1, 2, 3, 4))
+    b = run_backtest(bars, signals, config(), session_calendar=sessions(1, 2, 3, 4))
     assert a == b
     assert a.max_drawdown_pct >= 0
 
@@ -126,6 +148,7 @@ def test_entry_rejects_stop_or_target_on_wrong_side_of_actual_fill():
     ]}
     result = run_backtest(
         bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 95, 110)]}, config(),
+        session_calendar=sessions(1, 2),
     )
     assert result.rejected_entry_count == 1
     assert result.open_position_count == 0
@@ -139,7 +162,7 @@ def test_entry_at_or_below_stop_open_is_rejected_before_slippage():
         ]}
         result = run_backtest(
             bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 100)]},
-            config(slippage_bps=1000),
+            config(slippage_bps=1000), session_calendar=sessions(1, 2),
         )
         assert result.rejected_entry_count == 1
         assert result.open_position_count == 0
@@ -152,7 +175,7 @@ def test_entry_above_stop_open_remains_valid():
     ]}
     result = run_backtest(
         bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 1, 100)]},
-        config(slippage_bps=100),
+        config(slippage_bps=100), session_calendar=sessions(1, 2),
     )
     assert result.rejected_entry_count == 0
     assert result.open_position_count == 1
@@ -169,6 +192,7 @@ def test_sharpe_and_sortino_use_annualised_return_denominators():
     ]}
     result = run_backtest(
         bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 10, 50)]}, config(),
+        session_calendar=sessions(1, 2, 3, 4, 5, 6),
     )
     equities = [point.equity for point in result.equity_curve]
     returns = [current / previous - 1 for previous, current in zip(equities, equities[1:])]
@@ -188,21 +212,24 @@ def test_filled_notional_includes_adverse_execution_costs():
     result = run_backtest(
         bars, {date(2026, 1, 1): [EntrySignal("NSE:TEST", 50, 90)]},
         BacktestConfig(10000, 5000, CostModel(slippage_bps=100)),
+        session_calendar=sessions(1, 2),
     )
     assert result.rejected_entry_count == 1
     assert result.open_position_count == 0
 
 
-def test_duplicate_same_day_signals_for_instrument_are_rejected():
-    with pytest.raises(BacktestError, match="multiple signals"):
-        run_backtest(
-            setup_bars(),
-            {date(2026, 1, 1): [
-                EntrySignal("NSE:TEST", 1, 90),
-                ExitSignal("NSE:TEST"),
-            ]},
-            config(),
-        )
+def test_exit_takes_precedence_over_same_day_entry():
+    result = run_backtest(
+        setup_bars(),
+        {
+            date(2026, 1, 1): [EntrySignal("NSE:TEST", 1, 90)],
+            date(2026, 1, 2): [EntrySignal("NSE:TEST", 1, 90), ExitSignal("NSE:TEST")],
+        },
+        config(), session_calendar=sessions(1, 2, 3, 4),
+    )
+    assert result.filled_entry_count == 1
+    assert result.filled_exit_count == 1
+    assert result.cancelled_signal_count == 1
 
 
 def test_performance_metrics_and_unfilled_end_signal_are_reported():
@@ -213,7 +240,7 @@ def test_performance_metrics_and_unfilled_end_signal_are_reported():
             date(2026, 1, 3): [ExitSignal("NSE:TEST", "metric_test_exit")],
             date(2026, 1, 4): [EntrySignal("NSE:TEST", 1, 90)],
         },
-        config(),
+        config(), session_calendar=sessions(1, 2, 3, 4),
     )
     assert result.gross_realized_pnl != 0
     assert result.net_realized_pnl == pytest.approx(sum(t.net_pnl for t in result.trades))
@@ -226,7 +253,7 @@ def test_performance_metrics_and_unfilled_end_signal_are_reported():
 
 
 def test_metrics_handle_no_completed_trades_without_inventing_profit_factor():
-    result = run_backtest(setup_bars(), {}, config())
+    result = run_backtest(setup_bars(), {}, config(), session_calendar=sessions(1, 2, 3, 4))
     assert result.profit_factor is None
     assert result.sharpe_ratio is None
     assert result.sortino_ratio is None

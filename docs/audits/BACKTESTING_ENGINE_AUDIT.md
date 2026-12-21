@@ -117,3 +117,11 @@ H-01 was resolved in the refreshed `preview` baseline: the Contract Tests workfl
 ## Remediation R1
 
 C-01 was resolved by annualising mean return by 252 while retaining annualised standard deviation and downside deviation denominators. M-01 was resolved by rejecting entries whose next-session open is at or below the proposed stop before slippage is applied. Independent regression assertions for both fixes pass. Other findings remain open; this is not production-readiness approval.
+
+## Remediation R2
+
+H-02 and H-03 are addressed with a required `session_calendar` keyword argument to `run_backtest`. The caller supplies an ordered, unique list of NSE exchange sessions; the engine does not infer exchange sessions from instrument bars or fetch a calendar. Dates outside the supplied calendar are rejected, including bar dates and signal dates. This is a deliberate fail-closed API change: callers must provide an exchange-session calendar covering the entire simulation.
+
+Entries signalled after session D close are eligible only at the next supplied exchange session open. A signal on a session without that instrument's bar is rejected. If its next exchange session has no instrument bar, the entry expires and is counted separately. Exit orders remain pending through missing instrument bars, and are surfaced by instrument id if still pending at the end. An exit takes precedence over same-session entries and cannot be overwritten; duplicate exits are resolved by lexicographically smallest reason, with all extra signals counted as cancelled. `BacktestResult` now reports filled entry/exit, expired entry and cancelled signal counts, plus pending exit count and instrument ids. `unfilled_signal_count` includes orders still pending at the end.
+
+The deterministic tests cover exchange holidays (omitted from the supplied calendar) separately from missing instrument bars (present in the calendar). R2 does not address stale mark valuation (H-04), corporate actions (H-05), approved portfolio risk enforcement (H-06), M-02 to M-07 or L-01 to L-04. The engine remains a research simulator and is not production-ready.
