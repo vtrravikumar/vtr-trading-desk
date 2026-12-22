@@ -38,9 +38,9 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-021 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
 | TD-022 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
 | TD-023 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
-| TD-024 | Paper execution adapter and order lifecycle | Account summary/bootstrap API and dashboard read integration merged; order runtime pending | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
-| TD-025 | Separate Swing/Positional paper ledgers | D1 schema, account initialisation API and dashboard integration merged; Preview migration pending | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
-| TD-026 | Kill switch, alerts and incident runbooks | Versioned pause/kill-switch API and Preview dashboard bootstrap merged; D1 migration and operational alerting pending | Tested safe pause, stale-data handling, restart and operator notification |
+| TD-024 | Paper execution adapter and order lifecycle | Account summary/bootstrap API, Preview D1 migration and account initialisation verified; order runtime pending | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
+| TD-025 | Separate Swing/Positional paper ledgers | D1 schema, account initialisation API and dashboard integration merged; Preview migration and two-account initialisation verified | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
+| TD-026 | Kill switch, alerts and incident runbooks | Versioned pause/kill-switch API and Preview dashboard bootstrap merged; Preview D1 migration verified; operational alerting pending | Tested safe pause, stale-data handling, restart and operator notification |
 
 ## P3 — Evidence, operations and later scope
 
