@@ -546,7 +546,6 @@ def test_reject_entry_when_open_is_below_stop():
     assert result.trades == ()
 
 
-@defect("M-02 same-open fills depend on signal list order")
 def test_signal_order_does_not_change_result():
     bars = {n: [bar(i, 100, name=n) for i in range(1, 4)] for n in (A, B)}
     def go(second):
@@ -556,7 +555,6 @@ def test_signal_order_does_not_change_result():
     assert go([exit_a, buy_b]).open_position_count == go([buy_b, exit_a]).open_position_count
 
 
-@defect("M-03 fills on a zero-volume bar")
 def test_no_fill_on_zero_volume():
     result = run({A: [bar(1, 100), bar(2, 100, volume=0)]}, {d(1): [buy()]},
                  session_calendar=[d(1), d(2)])
