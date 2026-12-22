@@ -634,6 +634,15 @@ def test_cost_schedule_rejects_unbounded_basis_points_and_missing_id():
         CostModel(schedule_id=" ")
 
 
+def test_annualized_return_and_exposure_match_independent_calculation():
+    result = wavy()
+    expected = ((result.final_equity / result.initial_cash) ** (252 / (len(result.equity_curve) - 1)) - 1) * 100
+    exposures = [point.market_value / point.equity * 100 for point in result.equity_curve]
+    assert result.annualized_return_pct == pytest.approx(expected)
+    assert result.average_exposure_pct == pytest.approx(mean(exposures))
+    assert result.maximum_exposure_pct == pytest.approx(max(exposures))
+
+
 def test_holding_period_independent_of_other_series():
     a = [bar(1, 100), bar(2, 100), bar(4, 100)]
     signals = {d(1): [buy()], d(2): [ExitSignal(A)]}
