@@ -1,6 +1,6 @@
 # VTR Trading Desk — Project Status
 
-**Last updated:** 2026-12-21  
+**Last updated:** 2026-12-22  
 **Production application version:** 0.1.0  
 **Production branch:** main  
 **Development branch:** preview  
@@ -28,7 +28,7 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 | HDFC SKY statement import | Implemented foundation | PDF statement parsing and reconciliation checks; no live broker API implied |
 | Strategy configuration | Implemented | Versioned schema/validation and persistent SQLite registry with lifecycle/audit events |
 | Market-data core | Implemented | Normalized daily bars, validation, SMA, Wilder RSI and ATR; no provider connected |
-| Backtesting core | R1–R12 merged into preview | Deterministic long-only simulator with exchange calendar, bounded marks, corporate-action contract, family Risk Wall, liquidity/cost controls and net liquidation accounting; research only |
+| Backtesting core | R1–R13 merged into preview | Deterministic long-only simulator with exchange calendar, bounded marks, corporate-action contract, family Risk Wall, liquidity/cost controls and net liquidation accounting; research only |
 | Portfolio analytics | Merged into preview | PR #24; deterministic valuation/concentration and completeness semantics; not yet promoted to main |
 | Data-provider decision | Recorded | NSE permitted EOD reference use for Investment Desk only; Upstox read-only candidate remains gated on account-level permission verification |
 
@@ -36,7 +36,7 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 
 | Item | State | What remains |
 |---|---|---|
-| Backtesting audit | R1–R11 merged into preview | M-02 resolved; M-03 partially mitigated; M-04/M-05 accounting improved. Market impact, circuit handling, benchmark/regime reporting and durable paper-runtime recovery remain. Swing/Positional cash isolation is now implemented in the simulator. |
+| Backtesting audit | R1–R13 merged into preview | M-02 resolved; M-03 partially mitigated; M-04/M-05 accounting improved. Market impact, circuit handling, regime reporting and durable paper-runtime recovery remain. TRI benchmark comparison is implemented, but approved benchmark data ingestion is not. Swing/Positional cash isolation is now implemented in the simulator. |
 | Investment Desk integration | Analytics foundation merged into preview | Real data, secure owner-controlled ingestion/persistence, reconciliation and real-holdings validation |
 | Production market data | Not connected | Confirm current licensing/permissions and account entitlements before activating a read-only adapter |
 | NSE classification and ETF reference data | Model/foundation exists; ingestion pending | Approved source ingestion, versioning and freshness handling |
@@ -56,7 +56,7 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 
 ## Next milestone
 
-Continue backtesting evidence gaps (market impact/circuit handling and benchmark/regime reporting), then implement durable paper-runtime Risk Wall state and reconciliation. Keep preview-only work out of main until the production promotion gate is met. Do not promote preview work to main without a separate production promotion decision.
+Continue backtesting evidence gaps (market impact/circuit handling and benchmark/regime reporting), then implement durable paper-runtime Risk Wall state and reconciliation, and complete market-impact/circuit safeguards and regime reporting. Keep preview-only work out of main until the production promotion gate is met. Do not promote preview work to main without a separate production promotion decision.
 
 ## Update discipline
 
