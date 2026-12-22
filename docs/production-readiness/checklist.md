@@ -52,16 +52,16 @@ Passing these gates establishes readiness only for the approved paper-trading sc
 - [x] Initial long-only cash-equity backtesting simulator.
 - [x] Next-session execution baseline and conservative stop/target handling.
 - [x] Initial performance metrics and execution-cost hooks.
-- [ ] H-02: explicit NSE exchange-session calendar and correct pending-entry expiry.
-- [ ] H-03: deterministic pending-entry/exit lifecycle; exits cannot be overwritten by entries.
-- [ ] H-04: bounded stale marks and safe handling of suspended, delisted or truncated instruments.
-- [ ] H-05: corporate-action treatment for splits, bonuses, dividends and adjustment provenance.
-- [ ] H-06: deterministic Risk Wall enforcement in backtest and paper execution.
-- [ ] M-02: deterministic same-open exit/entry ordering and cash-availability policy.
+- [x] H-02: explicit NSE exchange-session calendar and correct pending-entry expiry.
+- [x] H-03: deterministic pending-entry/exit lifecycle; exits cannot be overwritten by entries.
+- [x] H-04: bounded stale marks and safe handling of suspended, delisted or truncated instruments.
+- [x] H-05: corporate-action treatment for splits, bonuses, dividends and adjustment provenance.
+- [ ] H-06: deterministic Risk Wall enforcement in backtest and paper execution. (Backtest enforcement is implemented; paper-runtime enforcement remains.)
+- [x] M-02: deterministic same-open exit/entry ordering and cash-availability policy.
 - [ ] M-03: liquidity, volume, participation, spread, impact and circuit-limit constraints.
 - [ ] M-04: realistic, explicit brokerage, statutory charge, spread and slippage model.
-- [ ] M-05: unambiguous gross/net realised P&L, unrealised P&L and cost accounting.
-- [ ] M-06: exchange-session-based holding periods and return calculations.
+- [x] M-05: unambiguous gross/net realised P&L, unrealised P&L and cost accounting.
+- [x] M-06: exchange-session-based holding periods and return calculations.
 - [ ] M-07: annualised return, regime, benchmark-relative, exposure and expectancy metrics.
 - [ ] L-01 to L-04: turnover annualisation, drawdown scope, input hardening and exact metric tests.
 - [ ] Remove only audit expected-failures whose findings have been fixed and verified.
@@ -75,7 +75,7 @@ Passing these gates establishes readiness only for the approved paper-trading sc
 - [ ] Implement provider-neutral market-data adapter and source registry.
 - [ ] Validate exchange timestamps, session calendars, corrections and corporate actions.
 - [ ] Enforce intraday freshness (15 minutes during market hours) and fail closed on stale critical data.
-- [ ] Establish approved Nifty 500 TRI primary benchmark source.
+- [ ] Establish approved Nifty 500 TRI primary benchmark source. (Comparison contract exists; approved data source and ingestion remain outstanding.)
 - [ ] Establish Nifty MidSmallcap 400 TRI secondary and Nifty 50 TRI reference sources.
 - [ ] Establish approved ETF constituent, weight and AUM sources.
 - [ ] Record source, licence/permission, as-of time, freshness and data-quality exceptions.
@@ -95,17 +95,17 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 | Maximum position notional | ₹25,000 (20.0%) |
 | Concurrent positions | 5 |
 
-- [ ] Enforce planned risk per trade, including costs and slippage.
-- [ ] Enforce aggregate open stop risk.
-- [ ] Enforce daily and weekly loss limits using realised and unrealised P&L and all applicable costs.
-- [ ] Enforce peak-to-trough drawdown from highest recorded family equity.
-- [ ] Enforce maximum position notional and concurrent positions.
-- [ ] Reject missing, invalid or breached stops and fail closed on critical missing data.
+- [x] Enforce planned risk per trade, including costs and slippage. (Backtest Risk Wall.)
+- [x] Enforce aggregate open stop risk. (Backtest Risk Wall.)
+- [x] Enforce daily and weekly loss limits using realised and unrealised P&L and all applicable costs. (Backtest Risk Wall.)
+- [x] Enforce peak-to-trough drawdown from highest recorded family equity. (Backtest Risk Wall.)
+- [x] Enforce maximum position notional and concurrent positions. (Backtest Risk Wall.)
+- [x] Reject missing, invalid or breached stops and fail closed on critical missing data. (Backtest Risk Wall.)
 - [ ] Persist risk state across process restarts; no reset loopholes.
-- [ ] Pause new entries and require review after a breach.
+- [x] Pause new entries and require review after a breach. (Backtest Risk Wall; paper runtime pending.)
 - [ ] Keep immutable, attributable risk-decision and override audit records.
-- [ ] Test boundary values, simultaneous events, restart recovery and attempted overrides.
-- [ ] Confirm the Risk Wall is shared consistently by backtest and paper engine.
+- [ ] Test boundary values, simultaneous events, restart recovery and attempted overrides. (Restart recovery and complete runtime override tests remain.)
+- [ ] Confirm the Risk Wall is shared consistently by backtest and paper engine. (Paper engine does not exist yet.)
 
 ## 6. Paper trading
 
