@@ -643,6 +643,30 @@ def test_annualized_return_and_exposure_match_independent_calculation():
     assert result.maximum_exposure_pct == pytest.approx(max(exposures))
 
 
+def test_open_equity_is_net_of_estimated_liquidation_costs_and_exposes_gross_value():
+    bars = {A: [bar(1, 100), bar(2, 105)]}
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=90)]},
+        session_calendar=[d(1), d(2)], slippage_bps=100, spread_bps=20,
+    )
+    point = result.equity_curve[-1]
+    assert point.gross_equity == pytest.approx(point.cash + point.market_value)
+    assert point.equity == pytest.approx(point.gross_equity - point.estimated_exit_costs)
+    assert point.estimated_exit_costs > 0
+    assert result.net_unrealized_pnl < point.gross_equity - result.initial_cash
+
+
+def test_execution_costs_are_reported_separately_from_fees():
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 110)]}
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=90)], d(2): [ExitSignal(A)]},
+        session_calendar=[d(1), d(2), d(3)], slippage_bps=20, spread_bps=10,
+    )
+    assert result.execution_costs > 0
+    assert result.total_costs == pytest.approx(sum(t.entry_cost + t.exit_cost for t in result.trades))
+    assert result.execution_costs == pytest.approx(sum(t.execution_costs for t in result.trades))
+
+
 def test_holding_period_independent_of_other_series():
     a = [bar(1, 100), bar(2, 100), bar(4, 100)]
     signals = {d(1): [buy()], d(2): [ExitSignal(A)]}
