@@ -170,6 +170,7 @@ class BacktestConfig:
     max_position_notional: float
     costs: CostModel = CostModel()
     max_mark_age_sessions: int = 1
+    max_participation_rate: float | None = None
 
     def __post_init__(self) -> None:
         if not isfinite(self.initial_cash) or self.initial_cash <= 0:
@@ -178,6 +179,12 @@ class BacktestConfig:
                 or self.max_position_notional <= 0
                 or self.max_position_notional > self.initial_cash):
             raise BacktestError("max_position_notional must be positive and no greater than initial_cash")
+        if (self.max_participation_rate is not None and (
+                not isfinite(self.max_participation_rate)
+                or self.max_participation_rate <= 0
+                or self.max_participation_rate > 1
+        )):
+            raise BacktestError("max_participation_rate must be greater than zero and no greater than one")
         if (isinstance(self.max_mark_age_sessions, bool)
                 or not isinstance(self.max_mark_age_sessions, int)
                 or self.max_mark_age_sessions < 0):
@@ -530,7 +537,10 @@ def run_backtest(
             if bar is None:
                 expired_entry_count += 1
                 continue
-            if bar.volume <= 0:
+            if (bar.volume <= 0 or (
+                    config.max_participation_rate is not None
+                    and signal.quantity > bar.volume * config.max_participation_rate
+            )):
                 rejected_entry_count += 1
                 continue
             entry_price = fill_price(bar.open, "buy")
