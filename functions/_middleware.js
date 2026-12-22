@@ -98,6 +98,6 @@ export async function onRequest(context) {
     else if (message === "Expired Access token") reason = "token_expired";
     else if (message === "Malformed Access token" || message === "Unsupported Access token") reason = "token_format_invalid";
     console.error("Cloudflare Access JWT validation failed:", reason);
-    return Response.json({ error: "unauthorised", reason }, { status: 403 });
+    return Response.json({ error: "unauthorised" }, { status: 403 });
   }
 }
