@@ -37,7 +37,7 @@ _REQUIRED = {
     "TckrSymb", "SctySrs", "ClsPric", "PrvsClsgPric", "TtlTradgVol",
 }
 _FILENAME = re.compile(
-    r"^BhavCopy_NSE_CM_0_0_0_(\\d{8})_F_0000\\.csv\\.zip$",
+    r"^BhavCopy_NSE_CM_0_0_0_(\d{8})_F_0000\.csv\.zip$",
     re.IGNORECASE,
 )
 
