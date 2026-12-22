@@ -35,7 +35,7 @@ def test_benchmark_comparison_uses_exact_dates_and_reports_excess_and_drawdown()
     assert result.benchmark_return_pct == pytest.approx(2.0)
     assert result.excess_return_percentage_points == pytest.approx(0.0)
     assert result.relative_return_pct == pytest.approx(0.0)
-    assert result.strategy_max_drawdown_pct == pytest.approx(10_000 / 10_500 * 100 - 100 + 100) if False else True
+    assert result.strategy_max_drawdown_pct == pytest.approx((1 - 10_200 / 10_500) * 100)
     assert result.benchmark_max_drawdown_pct == pytest.approx((1 - 102 / 105) * 100)
 
 
@@ -54,7 +54,7 @@ def test_missing_benchmark_session_fails_closed_without_forward_fill():
             [(date(2026, 1, 1), 10_000.0),
              (date(2026, 1, 2), 10_100.0),
              (date(2026, 1, 3), 10_200.0)],
-            series((100.0, 102.0))[:0] if False else BenchmarkSeries(
+            BenchmarkSeries(
                 "Nifty 500", "NIFTY 500 TRI", True, "source", "reference",
                 (BenchmarkObservation(date(2026, 1, 1), 100.0),
                  BenchmarkObservation(date(2026, 1, 3), 102.0)),
