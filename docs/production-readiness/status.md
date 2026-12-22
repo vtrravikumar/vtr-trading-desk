@@ -1,6 +1,6 @@
 # Production Readiness Status
 
-**Last reviewed:** 2026-12-21  
+**Last reviewed:** 2026-12-22  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~60%**  
 **Target scope:** Read-only Investment Desk plus systematic Trading Desk research and paper trading.  
@@ -14,7 +14,7 @@
 
 The repository has a meaningful engineering foundation: versioned contracts, portfolio analytics foundations, strategy configuration, deterministic market-data/indicator code, an initial backtesting engine, CI and a deployed static dashboard. However, the system is not yet an end-to-end trading platform.
 
-There is no connected production market-data provider, no paper-trading engine, no activated/validated strategy and no live order capability. A deterministic family Risk Wall is implemented for backtesting on open PR #23; paper-runtime integration and durable persistence are outstanding. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
+There is no connected production market-data provider, no paper-trading engine, no activated/validated strategy and no live order capability. A deterministic family Risk Wall, isolated family cash ledgers and provenance-checked TRI comparison contract are implemented in preview; paper-runtime integration and durable persistence are outstanding. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
 
 ## Readiness by area
 
@@ -22,9 +22,9 @@ There is no connected production market-data provider, no paper-trading engine, 
 |---|---:|---|
 | Architecture and engineering foundations | 85% | Core boundaries, contracts, configuration, deterministic foundations and CI exist. Release/operational hardening remains. |
 | Investment Desk analytics | 65% | Importer and analytics foundations exist; external data, secure ingestion/persistence integration and real-holdings validation remain. |
-| Backtesting engine | 55% | R1–R6 remediation merged into preview via PR #23; independent review and remaining audit findings are outstanding. |
+| Backtesting engine | 55% | R1–R13 remediation merged into preview via PR #23 and follow-ups #33–#35; synthetic-data only, with calibrated market impact, circuit bands, regime reporting and approved TRI ingestion outstanding. |
 | Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
-| Risk Wall | 35% | Shared deterministic fixed-policy enforcement exists in the backtester; paper-runtime integration and durable state storage remain outstanding. |
+| Risk Wall | 35% | Shared deterministic fixed-policy enforcement and family cash isolation exist in the backtester; paper-runtime integration and durable state storage remain outstanding. |
 | Paper trading | 0% | No paper execution engine or separate runtime ledgers yet. |
 | Strategy validation | 5% | Evidence gates are specified; no approved strategy validation programme has run. |
 | Dashboard and user experience | 35% | Static responsive shell is deployed; real data and operational workflows are not connected. |
@@ -47,11 +47,11 @@ There is no connected production market-data provider, no paper-trading engine, 
 - Strategy configuration schema, validator and persistent registry foundation.
 - Deterministic daily-bar market-data model and SMA, Wilder RSI and ATR.
 - Initial long-only daily-bar backtesting simulator with execution-cost hooks and performance metrics.
-- M1.1 portfolio analytics implementation merged into preview by PR #24 (merge commit c034b09e3f7e7bad89fa70a8dccb1d7b339796a5). It is not yet in main.
+- M1.1 portfolio analytics implementation merged into preview by PR #24. It is not yet in main.
 
 ### In progress
 
-- **PR #23 — Backtesting audit and remediation:** merged into preview (merge commit `99cc7d366703bc71ae2cdb6f44e17411914a0cde`). R1–R5 implementation is present on the PR branch, including the explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract and deterministic family-level Risk Wall. R5 provides versioned decision/state snapshots but no durable store or paper-runtime connection. Independent review and remaining M-02 to M-05, M-07 and L-01 to L-04 findings remain outstanding.
+- **Backtesting audit and remediation:** PR #23 and follow-ups #33–#35 are merged into preview. R1–R13 cover explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract, deterministic family Risk Wall, execution/cost accounting, isolated family cash and strict TRI comparison. Remaining gaps include calibrated market impact, circuit bands, intraday drawdown, regime reporting, approved benchmark data and durable paper-runtime integration.
 - **Investment Desk:** analytics foundation is in preview; real data connections, secure ingestion/persistence and real-holdings validation remain.
 - **Production-readiness tracking:** this checklist and status tracker establish the baseline for subsequent updates.
 
