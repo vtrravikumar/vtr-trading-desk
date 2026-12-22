@@ -19,6 +19,10 @@ class DailyBar:
     volume: int
     source: str
     observed_at: datetime
+    lower_circuit: float | None = None
+    upper_circuit: float | None = None
+    open_lock_side: str | None = None
+    close_lock_side: str | None = None
 
 def validate_daily_bars(bars: Iterable[DailyBar], instrument_id: str | None = None) -> list[DailyBar]:
     """Validate one instrument's bars; missing sessions are not inferred."""
@@ -42,6 +46,28 @@ def validate_daily_bars(bars: Iterable[DailyBar], instrument_id: str | None = No
             raise MarketDataError("OHLC values must be finite and positive")
         if isinstance(bar.volume, bool) or not isinstance(bar.volume, int) or bar.volume < 0:
             raise MarketDataError("volume must be a non-negative integer")
+        if (bar.lower_circuit is None) != (bar.upper_circuit is None):
+            raise MarketDataError("both lower_circuit and upper_circuit must be supplied together")
+        if bar.lower_circuit is not None:
+            if (not isfinite(bar.lower_circuit) or not isfinite(bar.upper_circuit)
+                    or bar.lower_circuit <= 0 or bar.upper_circuit <= bar.lower_circuit):
+                raise MarketDataError("circuit bands must be finite, positive and ordered")
+            if min(values) < bar.lower_circuit or max(values) > bar.upper_circuit:
+                raise MarketDataError("OHLC values must remain within declared circuit bands")
+        elif bar.open_lock_side is not None or bar.close_lock_side is not None:
+            raise MarketDataError("locked-side flags require declared circuit bands")
+        if bar.open_lock_side not in (None, "upper", "lower"):
+            raise MarketDataError("open_lock_side must be upper, lower or None")
+        if bar.close_lock_side not in (None, "upper", "lower"):
+            raise MarketDataError("close_lock_side must be upper, lower or None")
+        if bar.open_lock_side == "upper" and bar.open != bar.upper_circuit:
+            raise MarketDataError("upper-locked open must equal upper circuit")
+        if bar.open_lock_side == "lower" and bar.open != bar.lower_circuit:
+            raise MarketDataError("lower-locked open must equal lower circuit")
+        if bar.close_lock_side == "upper" and bar.close != bar.upper_circuit:
+            raise MarketDataError("upper-locked close must equal upper circuit")
+        if bar.close_lock_side == "lower" and bar.close != bar.lower_circuit:
+            raise MarketDataError("lower-locked close must equal lower circuit")
         if bar.high < max(bar.open, bar.close, bar.low):
             raise MarketDataError("high must be at least open, close and low")
         if bar.low > min(bar.open, bar.close, bar.high):
