@@ -1,6 +1,6 @@
 # Engineering Backlog
 
-**Last updated:** 2026-12-21  
+**Last updated:** 2026-12-22  
 **Current production version:** `0.1.0`
 
 This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
@@ -9,7 +9,7 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 | ID | Work item | Status | Acceptance criteria / notes |
 |---|---|---|---|
-| TD-001 | Reconstruct M1.1 portfolio analytics on current main | Blocked by stale PR #8 branch | New implementation based on current main; resolve review issues; CI passes; incomplete totals cannot appear authoritative |
+| TD-001 | Reconstruct M1.1 portfolio analytics on current main | Merged into preview by PR #24; production promotion/review remains | New implementation based on current main; resolve review issues; CI passes; incomplete totals cannot appear authoritative |
 | TD-002 | Correct valuation completeness semantics | Not started | Missing price/quantity, unresolved instrument and unreconciled holdings produce explicit incomplete/unresolved status and exception totals |
 | TD-003 | Complete ETF look-through concentration | Not started | Reliable dated constituents and weights contribute to single-name and sector exposure without double counting; incomplete look-through remains unknown |
 | TD-004 | Validate price provenance | Not started | A caller-supplied status alone cannot establish official EOD provenance; source and timestamp evidence are validated |
@@ -25,10 +25,10 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-011 | Market-data freshness and source registry | Not started | Provider, licence/permission, timestamps, corrections, stale-data policy and source health recorded |
 | TD-012 | NSE classification ingestion | Not started | Official four-level taxonomy, effective date and version; unknown remains unknown |
 | TD-013 | ETF holdings/AUM ingestion | Not started | Source, as-of date, completeness and freshness recorded; no incomplete look-through treated as zero |
-| TD-014 | Deterministic Risk Wall | Not started | Enforce approved per-family risk, exposure, loss and drawdown limits; fail closed; restart-safe state |
+| TD-014 | Deterministic Risk Wall | Backtest component implemented; paper runtime pending | Enforce approved per-family risk, exposure, loss and drawdown limits; fail closed; restart-safe state |
 | TD-015 | Swing and Positional strategy interfaces | Foundation only | Independent configs, signals, exits, time stops, benchmarks and validation records |
-| TD-016 | Backtest hardening | In progress | R1–R12 merged into preview; stale marks, calendar handling, annualised ratios, optional participation cap, side-specific/fixed cost schedules, open-position net P&L, expectancy, annualised return/exposure, net liquidation equity, execution-cost reconciliation and isolated Swing/Positional cash ledgers implemented. Remaining: verified current cost schedules, market impact, circuit bands, benchmark-relative and regime reporting, and intraday drawdown. |
-| TD-017 | Benchmark TRI data | Not started | Approved source, exact index variant and rights; Nifty 500 TRI primary, Nifty MidSmallcap 400 TRI secondary, Nifty 50 TRI reference |
+| TD-016 | Backtest hardening | In progress | R1–R13 merged into preview; stale marks, calendar handling, annualised ratios, optional participation cap, side-specific/fixed cost schedules, open-position net P&L, expectancy, annualised return/exposure, net liquidation equity, execution-cost reconciliation and isolated Swing/Positional cash ledgers implemented. Remaining: verified current cost schedules, market impact, circuit bands, approved TRI ingestion, market impact, circuit bands, regime reporting and intraday drawdown. |
+| TD-017 | Benchmark TRI data | Comparison contract implemented; ingestion not started | Approved source, exact index variant and rights; Nifty 500 TRI primary, Nifty MidSmallcap 400 TRI secondary, Nifty 50 TRI reference |
 
 ## P2 — Research and paper-trading workflows
 
@@ -39,7 +39,7 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-022 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
 | TD-023 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
 | TD-024 | Paper execution adapter and order lifecycle | Not started | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
-| TD-025 | Separate Swing/Positional paper ledgers | Not started | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
+| TD-025 | Separate Swing/Positional paper ledgers | Simulator cash isolation implemented; durable paper runtime pending | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
 | TD-026 | Kill switch, alerts and incident runbooks | Not started | Tested safe pause, stale-data handling, restart and operator notification |
 
 ## P3 — Evidence, operations and later scope
