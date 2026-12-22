@@ -14,7 +14,7 @@
 
 The repository has a meaningful engineering foundation: versioned contracts, portfolio analytics foundations, strategy configuration, deterministic market-data/indicator code, an initial backtesting engine, CI and a deployed static dashboard. However, the system is not yet an end-to-end trading platform.
 
-There is no connected production market-data provider, no paper-trading engine, no activated/validated strategy and no live order capability. A deterministic family Risk Wall, isolated family cash ledgers and provenance-checked TRI comparison contract are implemented in preview; paper-runtime integration and durable persistence are outstanding. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
+There is no connected production market-data provider, no paper order-execution engine, no activated/validated strategy and no live order capability. Preview now has a migrated paper schema and two initialised accounts; this is an account/bootstrap foundation, not a running paper-trading engine. A deterministic family Risk Wall, isolated family cash ledgers and provenance-checked TRI comparison contract are implemented in preview; paper-runtime integration and durable persistence are outstanding. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
 
 ## Readiness by area
 
@@ -25,7 +25,7 @@ There is no connected production market-data provider, no paper-trading engine, 
 | Backtesting engine | 70% | R1–R13 merged into preview; explicit calendar, pending-order lifecycle, stale-mark controls, corporate-action contract, family Risk Wall, isolated cash, execution/cost accounting and TRI comparison contract are implemented. Synthetic-only; market impact, circuit bands, regime reporting and approved TRI data remain. |
 | Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
 | Risk Wall | 45% | Approved fixed limits are enforced in the backtester with family isolation and decision snapshots; durable paper-runtime integration, restart-safe persistence and operational override controls remain. |
-| Paper trading | 0% | No paper execution engine or separate runtime ledgers yet. |
+| Paper trading | 10% | Preview D1 schema, separate accounts, initial funding ledger entries, account summary API and dashboard bootstrap are deployed and verified. Order/fill lifecycle, Risk Wall integration, reconciliation and recovery are not implemented. |
 | Strategy validation | 5% | Evidence gates are specified; no approved strategy validation programme has run. |
 | Dashboard and user experience | 35% | Static responsive shell is deployed; real data and operational workflows are not connected. |
 | Security and access control | 45% | Cloudflare Access and environment separation are configured; application-level and operational reviews remain. |
@@ -115,4 +115,14 @@ Merged into `main` as `20cbd9e04818f8f7f8abe67840c70b2e1d2f1bc0` and synced into
 
 ### Paper-trading D1 schema foundation (R15)
 
-Migration `0002_paper_trading_foundation.sql` defines isolated Swing/Positional accounts, an idempotent append-only cash ledger, orders, fills, positions, versioned Risk Wall snapshots, append-only audit events and a singleton kill-switch/pause control. Constraints enforce valid states, positive quantities/prices, family ownership, JSON validity and foreign-key integrity. SQLite contract tests exercise the migration. This is a schema foundation only: it has not been applied to either D1 database, and the account summary/bootstrap API is implemented but not live until Preview D1 migration and owner initialisation; no order runtime is claimed. Applying it to Preview D1 and building the authenticated runtime are the next steps; Production D1 must remain unchanged until a separate release approval.
+Migration `0002_paper_trading_foundation.sql` defines isolated Swing/Positional accounts, an idempotent append-only cash ledger, orders, fills, positions, versioned Risk Wall snapshots, append-only audit events and a singleton kill-switch/pause control. Constraints enforce valid states, positive quantities/prices, family ownership, JSON validity and foreign-key integrity. SQLite contract tests exercise the migration. Owner confirmed migration 0002 applied to `vtr-trading-preview` and the authenticated summary API returned `status: ready` with two active accounts (Swing and Positional, ₹1,25,000 each), cash balances intact and zero positions. Production D1 was not changed. This verifies schema, bootstrap and read path only; order runtime, fill simulation, paper Risk Wall integration, reconciliation and restart recovery remain outstanding.
+
+
+### Preview environment verification (2026-12-22)
+
+- Stable Preview hostname `tradingpreview.vtrrk.in` routes to the Preview Pages deployment and is protected by the existing owner-only Cloudflare Access application alongside production.
+- Preview `TRADING_DB` binding points to `vtr-trading-preview`; Preview Access variables are explicitly configured for the Pages Preview environment.
+- Owner verified migration 0002 in Preview D1 (8 tables plus indexes/triggers).
+- Authenticated `/api/paper/summary` returned `status: ready`, `simulationOnly: true`, `liveTradingEnabled: false`; both family accounts active with ₹1,25,000 cash and zero positions.
+- Production `main` and `vtr-trading-prod` remain unchanged.
+- Temporary client-visible JWT reason diagnostics were reverted; fixed reason codes remain server-side only.
