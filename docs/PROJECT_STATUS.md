@@ -36,11 +36,11 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 
 | Item | State | What remains |
 |---|---|---|
-| Backtesting audit PR #23 | R1–R5 implemented; open and unmerged | H-06 backtest enforcement added; M-02 ordering resolved and zero-volume entry guard added; independent review and remaining M/L findings are outstanding |
+| Backtesting audit PR #23 | R1–R6 merged into preview | H-06 backtest enforcement added; M-02 ordering resolved and zero-volume entry guard added; independent review and remaining M/L findings are outstanding |
 | Investment Desk integration | Analytics foundation merged into preview | Real data, secure owner-controlled ingestion/persistence, reconciliation and real-holdings validation |
 | Production market data | Not connected | Confirm current licensing/permissions and account entitlements before activating a read-only adapter |
 | NSE classification and ETF reference data | Model/foundation exists; ingestion pending | Approved source ingestion, versioning and freshness handling |
-| Risk Wall | Deterministic backtest component implemented on open PR #23 | Fixed family limits and result snapshots; paper-runtime integration and durable storage remain |
+| Risk Wall | Deterministic backtest component merged into preview via PR #23 | Fixed family limits and result snapshots; paper-runtime integration and durable storage remain |
 | Paper execution and ledgers | Not implemented | Paper-only lifecycle, idempotency, reconciliation, kill switch and monitoring |
 | Strategy validation | Not started | Historical, out-of-sample, walk-forward and paper-trading evidence |
 | Operations and recovery | Partial | Monitoring, backup/restore, incident runbooks and tested rollback |
