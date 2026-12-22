@@ -16,6 +16,10 @@ from statistics import mean, stdev
 from typing import Mapping, Sequence
 
 from .market_data import DailyBar, MarketDataError, validate_daily_bars
+from .risk import (
+    APPROVED_LIMITS, OpenRiskPosition, RiskDecision, RiskWall, RiskWallSnapshot,
+    StrategyFamily,
+)
 
 
 class BacktestError(ValueError):
@@ -49,6 +53,7 @@ class EntrySignal:
     quantity: int
     stop_price: float
     target_price: float | None = None
+    family: StrategyFamily = StrategyFamily.SWING
 
 
 @dataclass(frozen=True)
@@ -234,6 +239,8 @@ class BacktestResult:
     pending_exit_count: int
     pending_exit_instrument_ids: tuple[str, ...]
     corporate_action_records: tuple[CorporateActionRecord, ...] = ()
+    risk_decisions: tuple[RiskDecision, ...] = ()
+    risk_state_snapshot: RiskWallSnapshot | None = None
 
 
 @dataclass
@@ -246,6 +253,7 @@ class _Position:
     entry_cost: float
     stop_price: float
     target_price: float | None
+    family: StrategyFamily
 
 
 def _validate_signal(signal: EntrySignal) -> None:
@@ -253,10 +261,13 @@ def _validate_signal(signal: EntrySignal) -> None:
         raise BacktestError("entry signal requires instrument_id")
     if isinstance(signal.quantity, bool) or not isinstance(signal.quantity, int) or signal.quantity <= 0:
         raise BacktestError("entry quantity must be a positive integer")
-    if not isfinite(signal.stop_price) or signal.stop_price <= 0:
+    if not isinstance(signal.family, StrategyFamily):
+        raise BacktestError("entry signal requires a valid strategy family")
+    if not isinstance(signal.stop_price, (int, float)) or not isfinite(signal.stop_price) or signal.stop_price <= 0:
         raise BacktestError("entry stop_price must be finite and positive")
     if signal.target_price is not None and (
-        not isfinite(signal.target_price) or signal.target_price <= signal.stop_price
+        not isinstance(signal.target_price, (int, float)) or not isfinite(signal.target_price)
+        or signal.target_price <= signal.stop_price
     ):
         raise BacktestError("target_price must be finite and above stop_price")
 
@@ -365,6 +376,10 @@ def run_backtest(
     curve: list[EquityPoint] = []
     total_costs = 0.0
     traded_notional = 0.0
+    family_realized_pnl = {family: 0.0 for family in StrategyFamily}
+    family_dividends = {family: 0.0 for family in StrategyFamily}
+    risk_wall = RiskWall()
+    risk_decisions: list[RiskDecision] = []
     rejected_entry_count = 0
     filled_entry_count = 0
     filled_exit_count = 0
@@ -376,6 +391,25 @@ def run_backtest(
     last_price_session_index: dict[str, int] = {}
     session_index = {day: i for i, day in enumerate(all_dates)}
     cost = config.costs
+
+    def family_equity(family: StrategyFamily, marks: Mapping[str, float] | None = None) -> float:
+        equity = APPROVED_LIMITS.family_capital + family_realized_pnl[family] + family_dividends[family]
+        for instrument, position in positions.items():
+            if position.family != family:
+                continue
+            mark = (marks or {}).get(instrument, last_close.get(instrument, position.entry_price))
+            if not isfinite(mark) or mark <= 0:
+                raise BacktestError(f"missing or invalid family valuation for {instrument}")
+            exit_fill = mark * (1 - cost.execution_rate)
+            exit_cost = exit_fill * position.quantity * cost.fee_rate
+            unrealized = ((mark - position.entry_price) * position.quantity
+                          - position.entry_cost
+                          - (mark - exit_fill) * position.quantity
+                          - exit_cost)
+            equity += unrealized
+        if not isfinite(equity) or equity <= 0:
+            raise BacktestError(f"invalid family equity for {family.value}")
+        return equity
 
     def fill_price(reference: float, side: str) -> float:
         factor = cost.execution_rate
@@ -396,10 +430,13 @@ def run_backtest(
             pos.entry_cost, exit_cost, gross, gross - pos.entry_cost - exit_cost,
             reason, session_index[day] - pos.entry_session_index,
         ))
+        family_realized_pnl[pos.family] += gross - pos.entry_cost - exit_cost
+        risk_wall.record_exit(pos.family, instrument)
         filled_exit_count += 1
 
     for day in all_dates:
         todays = {instrument: mapping[day] for instrument, mapping in by_instrument_date.items() if day in mapping}
+        risk_wall.begin_session(day, {family: family_equity(family) for family in StrategyFamily})
 
         # Actions take effect before the ex-date open. Sequence explicitly
         # defines same-day action ordering, including dividend entitlement.
@@ -412,7 +449,9 @@ def run_backtest(
                 if action.action_type == CorporateActionType.CASH_DIVIDEND:
                     position = positions.get(action.instrument_id)
                     if position is not None:
-                        cash += position.quantity * action.cash_per_share
+                        dividend = position.quantity * action.cash_per_share
+                        cash += dividend
+                        family_dividends[position.family] += dividend
                 else:
                     ratio = action.share_ratio
                     position = positions.get(action.instrument_id)
@@ -428,6 +467,7 @@ def run_backtest(
                         position.stop_price /= float(ratio)
                         if position.target_price is not None:
                             position.target_price /= float(ratio)
+                        risk_wall.transform_position(position.family, action.instrument_id, ratio)
                     if action.instrument_id in last_close:
                         last_close[action.instrument_id] /= float(ratio)
                     pending_order = pending.get(action.instrument_id)
@@ -443,6 +483,7 @@ def run_backtest(
                             signal.instrument_id, transformed.numerator,
                             signal.stop_price / float(ratio),
                             signal.target_price / float(ratio) if signal.target_price is not None else None,
+                            signal.family,
                         ), due_index)
             corporate_action_records.append(CorporateActionRecord(
                 action.action_id, action.instrument_id, action.action_type, action.effective_date,
@@ -485,15 +526,27 @@ def run_backtest(
             if bar is None:
                 expired_entry_count += 1
                 continue
-            if instrument in positions:
-                rejected_entry_count += 1
-                continue
             entry_price = fill_price(bar.open, "buy")
             notional = signal.quantity * entry_price
             entry_cost = notional * cost.fee_rate
-            if (bar.open <= signal.stop_price
-                    or signal.stop_price >= entry_price
-                    or (signal.target_price is not None and signal.target_price <= entry_price)
+            stop_exit_fill = signal.stop_price * (1 - cost.execution_rate)
+            stop_exit_cost = ((signal.stop_price - stop_exit_fill) * signal.quantity
+                              + stop_exit_fill * signal.quantity * cost.fee_rate)
+            open_marks = {name: item.open for name, item in todays.items()}
+            current_family_equity = family_equity(signal.family, open_marks)
+            risk_wall.update_equity(signal.family, day, current_family_equity)
+            risk_decision = risk_wall.evaluate_entry(
+                family=signal.family, instrument_id=instrument, quantity=signal.quantity,
+                open_price=bar.open, fill_price=entry_price, stop_price=signal.stop_price,
+                entry_cost=entry_cost, stop_exit_cost=stop_exit_cost,
+                current_equity=current_family_equity, session_date=day,
+                instrument_already_open=instrument in positions,
+            )
+            risk_decisions.append(risk_decision)
+            if not risk_decision.accepted:
+                rejected_entry_count += 1
+                continue
+            if ((signal.target_price is not None and signal.target_price <= entry_price)
                     or notional > config.max_position_notional
                     or notional + entry_cost > cash):
                 rejected_entry_count += 1
@@ -503,8 +556,11 @@ def run_backtest(
             traded_notional += notional
             positions[instrument] = _Position(
                 instrument, signal.quantity, day, session_index[day], entry_price,
-                entry_cost, signal.stop_price, signal.target_price,
+                entry_cost, signal.stop_price, signal.target_price, signal.family,
             )
+            risk_wall.record_entry(signal.family, OpenRiskPosition(
+                instrument, signal.quantity, entry_price, signal.stop_price, stop_exit_cost, entry_cost,
+            ))
             filled_entry_count += 1
 
         # Intraday protective exits; ambiguous stop/target bars resolve to stop.
@@ -538,6 +594,8 @@ def run_backtest(
             for instrument in sorted(positions)
         )
         curve.append(EquityPoint(day, cash, market_value, cash + market_value, ages))
+        for family in StrategyFamily:
+            risk_wall.update_equity(family, day, family_equity(family))
 
         # Signals are observed after the close. Resolve each instrument's
         # group independent of input list order, with exits first.
@@ -626,4 +684,6 @@ def run_backtest(
             if isinstance(signal, ExitSignal)
         )),
         corporate_action_records=tuple(corporate_action_records),
+        risk_decisions=tuple(risk_decisions),
+        risk_state_snapshot=risk_wall.snapshot(),
     )

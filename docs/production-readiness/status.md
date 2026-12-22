@@ -8,13 +8,13 @@
 **Development branch:** preview  
 **Requirements checklist:** [checklist.md](checklist.md)
 
-> These percentages are planning estimates, not a formal weighted score or a claim of operational readiness. A feature counts as complete only when implementation and evidence have been verified. The overall estimate is deliberately conservative because data connectivity, risk enforcement, paper trading and validation evidence are not yet in place.
+> These percentages are planning estimates, not a formal weighted score or a claim of operational readiness. A feature counts as complete only when implementation and evidence have been verified. The overall estimate is deliberately conservative because data connectivity, paper trading and validation evidence are not yet in place; the backtest Risk Wall does not establish runtime readiness.
 
 ## Executive summary
 
 The repository has a meaningful engineering foundation: versioned contracts, portfolio analytics foundations, strategy configuration, deterministic market-data/indicator code, an initial backtesting engine, CI and a deployed static dashboard. However, the system is not yet an end-to-end trading platform.
 
-There is no connected production market-data provider, no integrated Risk Wall, no paper-trading engine, no activated/validated strategy and no live order capability. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
+There is no connected production market-data provider, no paper-trading engine, no activated/validated strategy and no live order capability. A deterministic family Risk Wall is implemented for backtesting on open PR #23; paper-runtime integration and durable persistence are outstanding. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
 
 ## Readiness by area
 
@@ -22,9 +22,9 @@ There is no connected production market-data provider, no integrated Risk Wall, 
 |---|---:|---|
 | Architecture and engineering foundations | 85% | Core boundaries, contracts, configuration, deterministic foundations and CI exist. Release/operational hardening remains. |
 | Investment Desk analytics | 65% | Importer and analytics foundations exist; external data, secure ingestion/persistence integration and real-holdings validation remain. |
-| Backtesting engine | 45% | Initial simulator and metrics exist; audit remediation remains in progress. |
+| Backtesting engine | 55% | R1–R5 remediation is implemented on open PR #23; independent review and remaining audit findings are outstanding. |
 | Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
-| Risk Wall | 15% | Owner-approved limits and semantics are documented; integrated deterministic enforcement is outstanding. |
+| Risk Wall | 35% | Shared deterministic fixed-policy enforcement exists in the backtester; paper-runtime integration and durable state storage remain outstanding. |
 | Paper trading | 0% | No paper execution engine or separate runtime ledgers yet. |
 | Strategy validation | 5% | Evidence gates are specified; no approved strategy validation programme has run. |
 | Dashboard and user experience | 35% | Static responsive shell is deployed; real data and operational workflows are not connected. |
@@ -51,7 +51,7 @@ There is no connected production market-data provider, no integrated Risk Wall, 
 
 ### In progress
 
-- **PR #23 — Backtesting audit and remediation:** open against preview; R1 fixes C-01 Sharpe/Sortino annualisation and M-01 entry-through-stop. R2 implementation for H-02/H-03 has been independently reviewed on PR head `b83ce01c46d69a338c95f3299422aa1ae0c21f01`; the required exchange-session calendar, entry expiry/rejection, persistent exit lifecycle and order counters are present. GitHub Actions Contract Tests run #73 succeeded. R2 remains on the open PR branch and is not yet merged into preview; PR #23 reports mergeability as false, so do not treat it as integrated.
+- **PR #23 — Backtesting audit and remediation:** open against preview. R1–R5 implementation is present on the PR branch, including the explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract and deterministic family-level Risk Wall. R5 provides versioned decision/state snapshots but no durable store or paper-runtime connection. Independent review and remaining M-02 to M-05, M-07 and L-01 to L-04 findings remain outstanding.
 - **Investment Desk:** analytics foundation is in preview; real data connections, secure ingestion/persistence and real-holdings validation remain.
 - **Production-readiness tracking:** this checklist and status tracker establish the baseline for subsequent updates.
 
@@ -78,11 +78,11 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-1. Resolve PR #23 mergeability and integrate the independently verified R2 changes into preview; then continue remaining audit remediation.
-2. Address remaining high-severity backtesting findings: stale marks, corporate actions and deterministic Risk Wall enforcement.
+1. Independently review R5 and remaining PR #23 findings, and integrate only after the required review and CI checks.
+2. Keep paper-runtime integration and durable Risk Wall state as explicit follow-up work.
 3. Complete remaining execution, liquidity, cost and reporting correctness findings.
 4. Verify data-provider permissions and implement approved market/reference data ingestion.
-5. Implement the Risk Wall as a shared deterministic component.
+5. Verify licensed market/reference data before paper-runtime work.
 6. Build the paper execution engine with separate Swing and Positional ledgers.
 7. Connect the dashboard to real, reconciled data and system health.
 8. Run historical, out-of-sample and walk-forward validation.
@@ -93,7 +93,9 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 | Date | Update | Readiness estimate |
 |---|---|---:|
-| 2026-12-21 | Initial production-readiness baseline created. M1.1 analytics is in preview; PR #23 R1 verified. | ~30% |\n| 2026-12-21 | PR #23 R2 independently reviewed: explicit session calendar and pending-order lifecycle are implemented; Contract Tests run #73 succeeded. R2 awaits PR integration; overall estimate unchanged. | ~30% |
+| 2026-12-21 | Initial production-readiness baseline created. M1.1 analytics is in preview; PR #23 R1 verified. | ~30% |
+| 2026-12-21 | PR #23 R2 independently reviewed: explicit session calendar and pending-order lifecycle are implemented; Contract Tests run #73 succeeded. R2 awaits PR integration; overall estimate unchanged. | ~30% |
+| 2026-12-22 | R5 implements the deterministic fixed-policy Risk Wall in the backtester with Swing/Positional isolation, entry decisions and versioned state snapshots. No paper runtime or durable persistence is claimed; M-02 and other findings remain. | ~30% |
 
 ## Update rules
 

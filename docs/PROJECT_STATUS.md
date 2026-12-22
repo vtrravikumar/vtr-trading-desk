@@ -28,7 +28,7 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 | HDFC SKY statement import | Implemented foundation | PDF statement parsing and reconciliation checks; no live broker API implied |
 | Strategy configuration | Implemented | Versioned schema/validation and persistent SQLite registry with lifecycle/audit events |
 | Market-data core | Implemented | Normalized daily bars, validation, SMA, Wilder RSI and ATR; no provider connected |
-| Backtesting core | Foundation implemented; audit remediation in progress | Deterministic long-only daily-bar simulator, configurable costs and performance metrics; synthetic testing only |
+| Backtesting core | R1–R5 implemented on open PR #23; independent review pending | Deterministic long-only simulator with exchange calendar, bounded marks, corporate-action contract and family Risk Wall; research only |
 | Portfolio analytics | Merged into preview | PR #24; deterministic valuation/concentration and completeness semantics; not yet promoted to main |
 | Data-provider decision | Recorded | NSE permitted EOD reference use for Investment Desk only; Upstox read-only candidate remains gated on account-level permission verification |
 
@@ -36,11 +36,11 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 
 | Item | State | What remains |
 |---|---|---|
-| Backtesting audit PR #23 | R1 verified; R2 in progress | Exchange-session calendar and pending-order lifecycle, then remaining audit findings |
+| Backtesting audit PR #23 | R1–R5 implemented; open and unmerged | H-06 backtest enforcement added; independent review and remaining M/L findings are outstanding |
 | Investment Desk integration | Analytics foundation merged into preview | Real data, secure owner-controlled ingestion/persistence, reconciliation and real-holdings validation |
 | Production market data | Not connected | Confirm current licensing/permissions and account entitlements before activating a read-only adapter |
 | NSE classification and ETF reference data | Model/foundation exists; ingestion pending | Approved source ingestion, versioning and freshness handling |
-| Risk Wall | Specification approved; runtime enforcement pending | Deterministic family-level checks and tests |
+| Risk Wall | Deterministic backtest component implemented on open PR #23 | Fixed family limits and result snapshots; paper-runtime integration and durable storage remain |
 | Paper execution and ledgers | Not implemented | Paper-only lifecycle, idempotency, reconciliation, kill switch and monitoring |
 | Strategy validation | Not started | Historical, out-of-sample, walk-forward and paper-trading evidence |
 | Operations and recovery | Partial | Monitoring, backup/restore, incident runbooks and tested rollback |
@@ -56,7 +56,7 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 
 ## Next milestone
 
-Complete and independently verify the backtesting audit remediation in PR #23, beginning with the exchange-session calendar and pending-order lifecycle. Do not promote preview work to main without a separate production promotion decision.
+Independently review R5 and remaining PR #23 findings, then integrate only after review and CI checks. Paper-runtime integration and durable Risk Wall state remain future work. Do not promote preview work to main without a separate production promotion decision.
 
 ## Update discipline
 

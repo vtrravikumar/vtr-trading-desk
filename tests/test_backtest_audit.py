@@ -18,6 +18,7 @@ from vtr_trading_desk.backtest import (
     PriceAdjustmentStatus, run_backtest,
 )
 from vtr_trading_desk.market_data import DailyBar
+from vtr_trading_desk.risk import StrategyFamily
 
 A, B = "NSE:AAA", "NSE:BBB"
 
@@ -34,8 +35,8 @@ def bar(n, o, h=None, l=None, c=None, *, name=A, volume=10_000):
                     datetime(2026, 1, 1, 16, tzinfo=timezone.utc) + timedelta(days=n - 1))
 
 
-def buy(name=A, qty=10, stop=50, target=None):
-    return EntrySignal(name, qty, stop, target)
+def buy(name=A, qty=10, stop=50, target=None, family=StrategyFamily.SWING):
+    return EntrySignal(name, qty, stop, target, family)
 
 
 def raw_contracts(bars, actions=None):
@@ -319,6 +320,8 @@ def test_bonus_issue_preserves_position_value():
     assert result.open_position_count == 1
     assert result.equity_curve[-1].market_value == 400
     assert result.equity_curve[-1].equity == pytest.approx(10_000)
+    assert result.risk_state_snapshot.families[0].open_positions[0].quantity == 8
+    assert result.risk_state_snapshot.families[0].open_positions[0].stop_price == 40
 
 
 def test_reverse_split_fractional_entitlement_fails_without_rounding_or_discarding_value():
@@ -445,28 +448,96 @@ def test_split_does_not_create_a_loss():
     assert result.final_equity == pytest.approx(10_000)
 
 
-@defect("H-06 0.5% risk-per-trade limit not enforced")
 def test_risk_per_trade_limit():
     result = run({A: [bar(1, 1000), bar(2, 1000)]}, {d(1): [buy(qty=25, stop=500)]},
                  cash=125_000, cap=25_000, session_calendar=[d(1), d(2)])  # planned risk 12,500 against a 625 limit
     assert result.open_position_count == 0
+    assert result.risk_decisions[0].reason_code == "TRADE_RISK_LIMIT"
 
 
-@defect("H-06 five-position limit not enforced")
 def test_max_five_positions():
     names = [f"NSE:{i}" for i in range(6)]
     bars = {n: [bar(1, 100, name=n), bar(2, 100, name=n)] for n in names}
     result = run(bars, {d(1): [buy(n, qty=1, stop=99) for n in names]},
                  cash=125_000, cap=25_000, session_calendar=[d(1), d(2)])
     assert result.open_position_count <= 5
+    assert [decision.reason_code for decision in result.risk_decisions].count("CONCURRENT_POSITION_LIMIT") == 1
 
 
-@defect("H-06 entries continue after the 8% drawdown halt")
-def test_drawdown_halt():
-    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 80), bar(4, 80), bar(5, 80)]}
-    result = run(bars, {d(1): [buy(qty=100, stop=90)], d(3): [buy(qty=1)]},
-                 session_calendar=[d(i) for i in range(1, 6)])
+def test_six_simultaneous_entries_cannot_bypass_family_caps():
+    names = [f"NSE:SIM{i}" for i in range(6)]
+    bars = {name: [bar(1, 100, name=name), bar(2, 100, name=name)] for name in names}
+    result = run(bars, {d(1): [buy(name, qty=1, stop=99) for name in names]},
+                 session_calendar=[d(1), d(2)])
+    assert result.open_position_count == 5
+    assert len(result.risk_decisions) == 6
+    assert [item.reason_code for item in result.risk_decisions].count("CONCURRENT_POSITION_LIMIT") == 1
+
+
+def test_daily_loss_from_gap_and_costs_blocks_entry_but_does_not_block_exit():
+    calendar = [d(1), d(2), d(3)]
+    bars = {
+        A: [bar(1, 100), bar(2, 100), bar(3, 80)],
+        B: [bar(1, 10, name=B), bar(2, 10, name=B), bar(3, 10, name=B)],
+    }
+    signals = {
+        d(1): [buy(A, qty=100, stop=99)],
+        d(2): [ExitSignal(A, "risk_reducing_exit"), buy(B, qty=1, stop=9)],
+    }
+    result = run(bars, signals, cash=25_000, cap=25_000, session_calendar=calendar,
+                 brokerage_bps=10, statutory_bps=5, slippage_bps=50, spread_bps=10)
+    assert result.filled_exit_count == 1
+    assert result.trades[0].exit_reason == "risk_reducing_exit"
+    assert result.risk_decisions[1].reason_code == "DAILY_LOSS_LIMIT"
+    assert result.risk_decisions[1].daily_loss >= 1_875
     assert result.open_position_count == 0
+
+
+def test_swing_halt_does_not_block_positional_entry():
+    calendar = [d(1), d(2), d(3)]
+    bars = {
+        A: [bar(1, 100), bar(2, 100), bar(3, 80)],
+        B: [bar(1, 10, name=B), bar(2, 10, name=B), bar(3, 10, name=B)],
+    }
+    signals = {
+        d(1): [buy(A, qty=100, stop=99, family=StrategyFamily.SWING)],
+        d(2): [ExitSignal(A), buy(B, qty=1, stop=9, family=StrategyFamily.POSITIONAL)],
+    }
+    result = run(bars, signals, cash=25_000, cap=25_000, session_calendar=calendar)
+    assert result.filled_exit_count == 1
+    assert result.risk_decisions[1].family == StrategyFamily.POSITIONAL
+    assert result.risk_decisions[1].accepted
+    assert result.open_position_count == 1
+    assert result.risk_state_snapshot.families[0].current_equity < 125_000
+    assert result.risk_state_snapshot.families[1].current_equity == 125_000
+
+
+def test_risk_decision_uses_slipped_fill_and_estimated_costs():
+    bars = {A: [bar(1, 100), bar(2, 100)]}
+    result = run(bars, {d(1): [buy(qty=10, stop=94)]},
+                 session_calendar=[d(1), d(2)], slippage_bps=100,
+                 brokerage_bps=10, statutory_bps=5, spread_bps=10)
+    decision = result.risk_decisions[0]
+    expected_fill = 101.05
+    expected_entry_fee = expected_fill * 10 * 0.0015
+    stop_fill = 94 * (1 - 0.0105)
+    expected_stop_cost = (94 - stop_fill) * 10 + stop_fill * 10 * 0.0015
+    assert decision.planned_risk == pytest.approx(
+        (expected_fill - 94) * 10 + expected_entry_fee + expected_stop_cost,
+    )
+
+
+def test_drawdown_halt():
+    from vtr_trading_desk.risk import RiskWall, StrategyFamily
+    risk_wall = RiskWall()
+    risk_wall.begin_session(d(1), {family: 125_000 for family in StrategyFamily})
+    risk_wall.update_equity(StrategyFamily.SWING, d(1), 140_000)
+    result = risk_wall.evaluate_entry(
+        family=StrategyFamily.SWING, instrument_id=A, quantity=1,
+        open_price=100, fill_price=100, stop_price=50,
+        entry_cost=0, stop_exit_cost=0, current_equity=130_000, session_date=d(1),
+    )
+    assert result.reason_code == "DRAWDOWN_LIMIT"
 
 
 def test_reject_entry_when_open_is_below_stop():
@@ -479,9 +550,9 @@ def test_reject_entry_when_open_is_below_stop():
 def test_signal_order_does_not_change_result():
     bars = {n: [bar(i, 100, name=n) for i in range(1, 4)] for n in (A, B)}
     def go(second):
-        return run(bars, {d(1): [buy(A, qty=90)], d(2): second},
-                   session_calendar=[d(1), d(2), d(3)])
-    exit_a, buy_b = ExitSignal(A), buy(B, qty=90)
+        return run(bars, {d(1): [buy(A, qty=90, stop=99)], d(2): second},
+                   cash=10_000, cap=25_000, session_calendar=[d(1), d(2), d(3)])
+    exit_a, buy_b = ExitSignal(A), buy(B, qty=90, stop=99)
     assert go([exit_a, buy_b]).open_position_count == go([buy_b, exit_a]).open_position_count
 
 
