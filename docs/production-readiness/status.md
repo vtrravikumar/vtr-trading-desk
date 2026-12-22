@@ -51,7 +51,7 @@ There is no connected production market-data provider, no paper-trading engine, 
 
 ### In progress
 
-- **Backtesting audit and remediation:** PR #23 and follow-ups #33–#35 are merged into preview. R1–R13 cover explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract, deterministic family Risk Wall, execution/cost accounting, isolated family cash and strict TRI comparison. Remaining gaps include calibrated market impact, circuit bands, intraday drawdown, regime reporting, approved benchmark data and durable paper-runtime integration.
+- **Backtesting audit and remediation:** PR #23 and follow-ups #33–#35 are merged into preview. R1–R13 cover explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract, deterministic family Risk Wall, execution/cost accounting, isolated family cash and strict TRI comparison and conservative circuit-lock safeguards. Remaining gaps include calibrated market impact/queue modelling, intraday drawdown, regime reporting, approved benchmark data and durable paper-runtime integration.
 - **Investment Desk:** analytics foundation is in preview; real data connections, secure ingestion/persistence and real-holdings validation remain.
 - **Production-readiness tracking:** this checklist and status tracker establish the baseline for subsequent updates.
 
