@@ -111,6 +111,7 @@ CREATE INDEX IF NOT EXISTS idx_paper_events_family_time
 CREATE TABLE IF NOT EXISTS paper_control (
   control_id INTEGER PRIMARY KEY CHECK (control_id = 1),
   kill_switch_active INTEGER NOT NULL DEFAULT 0 CHECK (kill_switch_active IN (0, 1)),
+  version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
   pause_new_entries INTEGER NOT NULL DEFAULT 0 CHECK (pause_new_entries IN (0, 1)),
   reason TEXT,
   actor TEXT,
