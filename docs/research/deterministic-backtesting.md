@@ -15,7 +15,7 @@
 
 ## Reported outputs
 
-The deterministic result includes the equity curve and closed-trade ledger, gross/net realised P&L, proportional/fixed transaction fees, net unrealised P&L after estimated liquidation costs, estimated exit costs for open positions, net return, peak-to-trough drawdown, win rate, profit factor, average win/loss, closed-trade expectancy, average holding sessions, turnover ratio, annualised daily-return volatility, Sharpe and Sortino ratios, open-position count, filled/expired/rejected/cancelled order counts, pending exits, and per-position mark-age snapshots. Win rate, profit factor and expectancy describe closed trades only; open-position P&L is reported separately.
+The deterministic result includes the equity curve and closed-trade ledger, gross/net realised P&L, proportional/fixed transaction fees, net unrealised P&L after estimated liquidation costs, estimated exit costs for open positions, net return, geometric annualised return using 252 exchange sessions, average/maximum market-value exposure as a percentage of equity, peak-to-trough drawdown, win rate, profit factor, average win/loss, closed-trade expectancy, average holding sessions, turnover ratio, annualised daily-return volatility, Sharpe and Sortino ratios, open-position count, filled/expired/rejected/cancelled order counts, pending exits, and per-position mark-age snapshots. Win rate, profit factor and expectancy describe closed trades only; open-position P&L is reported separately.
 
 ## Risk Wall contract
 
