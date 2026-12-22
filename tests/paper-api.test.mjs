@@ -10,7 +10,7 @@ function request(body, contentType = "application/json") {
   });
 }
 
-function fakeDb(existing = []) {
+function fakeDb(existing = [], complete = true) {
   const batches = [];
   return {
     batches,
@@ -25,7 +25,7 @@ function fakeDb(existing = []) {
           if (sql.includes("COUNT(*) AS open_positions")) return { results: [] };
           return { results: [] };
         },
-        async first() { return null; }
+        async first() {\n          if (sql.includes("paper_cash_ledger")) return { count: complete ? 2 : 1 };\n          if (sql.includes("paper_events")) return { count: complete ? 2 : 1 };\n          if (sql.includes("paper_control")) return complete ? { control_id: 1 } : null;\n          return null;\n        }
       };
       return statement;
     },
@@ -90,6 +90,25 @@ test("paper initialisation atomically creates the two approved isolated accounts
   assert.equal(body.accounts[1].initialCapital, 125000);
   assert.equal(db.batches.length, 1);
   assert.equal(db.batches[0].length, 7);
+});
+
+test("repeat initialisation is idempotent only when funding and audit records are complete", async () => {
+  const complete = fakeDb([{ family: "swing" }, { family: "positional" }], true);
+  const response = await onRequestPost({
+    request: request({ action: "initialise_preview_accounts" }),
+    env: { TRADING_DB: complete }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, "already_initialised");
+  assert.equal(complete.batches.length, 0);
+
+  const incomplete = fakeDb([{ family: "swing" }, { family: "positional" }], false);
+  const inconsistent = await onRequestPost({
+    request: request({ action: "initialise_preview_accounts" }),
+    env: { TRADING_DB: incomplete }
+  });
+  assert.equal(inconsistent.status, 409);
+  assert.equal(incomplete.batches.length, 0);
 });
 
 test("partial paper account state is not silently repaired or overwritten", async () => {
