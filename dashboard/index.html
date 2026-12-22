@@ -27,7 +27,7 @@
 <div class="card wide"><div class="section-head"><h2>Concentration monitor</h2><span>Policy thresholds</span></div><div class="split"><div><div class="label">Single name</div><div class="value">10%</div><div class="sub">Review threshold</div><div style="height:7px;background:#26364d;border-radius:8px;margin-top:10px"><div style="height:7px;width:60%;background:#76a9fa;border-radius:8px"></div></div></div><div><div class="label">Sector</div><div class="value">30%</div><div class="sub">Review threshold</div><div style="height:7px;background:#26364d;border-radius:8px;margin-top:10px"><div style="height:7px;width:60%;background:#e8b65c;border-radius:8px"></div></div></div></div><div class="sub" style="margin-top:14px">No actual exposure is calculated until holdings and ETF look-through data are reconciled.</div></div>
 </div></section>
 <section id="trading" class="hidden"><p class="desk-note">Systematic research and paper trading · No live orders · Sample values only.</p><div class="grid">
-<div class="card"><div class="label">Paper capital</div><div class="value" id="paper-total-capital">₹2,50,000</div><div class="sub" id="paper-total-status">Approved simulation budget · awaiting Preview D1 initialisation</div></div><div class="card"><div class="label">Swing allocation</div><div class="value" id="paper-swing-capital">₹1,25,000</div><div class="sub" id="paper-swing-status">3–20 trading days · not initialised</div></div><div class="card"><div class="label">Positional allocation</div><div class="value" id="paper-positional-capital">₹1,25,000</div><div class="sub" id="paper-positional-status">20–90 trading days · not initialised</div></div><div class="card"><div class="label">Open paper positions</div><div class="value" id="paper-open-positions">— / 10</div><div class="sub" id="paper-position-status">Awaiting connected paper ledger</div></div>
+<div class="card"><div class="label">Paper capital</div><div class="value" id="paper-total-capital">₹2,50,000</div><div class="sub" id="paper-total-status">Approved simulation budget · awaiting Preview D1 initialisation</div></div><div class="card"><div class="label">Swing allocation</div><div class="value" id="paper-swing-capital">₹1,25,000</div><div class="sub" id="paper-swing-status">3–20 trading days · not initialised</div></div><div class="card"><div class="label">Positional allocation</div><div class="value" id="paper-positional-capital">₹1,25,000</div><div class="sub" id="paper-positional-status">20–90 trading days · not initialised</div></div><div class="card"><div class="label">Open paper positions</div><div class="value" id="paper-open-positions">— / 10</div><div class="sub" id="paper-position-status">Awaiting connected paper ledger</div></div><div class="card wide" id="paper-setup-card"><div class="section-head"><h2>Paper account setup</h2><span class="pill">Preview only</span></div><p class="sub" id="paper-setup-message">Checking Preview paper database…</p><button class="pill hidden" id="paper-initialise-button" type="button">Initialise ₹2,50,000 paper accounts</button></div>
 <div class="card wide"><div class="section-head"><h2>Strategy families</h2><span class="pill">Not yet activated</span></div><div class="alloc-row"><span><b>Swing</b><br><span class="sub">3–20 trading days · Risk budget ₹1,25,000</span></span><span class="pill">Draft configuration</span></div><div class="alloc-row"><span><b>Positional</b><br><span class="sub">20–90 trading days · Risk budget ₹1,25,000</span></span><span class="pill">Draft configuration</span></div><div class="notice">No signal generation or order simulation is active yet. Strategy parameters will be versioned and require owner approval before activation.</div></div>
 <div class="card"><div class="section-head"><h2>Risk Wall</h2><span class="pill">Policy</span></div><div class="alloc-row"><span>Risk per trade</span><b>0.5% · ₹625</b></div><div class="alloc-row"><span>Aggregate open risk</span><b>2% · ₹2,500</b></div><div class="alloc-row"><span>Daily loss limit</span><b>1.5% · ₹1,875</b></div><div class="alloc-row"><span>Weekly loss limit</span><b>3% · ₹3,750</b></div><div class="alloc-row"><span>Max drawdown</span><b>8% · ₹10,000</b></div></div>
 <div class="card"><div class="section-head"><h2>Research pipeline</h2><span>Current stage</span></div><div class="status-row"><span>Market data validation</span><span class="pill">Foundation</span></div><div class="status-row"><span>Indicator calculations</span><span class="pill">Foundation</span></div><div class="status-row"><span>Backtest engine</span><span class="pill">Next</span></div><div class="status-row"><span>Paper execution</span><span class="pill">Later</span></div></div>
@@ -80,10 +80,16 @@ async function refreshPaperSummary(){
   if(!response.ok)throw new Error('Paper ledger unavailable');
   const data=await response.json();
   if(data.status!=='ready'){
-   document.getElementById('paper-total-status').textContent=data.status==='uninitialised'?'Preview D1 connected · account initialisation pending':'Paper account state requires reconciliation';
+   const pending=data.status==='uninitialised';
+   document.getElementById('paper-total-status').textContent=pending?'Preview D1 connected · account initialisation pending':'Paper account state requires reconciliation';
    document.getElementById('paper-open-positions').textContent='— / 10';
+   document.getElementById('paper-setup-message').textContent=pending?'Preview database is ready. Initialise the two approved simulation accounts when you are ready.':'Paper account state requires operator reconciliation before use.';
+   const initialise=document.getElementById('paper-initialise-button');
+   initialise.classList.toggle('hidden',!pending||isProduction);
    return;
   }
+  document.getElementById('paper-initialise-button').classList.add('hidden');
+  document.getElementById('paper-setup-message').textContent='Paper accounts are initialised. All activity remains simulated; live trading is disabled.';
   const swing=data.accounts.find(account=>account?.family==='swing');
   const positional=data.accounts.find(account=>account?.family==='positional');
   if(!swing||!positional)throw new Error('Both paper families are required');
@@ -100,6 +106,25 @@ async function refreshPaperSummary(){
   document.getElementById('paper-total-status').textContent='Preview paper ledger not connected';
  }
 }
+document.getElementById('paper-initialise-button').addEventListener('click',async()=>{
+ const button=document.getElementById('paper-initialise-button');
+ if(!confirm('Initialise the Preview paper accounts with ₹1,25,000 each for Swing and Positional? This does not place trades.'))return;
+ button.disabled=true;button.textContent='Initialising…';
+ try{
+  const response=await fetch('/api/paper/summary',{
+   method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},
+   body:JSON.stringify({action:'initialise_preview_accounts'})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.message||data.error||'Initialisation failed');
+  document.getElementById('paper-setup-message').textContent='Paper accounts initialised successfully. Simulation only.';
+  await refreshPaperSummary();
+ }catch(error){
+  document.getElementById('paper-setup-message').textContent='Initialisation not completed: '+error.message;
+ }finally{
+  button.disabled=false;button.textContent='Initialise ₹2,50,000 paper accounts';
+ }
+});
 document.getElementById('api-check-button').addEventListener('click',checkApi);
 refreshPaperSummary();
 </script>
