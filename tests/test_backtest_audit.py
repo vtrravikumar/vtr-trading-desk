@@ -107,13 +107,16 @@ def test_closed_trade_accounting_reconciles():
     assert result.total_costs == pytest.approx(t.entry_cost + t.exit_cost)
 
 
-def test_open_position_mark_excludes_exit_costs():
+def test_open_position_equity_is_net_of_estimated_exit_costs():
     result = run({A: [bar(1, 100), bar(2, 100)]}, {d(1): [buy()]},
                  session_calendar=[d(1), d(2)], brokerage_bps=100)
-    assert result.final_equity == pytest.approx(9_990)  # liquidation would be 9,980
+    point = result.equity_curve[-1]
+    assert result.final_equity == pytest.approx(9_980)
+    assert point.gross_equity == pytest.approx(9_990)
+    assert point.equity == pytest.approx(9_980)
     assert result.net_realized_pnl == 0
-    assert result.equity_curve[-1].net_unrealized_pnl == pytest.approx(-20)
-    assert result.equity_curve[-1].estimated_exit_costs == pytest.approx(10)
+    assert point.net_unrealized_pnl == pytest.approx(-20)
+    assert point.estimated_exit_costs == pytest.approx(10)
     assert result.net_unrealized_pnl == pytest.approx(-20)
 
 
