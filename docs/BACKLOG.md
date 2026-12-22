@@ -7,6 +7,9 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 ## P0 — Next / critical path
 
+**Owner-approved sequencing change (2026-12-22):** Complete the Investment Desk first. Import and reconcile the owner's real HDFC SKY holdings, establish a permitted latest-NSE-price valuation pipeline, and replace dashboard sample values with timestamped, source-attributed portfolio values before resuming paper-order execution. Paper trading remains paused in the roadmap until this read-only Investment Desk milestone is accepted.
+
+
 | ID | Work item | Status | Acceptance criteria / notes |
 |---|---|---|---|
 | TD-001 | Reconstruct M1.1 portfolio analytics on current main | Merged into preview by PR #24; production promotion/review remains | New implementation based on current main; resolve review issues; CI passes; incomplete totals cannot appear authoritative |
@@ -16,6 +19,10 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-005 | Secure owner portfolio import | Not started | Access-protected CSV/XLSX/PDF import, strict validation, preview, exception report and explicit owner confirmation before persistence |
 | TD-006 | D1 portfolio persistence and reconciliation | Foundation exists | Store immutable snapshots and positions; duplicate/idempotency controls; reconciliation status and audit trail; no silent overwrite |
 | TD-007 | Add operational status/API tests | Partially implemented | Test Access boundary, authorised API requests, unauthorised requests, D1 unavailable, malformed payloads and safe error responses |
+| TD-008 | Import and reconcile the owner's HDFC SKY holdings | Parser foundation exists; latest 18-Dec-2026 statement identified | Owner-controlled import of 19 holdings; verify ISIN, current/free/frozen/pledged quantities, source digest, statement total and exceptions; persist a reconciled immutable snapshot in Preview D1; never store the statement or personal holdings in GitHub |
+| TD-009 | Investment Desk latest NSE EOD valuation | P0 — next | For every reconciled holding, resolve canonical NSE instrument identity and retrieve the latest permitted official NSE closing price; persist price date/time, source, retrieval time, checksum/reference and freshness; calculate holding and portfolio value; fail closed on missing/stale/ambiguous prices; no NSE website scraping or prohibited use |
+| TD-009A | Replace Investment Desk sample dashboard values | Blocked on TD-008/009 | Show actual holding quantities, latest official close, current value, invested value/P&L only where cost basis is independently reconciled, daily change where valid, portfolio allocation and exceptions; display exact as-of timestamp and source; remove sample values |
+| TD-009B | Provider permission and intraday quote decision | Gated | Keep EOD official NSE valuation as baseline; verify current data rights and account/API entitlements before any automated provider feed or intraday quote integration; read-only scope only; no order permissions |
 
 ## P1 — Data and risk foundations
 
@@ -38,7 +45,7 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-021 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
 | TD-022 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
 | TD-023 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
-| TD-024 | Paper execution adapter and order lifecycle | Account summary/bootstrap API, Preview D1 migration and account initialisation verified; order runtime pending | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
+| TD-024 | Paper execution adapter and order lifecycle | Deferred until Investment Desk valuation is accepted | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
 | TD-025 | Separate Swing/Positional paper ledgers | D1 schema, account initialisation API and dashboard integration merged; Preview migration and two-account initialisation verified | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
 | TD-026 | Kill switch, alerts and incident runbooks | Versioned pause/kill-switch API and Preview dashboard bootstrap merged; Preview D1 migration verified; operational alerting pending | Tested safe pause, stale-data handling, restart and operator notification |
 
