@@ -81,7 +81,18 @@ export async function onRequestPost({ request, env, data }) {
     const existing = await db.prepare("SELECT family FROM paper_accounts").all();
     const rows = existing.results || [];
     if (rows.length === 2 && FAMILIES.every((family) => rows.some((row) => row.family === family))) {
-      return Response.json({ status: "already_initialised", simulationOnly: true });
+      const [ledger, events, control] = await Promise.all([
+        db.prepare("SELECT COUNT(*) AS count FROM paper_cash_ledger WHERE event_type = 'initial_funding'").first(),
+        db.prepare("SELECT COUNT(*) AS count FROM paper_events WHERE event_type = 'account_initialised'").first(),
+        db.prepare("SELECT control_id FROM paper_control WHERE control_id = 1").first()
+      ]);
+      if (ledger?.count === 2 && events?.count === 2 && control?.control_id === 1) {
+        return Response.json({ status: "already_initialised", simulationOnly: true });
+      }
+      return Response.json({
+        status: "inconsistent_state",
+        message: "Account initialisation records are incomplete. No changes were made; operator reconciliation is required."
+      }, { status: 409 });
     }
     if (rows.length !== 0) {
       return Response.json({
