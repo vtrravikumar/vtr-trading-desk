@@ -717,6 +717,12 @@ def run_backtest(
     gross_wins = sum(winners)
     gross_losses = abs(sum(losers))
     average_equity = mean(point.equity for point in curve) if curve else config.initial_cash
+    elapsed_sessions = max(0, len(curve) - 1)
+    annualized_return = (
+        ((final_equity / config.initial_cash) ** (252 / elapsed_sessions) - 1) * 100
+        if elapsed_sessions and final_equity > 0 else 0.0
+    )
+    exposures = [point.market_value / point.equity * 100 for point in curve if point.equity > 0]
     return BacktestResult(
         initial_cash=config.initial_cash,
         final_equity=final_equity,
@@ -754,4 +760,7 @@ def run_backtest(
         net_unrealized_pnl=curve[-1].net_unrealized_pnl if curve else 0.0,
         estimated_exit_costs=curve[-1].estimated_exit_costs if curve else 0.0,
         expectancy=mean(trade.net_pnl for trade in completed) if completed else 0.0,
+        annualized_return_pct=annualized_return,
+        average_exposure_pct=mean(exposures) if exposures else 0.0,
+        maximum_exposure_pct=max(exposures) if exposures else 0.0,
     )
