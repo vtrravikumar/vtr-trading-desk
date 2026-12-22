@@ -25,7 +25,12 @@ function fakeDb(existing = [], complete = true) {
           if (sql.includes("COUNT(*) AS open_positions")) return { results: [] };
           return { results: [] };
         },
-        async first() {\n          if (sql.includes("paper_cash_ledger")) return { count: complete ? 2 : 1 };\n          if (sql.includes("paper_events")) return { count: complete ? 2 : 1 };\n          if (sql.includes("paper_control")) return complete ? { control_id: 1 } : null;\n          return null;\n        }
+        async first() {
+          if (sql.includes("paper_cash_ledger")) return { count: complete ? 2 : 1 };
+          if (sql.includes("paper_events")) return { count: complete ? 2 : 1 };
+          if (sql.includes("paper_control")) return complete ? { control_id: 1 } : null;
+          return null;
+        }
       };
       return statement;
     },
