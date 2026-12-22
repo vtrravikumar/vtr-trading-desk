@@ -22,7 +22,7 @@ There is no connected production market-data provider, no paper-trading engine, 
 |---|---:|---|
 | Architecture and engineering foundations | 85% | Core boundaries, contracts, configuration, deterministic foundations and CI exist. Release/operational hardening remains. |
 | Investment Desk analytics | 65% | Importer and analytics foundations exist; external data, secure ingestion/persistence integration and real-holdings validation remain. |
-| Backtesting engine | 55% | R1–R6 remediation is implemented on open PR #23; independent review and remaining audit findings are outstanding. |
+| Backtesting engine | 55% | R1–R6 remediation merged into preview via PR #23; independent review and remaining audit findings are outstanding. |
 | Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
 | Risk Wall | 35% | Shared deterministic fixed-policy enforcement exists in the backtester; paper-runtime integration and durable state storage remain outstanding. |
 | Paper trading | 0% | No paper execution engine or separate runtime ledgers yet. |
@@ -51,7 +51,7 @@ There is no connected production market-data provider, no paper-trading engine, 
 
 ### In progress
 
-- **PR #23 — Backtesting audit and remediation:** open against preview. R1–R5 implementation is present on the PR branch, including the explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract and deterministic family-level Risk Wall. R5 provides versioned decision/state snapshots but no durable store or paper-runtime connection. Independent review and remaining M-02 to M-05, M-07 and L-01 to L-04 findings remain outstanding.
+- **PR #23 — Backtesting audit and remediation:** merged into preview (merge commit `99cc7d366703bc71ae2cdb6f44e17411914a0cde`). R1–R5 implementation is present on the PR branch, including the explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract and deterministic family-level Risk Wall. R5 provides versioned decision/state snapshots but no durable store or paper-runtime connection. Independent review and remaining M-02 to M-05, M-07 and L-01 to L-04 findings remain outstanding.
 - **Investment Desk:** analytics foundation is in preview; real data connections, secure ingestion/persistence and real-holdings validation remain.
 - **Production-readiness tracking:** this checklist and status tracker establish the baseline for subsequent updates.
 
@@ -78,7 +78,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-1. Independently review R5 and remaining PR #23 findings, and integrate only after the required review and CI checks.
+1. Complete remaining backtesting cost, liquidity and reporting findings (M-03 to M-05, M-07 and L-01 to L-04).
 2. Keep paper-runtime integration and durable Risk Wall state as explicit follow-up work.
 3. Complete remaining execution, liquidity, cost and reporting correctness findings.
 4. Verify data-provider permissions and implement approved market/reference data ingestion.
