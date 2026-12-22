@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS paper_positions (
   instrument_id TEXT NOT NULL,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   average_entry_price REAL NOT NULL CHECK (average_entry_price > 0),
-  stop_price REAL NOT NULL CHECK (stop_price > 0 AND stop_price < average_entry_price),
+  stop_price REAL NOT NULL CHECK (stop_price > 0),
   strategy_version TEXT,
   opened_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
