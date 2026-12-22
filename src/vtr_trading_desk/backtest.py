@@ -634,6 +634,8 @@ def run_backtest(
 
         # Mark open positions to close; a missing bar uses last known close.
         market_value = 0.0
+        net_unrealized_pnl = 0.0
+        estimated_exit_costs = 0.0
         for instrument, pos in positions.items():
             bar = todays.get(instrument)
             if bar is not None:
@@ -642,11 +644,18 @@ def run_backtest(
                 last_price_session_index[instrument] = session_index[day]
             mark = last_close.get(instrument, pos.entry_price)
             market_value += mark * pos.quantity
+            estimated_exit_fill = fill_price(mark, "sell")
+            estimated_execution = abs(mark - estimated_exit_fill) * pos.quantity
+            estimated_fee = estimated_exit_fill * pos.quantity * cost.fee_rate_for("sell") + cost.fixed_fee_for("sell")
+            estimated_exit_costs += estimated_execution + estimated_fee
+            net_unrealized_pnl += ((mark - pos.entry_price) * pos.quantity - pos.entry_cost
+                                   - estimated_execution - estimated_fee)
         ages = tuple(
             (instrument, last_price_date[instrument], session_index[day] - last_price_session_index[instrument])
             for instrument in sorted(positions)
         )
-        curve.append(EquityPoint(day, cash, market_value, cash + market_value, ages))
+        curve.append(EquityPoint(day, cash, market_value, cash + market_value, ages,
+                                 net_unrealized_pnl, estimated_exit_costs))
         for family in StrategyFamily:
             risk_wall.update_equity(family, day, family_equity(family))
 
