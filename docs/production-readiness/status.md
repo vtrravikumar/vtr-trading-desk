@@ -111,3 +111,8 @@ A gate is not passed based on partial implementation. Each must have testable ac
 ### Cloudflare Access JWT diagnostics (PR #20)
 
 Merged into `main` as `20cbd9e04818f8f7f8abe67840c70b2e1d2f1bc0` and synced into `preview` via PR #32 (`ef3ce3a384e0ea4798057f97b88f163a41276d95`). Failure reason codes are logged server-side only; the API response remains generic and does not expose diagnostic detail. Contract Tests passed on the PR #20 correction before production merge. Preview sync contains the same middleware change.
+
+
+### Paper-trading D1 schema foundation (R15)
+
+Migration `0002_paper_trading_foundation.sql` defines isolated Swing/Positional accounts, an idempotent append-only cash ledger, orders, fills, positions, versioned Risk Wall snapshots, append-only audit events and a singleton kill-switch/pause control. Constraints enforce valid states, positive quantities/prices, family ownership, JSON validity and foreign-key integrity. SQLite contract tests exercise the migration. This is a schema foundation only: it has not been applied to either D1 database, and no paper API/runtime is claimed. Applying it to Preview D1 and building the authenticated runtime are the next steps; Production D1 must remain unchanged until a separate release approval.
