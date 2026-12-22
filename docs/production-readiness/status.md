@@ -22,7 +22,7 @@ There is no connected production market-data provider, no paper-trading engine, 
 |---|---:|---|
 | Architecture and engineering foundations | 85% | Core boundaries, contracts, configuration, deterministic foundations and CI exist. Release/operational hardening remains. |
 | Investment Desk analytics | 65% | Importer and analytics foundations exist; external data, secure ingestion/persistence integration and real-holdings validation remain. |
-| Backtesting engine | 55% | R1–R5 remediation is implemented on open PR #23; independent review and remaining audit findings are outstanding. |
+| Backtesting engine | 55% | R1–R6 remediation is implemented on open PR #23; independent review and remaining audit findings are outstanding. |
 | Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
 | Risk Wall | 35% | Shared deterministic fixed-policy enforcement exists in the backtester; paper-runtime integration and durable state storage remain outstanding. |
 | Paper trading | 0% | No paper execution engine or separate runtime ledgers yet. |
