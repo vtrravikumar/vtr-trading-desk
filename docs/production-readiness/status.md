@@ -2,7 +2,7 @@
 
 **Last reviewed:** 2026-12-22  
 **Overall production-readiness estimate:** **~30%**  
-**Engineering-foundation estimate:** **~60%**  
+**Engineering-foundation estimate:** **~65%**  
 **Target scope:** Read-only Investment Desk plus systematic Trading Desk research and paper trading.  
 **Production branch:** main  
 **Development branch:** preview  
@@ -22,9 +22,9 @@ There is no connected production market-data provider, no paper-trading engine, 
 |---|---:|---|
 | Architecture and engineering foundations | 85% | Core boundaries, contracts, configuration, deterministic foundations and CI exist. Release/operational hardening remains. |
 | Investment Desk analytics | 65% | Importer and analytics foundations exist; external data, secure ingestion/persistence integration and real-holdings validation remain. |
-| Backtesting engine | 55% | R1–R13 remediation merged into preview via PR #23 and follow-ups #33–#35; synthetic-data only, with calibrated market impact, circuit bands, regime reporting and approved TRI ingestion outstanding. |
+| Backtesting engine | 70% | R1–R13 merged into preview; explicit calendar, pending-order lifecycle, stale-mark controls, corporate-action contract, family Risk Wall, isolated cash, execution/cost accounting and TRI comparison contract are implemented. Synthetic-only; market impact, circuit bands, regime reporting and approved TRI data remain. |
 | Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
-| Risk Wall | 35% | Shared deterministic fixed-policy enforcement and family cash isolation exist in the backtester; paper-runtime integration and durable state storage remain outstanding. |
+| Risk Wall | 45% | Approved fixed limits are enforced in the backtester with family isolation and decision snapshots; durable paper-runtime integration, restart-safe persistence and operational override controls remain. |
 | Paper trading | 0% | No paper execution engine or separate runtime ledgers yet. |
 | Strategy validation | 5% | Evidence gates are specified; no approved strategy validation programme has run. |
 | Dashboard and user experience | 35% | Static responsive shell is deployed; real data and operational workflows are not connected. |
@@ -78,9 +78,9 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-1. Complete remaining backtesting cost, liquidity and reporting findings (M-03 market impact/circuit bands, M-04, M-05, M-07 and L-01 to L-04).
+1. Complete remaining backtesting evidence gaps: calibrated market impact, circuit-band handling, regime reporting, intraday drawdown and remaining metric/input-hardening findings.
 2. Keep paper-runtime integration and durable Risk Wall state as explicit follow-up work.
-3. Complete remaining execution, liquidity, cost and reporting correctness findings.
+3. Establish approved TRI data ingestion and verify benchmark coverage, source rights and freshness.
 4. Verify data-provider permissions and implement approved market/reference data ingestion.
 5. Verify licensed market/reference data before paper-runtime work.
 6. Build the paper execution engine with separate Swing and Positional ledgers.
@@ -96,7 +96,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 | 2026-12-21 | Initial production-readiness baseline created. M1.1 analytics is in preview; PR #23 R1 verified. | ~30% |
 | 2026-12-21 | PR #23 R2 independently reviewed: explicit session calendar and pending-order lifecycle are implemented; Contract Tests run #73 succeeded. R2 awaits PR integration; overall estimate unchanged. | ~30% |
 | 2026-12-22 | R5 implements the deterministic fixed-policy Risk Wall in the backtester with Swing/Positional isolation, entry decisions and versioned state snapshots. No paper runtime or durable persistence is claimed; M-02 and other findings remain. | ~30% |
-| 2026-12-22 | PR #23 R1–R6 merged into preview after independent review and successful CI: Python 160 passed; Node 22 Pages 6 passed. M-02 resolved; zero-volume entries rejected, while broader M-03 and remaining M/L findings stay open. Main unchanged. | ~30% |
+| 2026-12-22 | PRs #33–#35 merged into preview: accounting reconciliation, separate family cash ledgers and strict TRI comparison contract. PR #35 CI: 178 Python and 6 Node tests passed. Checklist updated to 38/127 completed; market-data, paper-runtime and validation gates remain open. Main unchanged. | ~30% |
 
 ## Update rules
 
