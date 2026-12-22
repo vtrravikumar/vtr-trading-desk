@@ -93,7 +93,7 @@ def test_orders_fills_and_positions_enforce_valid_references_and_values(db):
         db.execute(
             """INSERT INTO paper_positions
                (family,instrument_id,quantity,average_entry_price,stop_price,opened_at,updated_at)
-               VALUES ('swing','NSE:AAA',10,100,105,'2026-12-22','2026-12-22')"""
+               VALUES ('swing','NSE:AAA',10,100,0,'2026-12-22','2026-12-22')"""
         )
 
 
