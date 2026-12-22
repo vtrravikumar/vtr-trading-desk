@@ -32,15 +32,45 @@ class CostModel:
     statutory_bps: float = 0.0
     slippage_bps: float = 0.0
     spread_bps: float = 0.0
+    buy_fee_bps: float | None = None
+    sell_fee_bps: float | None = None
+    buy_fixed_fee: float = 0.0
+    sell_fixed_fee: float = 0.0
+    schedule_id: str = "custom-unspecified-v1"
 
     def __post_init__(self) -> None:
-        for name, value in vars(self).items():
+        for name in ("brokerage_bps", "statutory_bps", "slippage_bps", "spread_bps",
+                     "buy_fixed_fee", "sell_fixed_fee"):
+            value = getattr(self, name)
             if not isfinite(value) or value < 0:
                 raise BacktestError(f"{name} must be finite and non-negative")
+        for name in ("buy_fee_bps", "sell_fee_bps"):
+            value = getattr(self, name)
+            if value is not None and (not isfinite(value) or value < 0):
+                raise BacktestError(f"{name} must be finite and non-negative")
+        if max(self.brokerage_bps, self.statutory_bps, self.slippage_bps, self.spread_bps,
+               self.buy_fee_bps or 0.0, self.sell_fee_bps or 0.0) > 10_000:
+            raise BacktestError("basis-point cost inputs cannot exceed 10000 bps")
+        if not isinstance(self.schedule_id, str) or not self.schedule_id.strip():
+            raise BacktestError("schedule_id must identify the caller-supplied cost schedule")
 
     @property
     def fee_rate(self) -> float:
         return (self.brokerage_bps + self.statutory_bps) / 10_000
+
+    def fee_rate_for(self, side: str) -> float:
+        if side == "buy":
+            return (self.buy_fee_bps / 10_000 if self.buy_fee_bps is not None else self.fee_rate)
+        if side == "sell":
+            return (self.sell_fee_bps / 10_000 if self.sell_fee_bps is not None else self.fee_rate)
+        raise BacktestError("cost side must be buy or sell")
+
+    def fixed_fee_for(self, side: str) -> float:
+        if side == "buy":
+            return self.buy_fixed_fee
+        if side == "sell":
+            return self.sell_fixed_fee
+        raise BacktestError("cost side must be buy or sell")
 
     @property
     def execution_rate(self) -> float:
@@ -408,7 +438,7 @@ def run_backtest(
             if not isfinite(mark) or mark <= 0:
                 raise BacktestError(f"missing or invalid family valuation for {instrument}")
             exit_fill = mark * (1 - cost.execution_rate)
-            exit_cost = exit_fill * position.quantity * cost.fee_rate
+            exit_cost = exit_fill * position.quantity * cost.fee_rate_for("sell") + cost.fixed_fee_for("sell")
             unrealized = ((mark - position.entry_price) * position.quantity
                           - position.entry_cost
                           - (mark - exit_fill) * position.quantity
@@ -427,7 +457,7 @@ def run_backtest(
         pos = positions.pop(instrument)
         price = fill_price(reference, "sell")
         gross = (price - pos.entry_price) * pos.quantity
-        exit_cost = price * pos.quantity * cost.fee_rate
+        exit_cost = price * pos.quantity * cost.fee_rate_for("sell") + cost.fixed_fee_for("sell")
         proceeds = price * pos.quantity - exit_cost
         cash += proceeds
         total_costs += exit_cost
@@ -545,10 +575,11 @@ def run_backtest(
                 continue
             entry_price = fill_price(bar.open, "buy")
             notional = signal.quantity * entry_price
-            entry_cost = notional * cost.fee_rate
+            entry_cost = notional * cost.fee_rate_for("buy") + cost.fixed_fee_for("buy")
             stop_exit_fill = signal.stop_price * (1 - cost.execution_rate)
             stop_exit_cost = ((signal.stop_price - stop_exit_fill) * signal.quantity
-                              + stop_exit_fill * signal.quantity * cost.fee_rate)
+                              + stop_exit_fill * signal.quantity * cost.fee_rate_for("sell")
+                              + cost.fixed_fee_for("sell"))
             open_marks = {name: item.open for name, item in todays.items()}
             current_family_equity = family_equity(signal.family, open_marks)
             risk_wall.update_equity(signal.family, day, current_family_equity)

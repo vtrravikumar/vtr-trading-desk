@@ -599,6 +599,29 @@ def test_unset_participation_cap_preserves_legacy_liquidity_screening():
     assert result.open_position_count == 1
 
 
+def test_side_specific_and_fixed_cost_schedule_reconciles_both_sides():
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 110)]}
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=99)], d(2): [ExitSignal(A)]},
+        session_calendar=[d(1), d(2), d(3)],
+        buy_fee_bps=10, sell_fee_bps=20, buy_fixed_fee=5, sell_fixed_fee=12,
+    )
+    trade = result.trades[0]
+    expected_entry = trade.entry_price * 10 * 0.001 + 5
+    expected_exit = trade.exit_price * 10 * 0.002 + 12
+    assert trade.entry_cost == pytest.approx(expected_entry)
+    assert trade.exit_cost == pytest.approx(expected_exit)
+    assert result.total_costs == pytest.approx(expected_entry + expected_exit)
+    assert trade.net_pnl == pytest.approx(trade.gross_pnl - expected_entry - expected_exit)
+
+
+def test_cost_schedule_rejects_unbounded_basis_points_and_missing_id():
+    with pytest.raises(BacktestError, match="10000 bps"):
+        CostModel(buy_fee_bps=10_001)
+    with pytest.raises(BacktestError, match="schedule_id"):
+        CostModel(schedule_id=" ")
+
+
 def test_holding_period_independent_of_other_series():
     a = [bar(1, 100), bar(2, 100), bar(4, 100)]
     signals = {d(1): [buy()], d(2): [ExitSignal(A)]}
