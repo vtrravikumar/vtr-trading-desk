@@ -589,6 +589,16 @@ def test_participation_cap_must_be_between_zero_and_one():
         BacktestConfig(10_000, 5_000, max_participation_rate=1.01)
 
 
+def test_unset_participation_cap_preserves_legacy_liquidity_screening():
+    bars = {A: [bar(1, 100), bar(2, 100, volume=10)]}
+    result = run(
+        bars, {d(1): [buy(qty=10)]},
+        session_calendar=[d(1), d(2)], max_participation_rate=None,
+    )
+    assert result.filled_entry_count == 1
+    assert result.open_position_count == 1
+
+
 def test_holding_period_independent_of_other_series():
     a = [bar(1, 100), bar(2, 100), bar(4, 100)]
     signals = {d(1): [buy()], d(2): [ExitSignal(A)]}
