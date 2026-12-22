@@ -157,3 +157,8 @@ Tests cover the approved limit boundaries, multi-entry caps, family isolation, g
 M-02 is resolved for the current daily-bar simulator: due exit orders are processed before due entries, with instrument identifiers providing deterministic ordering within each class. The policy explicitly permits proceeds from exits processed at the same session open to fund later entries in that session. The strict signal-order regression is now active and passes under this contract. The simulator still has one shared execution-cash ledger; separate Swing and Positional runtime ledgers remain a paper-runtime requirement and are not claimed here.
 
 M-03 is only partially mitigated: entries on zero-volume bars are rejected and the strict zero-volume regression is now active. Participation-rate limits, market impact, circuit-limit handling and conservative target-touch assumptions remain unresolved. M-03 therefore remains open.
+
+
+## Remediation R7 — configurable liquidity participation guard
+
+The simulator now supports an optional `max_participation_rate`. When configured, an entry is rejected (never partially filled) if requested quantity exceeds that fraction of the session bar's reported volume. Zero-volume entries remain rejected unconditionally. The option is unset by default because an appropriate participation limit depends on strategy, instrument liquidity and data quality; no universal percentage is assumed. Regression tests cover exact-boundary acceptance, over-limit rejection and invalid configuration. This is a partial M-03 mitigation only: market impact, circuit-price bands and conservative target-touch execution remain unresolved.
