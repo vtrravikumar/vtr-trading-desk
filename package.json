@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:pages": "node --test tests/pages-functions.test.mjs"
+    "test:pages": "node --test tests/*.test.mjs"
   },
   "version": "0.1.0"
 }
