@@ -78,16 +78,21 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-1. Complete remaining backtesting evidence gaps: calibrated market impact, circuit-band handling, regime reporting, intraday drawdown and remaining metric/input-hardening findings.
-2. Keep paper-runtime integration and durable Risk Wall state as explicit follow-up work.
-3. Establish approved TRI data ingestion and verify benchmark coverage, source rights and freshness.
-4. Verify data-provider permissions and implement approved market/reference data ingestion.
-5. Verify licensed market/reference data before paper-runtime work.
-6. Build the paper execution engine with separate Swing and Positional ledgers.
-7. Connect the dashboard to real, reconciled data and system health.
-8. Run historical, out-of-sample and walk-forward validation.
-9. Complete the minimum six-month paper-trading evidence programme.
-10. Complete security, operations, recovery and formal owner sign-off.
+**Owner-approved priority update (2026-12-22):** The next user-visible milestone is a connected, read-only Investment Desk. Paper order execution is deferred until the owner's actual holdings can be reconciled and displayed with latest permitted official NSE closing prices and reliable provenance.
+
+1. Import and reconcile the owner's 18-Dec-2026 HDFC SKY statement (19 holdings) in Preview D1; verify all quantity buckets, ISINs and statement total.
+2. Establish the permitted official NSE EOD price ingestion workflow, map all 19 holdings by ISIN, and persist source/date/retrieval/freshness evidence.
+3. Replace Investment Desk sample values with actual latest-price valuation, clearly separating market value from cost-basis P&L until purchase costs are reconciled.
+4. Complete remaining backtesting evidence gaps: calibrated market impact, circuit-band handling, regime reporting, intraday drawdown and remaining metric/input-hardening findings.
+5. Keep paper-runtime integration and durable Risk Wall state deferred until Investment Desk valuation is accepted.
+6. Establish approved TRI data ingestion and verify benchmark coverage, source rights and freshness.
+7. Verify data-provider permissions and implement approved market/reference data ingestion.
+8. Verify licensed market/reference data before paper-runtime work.
+9. Build the paper execution engine with separate Swing and Positional ledgers.
+10. Connect the dashboard to real, reconciled data and system health.
+11. Run historical, out-of-sample and walk-forward validation.
+12. Complete the minimum six-month paper-trading evidence programme.
+13. Complete security, operations, recovery and formal owner sign-off.
 
 ## Update log
 
@@ -126,3 +131,8 @@ Migration `0002_paper_trading_foundation.sql` defines isolated Swing/Positional 
 - Authenticated `/api/paper/summary` returned `status: ready`, `simulationOnly: true`, `liveTradingEnabled: false`; both family accounts active with ₹1,25,000 cash and zero positions.
 - Production `main` and `vtr-trading-prod` remain unchanged.
 - Temporary client-visible JWT reason diagnostics were reverted; fixed reason codes remain server-side only.
+
+
+### Investment Desk-first priority (2026-12-22)
+
+The owner requested that the Investment Desk be connected to latest available official NSE stock values before paper-trading work proceeds. The latest available HDFC SKY Demat Holding Statement in the project is dated 18-Dec-2026 and contains 19 holdings with a reported value of ₹2,56,526.04. This is a historical statement valuation, not a current 22-Dec valuation and not a cost-basis statement. The parser foundation exists; secure Preview import, reconciliation, permitted NSE EOD price ingestion and dashboard replacement of sample values are now the P0 critical path. NSE data use must remain within permitted Investment Desk valuation scope; no automated scraping or prohibited simulation use.
