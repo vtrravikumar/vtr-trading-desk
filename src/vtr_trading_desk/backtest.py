@@ -283,6 +283,9 @@ class BacktestResult:
     net_unrealized_pnl: float = 0.0
     estimated_exit_costs: float = 0.0
     expectancy: float = 0.0
+    annualized_return_pct: float = 0.0
+    average_exposure_pct: float = 0.0
+    maximum_exposure_pct: float = 0.0
 
 
 @dataclass
