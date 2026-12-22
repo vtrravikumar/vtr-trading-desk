@@ -748,4 +748,7 @@ def run_backtest(
         corporate_action_records=tuple(corporate_action_records),
         risk_decisions=tuple(risk_decisions),
         risk_state_snapshot=risk_wall.snapshot(),
+        net_unrealized_pnl=curve[-1].net_unrealized_pnl if curve else 0.0,
+        estimated_exit_costs=curve[-1].estimated_exit_costs if curve else 0.0,
+        expectancy=mean(trade.net_pnl for trade in completed) if completed else 0.0,
     )
