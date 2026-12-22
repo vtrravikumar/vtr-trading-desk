@@ -106,3 +106,8 @@ A gate is not passed based on partial implementation. Each must have testable ac
 - Link relevant PRs, commits, CI runs and deployment evidence when recording completion.
 - Keep completed, in-progress, blocked and planned work distinct.
 - A paper-trading readiness decision does not authorise live trading.
+
+
+### Cloudflare Access JWT diagnostics (PR #20)
+
+Merged into `main` as `20cbd9e04818f8f7f8abe67840c70b2e1d2f1bc0` and synced into `preview` via PR #32 (`ef3ce3a384e0ea4798057f97b88f163a41276d95`). Failure reason codes are logged server-side only; the API response remains generic and does not expose diagnostic detail. Contract Tests passed on the PR #20 correction before production merge. Preview sync contains the same middleware change.
