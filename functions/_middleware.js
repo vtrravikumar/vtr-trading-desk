@@ -83,7 +83,21 @@ export async function onRequest(context) {
     const identity = await verifyAccessJwt(token, env);
     context.data = { identity };
     return next();
-  } catch {
+  } catch (error) {
+    // Keep the response free of token/claim contents. The reason code is
+    // intentionally limited to a fixed set so the owner can diagnose config.
+    const message = String(error?.message || "");
+    let reason = "token_validation_failed";
+    if (message === "Access authentication is not configured") reason = "access_config_missing";
+    else if (message === "Invalid token issuer") reason = "issuer_mismatch";
+    else if (message === "Invalid Access audience") reason = "audience_mismatch";
+    else if (message === "Access identity is not authorised") reason = "identity_mismatch";
+    else if (message === "Unable to retrieve Access signing keys") reason = "jwks_unavailable";
+    else if (message === "Unknown Access signing key") reason = "unknown_signing_key";
+    else if (message === "Invalid Access signature") reason = "signature_invalid";
+    else if (message === "Expired Access token") reason = "token_expired";
+    else if (message === "Malformed Access token" || message === "Unsupported Access token") reason = "token_format_invalid";
+    console.error("Cloudflare Access JWT validation failed:", reason);
     return Response.json({ error: "unauthorised" }, { status: 403 });
   }
 }
