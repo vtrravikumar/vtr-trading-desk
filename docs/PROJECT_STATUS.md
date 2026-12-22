@@ -61,3 +61,6 @@ Independently review R5 and remaining PR #23 findings, then integrate only after
 ## Update discipline
 
 Update the detailed production-readiness tracker after material implementation, verified test results, merges, provider decisions or deployments. Update this summary when the project phase or major delivery state changes. Record completed changes in CHANGELOG.md only when they are part of a production release. Keep speculative or unapproved work in the backlog as proposed, not as committed scope.
+
+
+**Security:** Cloudflare Access JWT failure diagnostics (PR #20) merged into production `main` and synced to `preview` via PR #32. Diagnostic reason codes are server-log only; client responses remain generic.
