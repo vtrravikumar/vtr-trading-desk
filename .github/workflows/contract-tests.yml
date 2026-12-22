@@ -2,7 +2,7 @@ name: Contract Tests
 
 on:
   push:
-    branches: [main, "feature/**", "codex/**"]
+    branches: [main, preview, "feature/**", "codex/**"]
     paths:
       - "schemas/**"
       - "functions/**"
