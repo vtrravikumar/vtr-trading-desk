@@ -96,6 +96,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 | 2026-12-21 | Initial production-readiness baseline created. M1.1 analytics is in preview; PR #23 R1 verified. | ~30% |
 | 2026-12-21 | PR #23 R2 independently reviewed: explicit session calendar and pending-order lifecycle are implemented; Contract Tests run #73 succeeded. R2 awaits PR integration; overall estimate unchanged. | ~30% |
 | 2026-12-22 | R5 implements the deterministic fixed-policy Risk Wall in the backtester with Swing/Positional isolation, entry decisions and versioned state snapshots. No paper runtime or durable persistence is claimed; M-02 and other findings remain. | ~30% |
+| 2026-12-22 | PR #23 R1–R6 merged into preview after independent review and successful CI: Python 160 passed; Node 22 Pages 6 passed. M-02 resolved; zero-volume entries rejected, while broader M-03 and remaining M/L findings stay open. Main unchanged. | ~30% |
 
 ## Update rules
 
