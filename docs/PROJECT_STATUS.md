@@ -13,7 +13,7 @@ This file summarises the project. The detailed [production-readiness status](pro
 
 The project has moved beyond documentation-only foundations. A static Cloudflare Pages dashboard is deployed, Cloudflare Access and separate Preview/Production environments have been configured by the owner, and the repository contains deterministic market-data, indicator, strategy-configuration, portfolio-analytics and backtesting foundations.
 
-The dashboard is still a presentation shell. It does not yet display connected, reconciled personal holdings or connected market data. No market-data provider is connected, no strategy is activated, no paper-trading engine is implemented, no broker order integration exists, and no live trading is authorised.
+The dashboard is still a presentation shell. It does not yet display connected, reconciled personal holdings or connected market data. No market-data provider is connected, no strategy is activated, paper account bootstrap is implemented in Preview; no paper order-execution engine is implemented, no broker order integration exists, and no live trading is authorised.
 
 ## Delivered foundations
 
@@ -36,12 +36,12 @@ The dashboard is still a presentation shell. It does not yet display connected, 
 
 | Item | State | What remains |
 |---|---|---|
-| Backtesting audit | R1–R14 merged into preview | M-02 resolved; M-03 partially mitigated; M-04/M-05 accounting improved. Market impact, circuit handling, regime reporting and durable paper-runtime recovery remain. TRI benchmark comparison is implemented, but approved benchmark data ingestion is not. Conservative circuit-band safeguards are implemented; market-impact and queue modelling remain. R15 D1 paper-ledger schema and R16 Access-protected paper account summary/bootstrap API are merged. Preview D1 migration and account initialisation remain operator-gated; paper account balances and positions are now read by the dashboard. Preview D1 migration and initialisation are still pending; versioned pause/kill-switch controls are implemented with audit events, and an owner-confirmed Preview setup button is available after migration. Preview D1 migration and initialisation remain pending; no order runtime is active. Swing/Positional cash isolation is now implemented in the simulator. |
+| Backtesting audit | R1–R14 merged into preview | M-02 resolved; M-03 partially mitigated; M-04/M-05 accounting improved. Market impact, circuit handling, regime reporting and durable paper-runtime recovery remain. TRI benchmark comparison is implemented, but approved benchmark data ingestion is not. Conservative circuit-band safeguards are implemented; market-impact and queue modelling remain. R15 D1 paper-ledger schema and R16 Access-protected paper account summary/bootstrap API are merged. Preview D1 migration and account initialisation are verified; paper account balances and positions are read by the dashboard. Preview D1 migration and initialisation have been completed and verified; versioned pause/kill-switch controls are implemented with audit events, and an owner-confirmed Preview setup button is available after migration. Preview D1 migration and initialisation are verified; no order runtime is active. Swing/Positional cash isolation is now implemented in the simulator. |
 | Investment Desk integration | Analytics foundation merged into preview | Real data, secure owner-controlled ingestion/persistence, reconciliation and real-holdings validation |
 | Production market data | Not connected | Confirm current licensing/permissions and account entitlements before activating a read-only adapter |
 | NSE classification and ETF reference data | Model/foundation exists; ingestion pending | Approved source ingestion, versioning and freshness handling |
 | Risk Wall | Deterministic backtest component merged into preview via PR #23 | Fixed family limits and result snapshots; paper-runtime integration and durable storage remain |
-| Paper execution and ledgers | Not implemented | Paper-only lifecycle, idempotency, reconciliation, kill switch and monitoring |
+| Paper execution and ledgers | Preview account foundation verified | Two ₹1.25 lakh accounts initialised; order/fill lifecycle, runtime Risk Wall, reconciliation and monitoring remain |
 | Strategy validation | Not started | Historical, out-of-sample, walk-forward and paper-trading evidence |
 | Operations and recovery | Partial | Monitoring, backup/restore, incident runbooks and tested rollback |
 
@@ -64,3 +64,8 @@ Update the detailed production-readiness tracker after material implementation, 
 
 
 **Security:** Cloudflare Access JWT failure diagnostics (PR #20) merged into production `main` and synced to `preview` via PR #32. Diagnostic reason codes are server-log only; client responses remain generic.
+
+
+### Preview paper account bootstrap verified (2026-12-22)
+
+The owner confirmed migration 0002 in `vtr-trading-preview` and the authenticated paper summary API returned two active accounts: Swing and Positional, each with ₹1,25,000 initial capital and cash, zero open positions, and simulation-only status. Production D1 was not modified. This is not an active order runtime.
