@@ -590,6 +590,10 @@ def run_backtest(
             if isinstance(signal, ExitSignal):
                 if bar is None:
                     continue
+                if bar.open_lock_side == "lower":
+                    # A lower-circuit locked open has no evidenced sell-side liquidity.
+                    # Keep the exit pending; do not fabricate a fill.
+                    continue
                 pending.pop(instrument)
                 if instrument in positions:
                     close_position(instrument, day, bar.open, signal.reason)
@@ -599,6 +603,9 @@ def run_backtest(
             pending.pop(instrument)
             if bar is None:
                 expired_entry_count += 1
+                continue
+            if bar.open_lock_side == "upper":
+                rejected_entry_count += 1
                 continue
             if (bar.volume <= 0 or (
                     config.max_participation_rate is not None
@@ -652,10 +659,18 @@ def run_backtest(
             if bar is None:
                 continue
             if bar.open <= pos.stop_price:
+                if bar.open_lock_side == "lower":
+                    raise BacktestError(
+                        f"cannot assume stop-gap fill for {instrument}: lower circuit locked at open"
+                    )
                 close_position(instrument, day, bar.open, "stop_gap")
             elif pos.target_price is not None and bar.open >= pos.target_price:
                 close_position(instrument, day, bar.open, "target_gap")
             elif bar.low <= pos.stop_price:
+                if bar.close_lock_side == "lower":
+                    raise BacktestError(
+                        f"cannot assume intraday stop fill for {instrument}: lower circuit locked at close"
+                    )
                 close_position(instrument, day, pos.stop_price, "stop")
             elif pos.target_price is not None and bar.high >= pos.target_price:
                 close_position(instrument, day, pos.target_price, "target")

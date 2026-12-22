@@ -35,3 +35,8 @@ The backtest now enforces the family Risk Wall, but there is no paper runtime, d
 ## Benchmark comparison contract
 
 The separate `vtr_trading_desk.benchmark` module compares a strategy equity series with a caller-supplied total-return index (TRI). Each benchmark series must identify the index name, exact variant, source and source reference, and contain strictly ordered positive observations. The comparison requires an exact benchmark observation for every strategy equity date; it does not forward-fill, interpolate, drop dates or substitute a price index. It reports strategy and benchmark total/annualised returns, excess return in percentage points, relative return and each series' maximum drawdown. This is a deterministic calculation contract only: no benchmark feed or source permission is connected, and no performance claim can be made until approved, dated TRI observations are ingested.
+
+
+## Circuit-band execution safeguards
+
+Daily bars may optionally carry source-provided lower/upper circuit bands and explicit open/close lock-side attestations. The validator rejects incomplete or inconsistent band metadata and OHLC values outside the declared bands. A buy entry is rejected when the open is upper-circuit locked. A sell-side signal remains pending when the open is lower-circuit locked because the daily bar does not prove executable sell-side liquidity. A protective stop that is reached while the bar is lower-circuit locked fails the backtest closed rather than recording an assumed fill. These controls do not model queue position, intraday order-book depth, partial fills or market impact; those remain outside the daily-bar evidence contract.

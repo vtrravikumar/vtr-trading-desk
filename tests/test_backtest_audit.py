@@ -27,12 +27,14 @@ def d(n):
     return date(2026, 1, 1) + timedelta(days=n - 1)
 
 
-def bar(n, o, h=None, l=None, c=None, *, name=A, volume=10_000):
+def bar(n, o, h=None, l=None, c=None, *, name=A, volume=10_000,
+        lower_circuit=None, upper_circuit=None, open_lock_side=None, close_lock_side=None):
     c = o if c is None else c
     h = max(o, c) if h is None else h
     l = min(o, c) if l is None else l
     return DailyBar(name, d(n), o, h, l, c, volume, "synthetic",
-                    datetime(2026, 1, 1, 16, tzinfo=timezone.utc) + timedelta(days=n - 1))
+                    datetime(2026, 1, 1, 16, tzinfo=timezone.utc) + timedelta(days=n - 1),
+                    lower_circuit, upper_circuit, open_lock_side, close_lock_side)
 
 
 def buy(name=A, qty=10, stop=50, target=None, family=StrategyFamily.SWING):
@@ -698,6 +700,49 @@ def test_execution_costs_are_reported_separately_from_fees():
     assert result.execution_costs > 0
     assert result.total_costs == pytest.approx(sum(t.entry_cost + t.exit_cost for t in result.trades))
     assert result.execution_costs == pytest.approx(sum(t.execution_costs for t in result.trades))
+
+
+def test_buy_entry_is_rejected_at_upper_circuit_locked_open():
+    bars = {A: [bar(1, 100), bar(2, 110, h=110, l=110, c=110,
+                                lower_circuit=90, upper_circuit=110,
+                                open_lock_side="upper", close_lock_side="upper")]}
+    result = run(bars, {d(1): [buy()]}, session_calendar=[d(1), d(2)])
+    assert result.filled_entry_count == 0
+    assert result.rejected_entry_count == 1
+    assert result.final_equity == pytest.approx(10_000)
+
+
+def test_sell_exit_waits_when_open_is_lower_circuit_locked():
+    bars = {A: [
+        bar(1, 100), bar(2, 100),
+        bar(3, 90, h=90, l=90, c=90, lower_circuit=90, upper_circuit=110,
+            open_lock_side="lower", close_lock_side="lower"),
+        bar(4, 95),
+    ]}
+    result = run(
+        bars, {d(1): [buy()], d(2): [ExitSignal(A, "owner_exit")]},
+        session_calendar=[d(1), d(2), d(3), d(4)],
+    )
+    assert result.filled_exit_count == 1
+    assert result.trades[0].exit_date == d(4)
+    assert result.trades[0].exit_reason == "owner_exit"
+
+
+def test_stop_gap_at_lower_circuit_fails_closed_instead_of_fabricating_fill():
+    bars = {A: [
+        bar(1, 100), bar(2, 100),
+        bar(3, 90, h=90, l=90, c=90, lower_circuit=90, upper_circuit=110,
+            open_lock_side="lower", close_lock_side="lower"),
+    ]}
+    with pytest.raises(BacktestError, match="lower circuit locked at open"):
+        run(bars, {d(1): [buy(stop=95)]}, session_calendar=[d(1), d(2), d(3)])
+
+
+def test_daily_bar_rejects_inconsistent_circuit_lock_metadata():
+    from vtr_trading_desk.market_data import MarketDataError, validate_daily_bars
+    invalid = bar(1, 100, lower_circuit=90, upper_circuit=110, open_lock_side="upper")
+    with pytest.raises(MarketDataError, match="upper-locked open"):
+        validate_daily_bars([invalid])
 
 
 def test_holding_period_independent_of_other_series():
