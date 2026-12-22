@@ -112,6 +112,9 @@ def test_open_position_mark_excludes_exit_costs():
                  session_calendar=[d(1), d(2)], brokerage_bps=100)
     assert result.final_equity == pytest.approx(9_990)  # liquidation would be 9,980
     assert result.net_realized_pnl == 0
+    assert result.equity_curve[-1].net_unrealized_pnl == pytest.approx(-20)
+    assert result.equity_curve[-1].estimated_exit_costs == pytest.approx(10)
+    assert result.net_unrealized_pnl == pytest.approx(-20)
 
 
 def test_gross_pnl_is_already_net_of_slippage():
@@ -120,6 +123,15 @@ def test_gross_pnl_is_already_net_of_slippage():
                  session_calendar=[d(1), d(2), d(3)], slippage_bps=100)
     assert result.gross_realized_pnl == pytest.approx(-20)
     assert result.total_costs == 0
+
+
+def test_expectancy_equals_mean_net_pnl_of_closed_trades():
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 110), bar(4, 110)]}
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=99)], d(2): [ExitSignal(A)]},
+        session_calendar=[d(1), d(2), d(3), d(4)],
+    )
+    assert result.expectancy == pytest.approx(sum(t.net_pnl for t in result.trades) / len(result.trades))
 
 
 def test_entry_expires_if_next_exchange_session_has_no_instrument_bar():
