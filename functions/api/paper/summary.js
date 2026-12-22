@@ -60,6 +60,10 @@ export async function onRequestGet({ env }) {
 
 export async function onRequestPost({ request, env, data }) {
   if (!env.TRADING_DB) return unavailable();
+  const origin = request.headers.get("Origin");
+  if (!origin || origin !== new URL(request.url).origin) {
+    return Response.json({ error: "same_origin_required" }, { status: 403 });
+  }
   if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return Response.json({ error: "application_json_required" }, { status: 415 });
   }
