@@ -38,9 +38,9 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-021 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
 | TD-022 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
 | TD-023 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
-| TD-024 | Paper execution adapter and order lifecycle | Not started | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
-| TD-025 | Separate Swing/Positional paper ledgers | Simulator cash isolation implemented; durable paper runtime pending | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
-| TD-026 | Kill switch, alerts and incident runbooks | Not started | Tested safe pause, stale-data handling, restart and operator notification |
+| TD-024 | Paper execution adapter and order lifecycle | D1 schema merged; API/runtime pending | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
+| TD-025 | Separate Swing/Positional paper ledgers | D1 schema merged; Preview migration and runtime pending | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
+| TD-026 | Kill switch, alerts and incident runbooks | D1 control schema merged; API/operations pending | Tested safe pause, stale-data handling, restart and operator notification |
 
 ## P3 — Evidence, operations and later scope
 
