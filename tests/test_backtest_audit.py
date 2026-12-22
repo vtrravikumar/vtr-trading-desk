@@ -48,11 +48,11 @@ def raw_contracts(bars, actions=None):
 
 
 def run(bars, signals, cash=10_000, cap=None, *, session_calendar,
-        max_mark_age_sessions=1, corporate_actions=None, **costs):
+        max_mark_age_sessions=1, max_participation_rate=None, corporate_actions=None, **costs):
     if corporate_actions is None:
         corporate_actions = raw_contracts(bars)
     return run_backtest(
-        bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs), max_mark_age_sessions),
+        bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs), max_mark_age_sessions, max_participation_rate),
         session_calendar=session_calendar,
         corporate_actions=corporate_actions,
     )
@@ -559,6 +559,34 @@ def test_no_fill_on_zero_volume():
     result = run({A: [bar(1, 100), bar(2, 100, volume=0)]}, {d(1): [buy()]},
                  session_calendar=[d(1), d(2)])
     assert result.open_position_count == 0
+
+
+def test_participation_cap_rejects_oversized_entry_without_partial_fill():
+    bars = {A: [bar(1, 100), bar(2, 100, volume=1_000)]}
+    result = run(
+        bars, {d(1): [buy(qty=51)]},
+        session_calendar=[d(1), d(2)], max_participation_rate=0.05,
+    )
+    assert result.rejected_entry_count == 1
+    assert result.filled_entry_count == 0
+    assert result.open_position_count == 0
+
+
+def test_participation_cap_allows_entry_at_exact_boundary():
+    bars = {A: [bar(1, 100), bar(2, 100, volume=1_000)]}
+    result = run(
+        bars, {d(1): [buy(qty=50)]},
+        session_calendar=[d(1), d(2)], max_participation_rate=0.05,
+    )
+    assert result.filled_entry_count == 1
+    assert result.open_position_count == 1
+
+
+def test_participation_cap_must_be_between_zero_and_one():
+    with pytest.raises(BacktestError, match="max_participation_rate"):
+        BacktestConfig(10_000, 5_000, max_participation_rate=0)
+    with pytest.raises(BacktestError, match="max_participation_rate"):
+        BacktestConfig(10_000, 5_000, max_participation_rate=1.01)
 
 
 def test_holding_period_independent_of_other_series():
