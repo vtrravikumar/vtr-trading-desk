@@ -5,7 +5,7 @@ import { onRequestGet, onRequestPost } from "../functions/api/paper/summary.js";
 function request(body, contentType = "application/json") {
   return new Request("https://desk.example/api/paper/summary", {
     method: "POST",
-    headers: { "Content-Type": contentType },
+    headers: { "Content-Type": contentType, "Origin": "https://desk.example" },
     body: JSON.stringify(body)
   });
 }
@@ -47,6 +47,23 @@ test("paper summary never invents accounts before initialisation", async () => {
   assert.equal(body.simulationOnly, true);
   assert.equal(body.liveTradingEnabled, false);
   assert.deepEqual(body.accounts, [null, null]);
+});
+
+test("paper bootstrap rejects cross-origin and origin-less requests", async () => {
+  const db = fakeDb();
+  const crossOrigin = new Request("https://desk.example/api/paper/summary", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Origin": "https://attacker.example" },
+    body: JSON.stringify({ action: "initialise_preview_accounts" })
+  });
+  const missingOrigin = new Request("https://desk.example/api/paper/summary", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "initialise_preview_accounts" })
+  });
+  assert.equal((await onRequestPost({ request: crossOrigin, env: { TRADING_DB: db } })).status, 403);
+  assert.equal((await onRequestPost({ request: missingOrigin, env: { TRADING_DB: db } })).status, 403);
+  assert.equal(db.batches.length, 0);
 });
 
 test("paper initialisation requires JSON and an explicit supported action", async () => {
