@@ -550,7 +550,7 @@ def test_signal_order_does_not_change_result():
     bars = {n: [bar(i, 100, name=n) for i in range(1, 4)] for n in (A, B)}
     def go(second):
         return run(bars, {d(1): [buy(A, qty=90, stop=99)], d(2): second},
-                   cash=10_000, cap=25_000, session_calendar=[d(1), d(2), d(3)])
+                   cash=10_000, cap=10_000, session_calendar=[d(1), d(2), d(3)])
     exit_a, buy_b = ExitSignal(A), buy(B, qty=90, stop=99)
     assert go([exit_a, buy_b]).open_position_count == go([buy_b, exit_a]).open_position_count
 
