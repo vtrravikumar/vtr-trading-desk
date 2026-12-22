@@ -508,7 +508,11 @@ def run_backtest(
 
         # Execute due entries on precisely the next exchange session. Exits
         # remain pending through sessions without an instrument bar.
-        for instrument in list(pending):
+        due_pending = sorted(
+            pending,
+            key=lambda name: (0 if isinstance(pending[name][0], ExitSignal) else 1, name),
+        )
+        for instrument in due_pending:
             signal, eligible_index = pending[instrument]
             if session_index[day] < eligible_index:
                 continue
@@ -525,6 +529,9 @@ def run_backtest(
             pending.pop(instrument)
             if bar is None:
                 expired_entry_count += 1
+                continue
+            if bar.volume <= 0:
+                rejected_entry_count += 1
                 continue
             entry_price = fill_price(bar.open, "buy")
             notional = signal.quantity * entry_price
