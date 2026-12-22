@@ -27,7 +27,7 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-013 | ETF holdings/AUM ingestion | Not started | Source, as-of date, completeness and freshness recorded; no incomplete look-through treated as zero |
 | TD-014 | Deterministic Risk Wall | Not started | Enforce approved per-family risk, exposure, loss and drawdown limits; fail closed; restart-safe state |
 | TD-015 | Swing and Positional strategy interfaces | Foundation only | Independent configs, signals, exits, time stops, benchmarks and validation records |
-| TD-016 | Backtest hardening | In progress | R1–R10 merged into preview; stale marks, calendar handling, annualised ratios, optional participation cap, side-specific/fixed cost schedules, open-position net P&L, expectancy, annualised return and exposure metrics implemented. Remaining: verified current cost schedules, market impact, circuit bands, benchmark-relative and regime reporting, and intraday drawdown. |
+| TD-016 | Backtest hardening | In progress | R1–R11 merged into preview; stale marks, calendar handling, annualised ratios, optional participation cap, side-specific/fixed cost schedules, open-position net P&L, expectancy, annualised return/exposure, net liquidation equity and execution-cost reconciliation implemented. Remaining: verified current cost schedules, market impact, circuit bands, benchmark-relative and regime reporting, and intraday drawdown. |
 | TD-017 | Benchmark TRI data | Not started | Approved source, exact index variant and rights; Nifty 500 TRI primary, Nifty MidSmallcap 400 TRI secondary, Nifty 50 TRI reference |
 
 ## P2 — Research and paper-trading workflows
