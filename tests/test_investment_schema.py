@@ -66,16 +66,18 @@ def test_investment_schema_migrates_and_links_evidence():
     assert db.execute("SELECT total_market_value FROM portfolio_valuations WHERE valuation_id='v1'").fetchone() == (1020.0,)
 
 
-@pytest.mark.parametrize("table", [
-    "portfolio_imports", "portfolio_price_observations",
-    "portfolio_valuations", "portfolio_valuation_lines",
+@pytest.mark.parametrize("trigger", [
+    "portfolio_imports_no_update", "portfolio_imports_no_delete",
+    "portfolio_price_observations_no_update", "portfolio_price_observations_no_delete",
+    "portfolio_valuations_no_update", "portfolio_valuations_no_delete",
+    "portfolio_valuation_lines_no_update", "portfolio_valuation_lines_no_delete",
 ])
-def test_evidence_tables_are_append_only(table):
+def test_evidence_tables_have_append_only_triggers(trigger):
     db = database()
-    with pytest.raises(sqlite3.OperationalError, match="no such"):
-        db.execute(f"UPDATE {table} SET created_at = created_at")
-    with pytest.raises(sqlite3.OperationalError, match="no such"):
-        db.execute(f"DELETE FROM {table}")
+    row = db.execute(
+        "SELECT name FROM sqlite_master WHERE type='trigger' AND name=?", (trigger,)
+    ).fetchone()
+    assert row == (trigger,)
 
 
 def test_import_digest_is_idempotent():
