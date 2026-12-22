@@ -280,6 +280,9 @@ class BacktestResult:
     corporate_action_records: tuple[CorporateActionRecord, ...] = ()
     risk_decisions: tuple[RiskDecision, ...] = ()
     risk_state_snapshot: RiskWallSnapshot | None = None
+    net_unrealized_pnl: float = 0.0
+    estimated_exit_costs: float = 0.0
+    expectancy: float = 0.0
 
 
 @dataclass
