@@ -20,7 +20,7 @@ export async function onRequestGet({ env }) {
         "SELECT family, COUNT(*) AS open_positions FROM paper_positions GROUP BY family"
       ).all(),
       db.prepare(
-        "SELECT kill_switch_active, pause_new_entries, reason, actor, changed_at FROM paper_control WHERE control_id = 1"
+        "SELECT kill_switch_active, pause_new_entries, reason, actor, changed_at, version FROM paper_control WHERE control_id = 1"
       ).first()
     ]);
     const rows = accounts.results || [];
@@ -44,6 +44,7 @@ export async function onRequestGet({ env }) {
       control: control ? {
         killSwitchActive: Boolean(control.kill_switch_active),
         pauseNewEntries: Boolean(control.pause_new_entries),
+        version: control.version,
         reason: control.reason,
         changedAt: control.changed_at
       } : {
