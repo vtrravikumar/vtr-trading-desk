@@ -564,7 +564,7 @@ def test_no_fill_on_zero_volume():
 def test_participation_cap_rejects_oversized_entry_without_partial_fill():
     bars = {A: [bar(1, 100), bar(2, 100, volume=1_000)]}
     result = run(
-        bars, {d(1): [buy(qty=51)]},
+        bars, {d(1): [buy(qty=51, stop=99)]},
         session_calendar=[d(1), d(2)], max_participation_rate=0.05,
     )
     assert result.rejected_entry_count == 1
@@ -575,7 +575,7 @@ def test_participation_cap_rejects_oversized_entry_without_partial_fill():
 def test_participation_cap_allows_entry_at_exact_boundary():
     bars = {A: [bar(1, 100), bar(2, 100, volume=1_000)]}
     result = run(
-        bars, {d(1): [buy(qty=50)]},
+        bars, {d(1): [buy(qty=50, stop=99)]},
         session_calendar=[d(1), d(2)], max_participation_rate=0.05,
     )
     assert result.filled_entry_count == 1
@@ -592,7 +592,7 @@ def test_participation_cap_must_be_between_zero_and_one():
 def test_unset_participation_cap_preserves_legacy_liquidity_screening():
     bars = {A: [bar(1, 100), bar(2, 100, volume=10)]}
     result = run(
-        bars, {d(1): [buy(qty=10)]},
+        bars, {d(1): [buy(qty=10, stop=99)]},
         session_calendar=[d(1), d(2)], max_participation_rate=None,
     )
     assert result.filled_entry_count == 1
