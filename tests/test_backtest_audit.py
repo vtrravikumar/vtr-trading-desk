@@ -107,13 +107,16 @@ def test_closed_trade_accounting_reconciles():
     assert result.total_costs == pytest.approx(t.entry_cost + t.exit_cost)
 
 
-def test_open_position_mark_excludes_exit_costs():
+def test_open_position_equity_is_net_of_estimated_exit_costs():
     result = run({A: [bar(1, 100), bar(2, 100)]}, {d(1): [buy()]},
                  session_calendar=[d(1), d(2)], brokerage_bps=100)
-    assert result.final_equity == pytest.approx(9_990)  # liquidation would be 9,980
+    point = result.equity_curve[-1]
+    assert result.final_equity == pytest.approx(9_980)
+    assert point.gross_equity == pytest.approx(9_990)
+    assert point.equity == pytest.approx(9_980)
     assert result.net_realized_pnl == 0
-    assert result.equity_curve[-1].net_unrealized_pnl == pytest.approx(-20)
-    assert result.equity_curve[-1].estimated_exit_costs == pytest.approx(10)
+    assert point.net_unrealized_pnl == pytest.approx(-20)
+    assert point.estimated_exit_costs == pytest.approx(10)
     assert result.net_unrealized_pnl == pytest.approx(-20)
 
 
@@ -641,6 +644,30 @@ def test_annualized_return_and_exposure_match_independent_calculation():
     assert result.annualized_return_pct == pytest.approx(expected)
     assert result.average_exposure_pct == pytest.approx(mean(exposures))
     assert result.maximum_exposure_pct == pytest.approx(max(exposures))
+
+
+def test_open_equity_is_net_of_estimated_liquidation_costs_and_exposes_gross_value():
+    bars = {A: [bar(1, 100), bar(2, 105)]}
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=90)]},
+        session_calendar=[d(1), d(2)], slippage_bps=100, spread_bps=20,
+    )
+    point = result.equity_curve[-1]
+    assert point.gross_equity == pytest.approx(point.cash + point.market_value)
+    assert point.equity == pytest.approx(point.gross_equity - point.estimated_exit_costs)
+    assert point.estimated_exit_costs > 0
+    assert result.net_unrealized_pnl < point.gross_equity - result.initial_cash
+
+
+def test_execution_costs_are_reported_separately_from_fees():
+    bars = {A: [bar(1, 100), bar(2, 100), bar(3, 110)]}
+    result = run(
+        bars, {d(1): [buy(qty=10, stop=90)], d(2): [ExitSignal(A)]},
+        session_calendar=[d(1), d(2), d(3)], slippage_bps=20, spread_bps=10,
+    )
+    assert result.execution_costs > 0
+    assert result.total_costs == pytest.approx(sum(t.entry_cost + t.exit_cost for t in result.trades))
+    assert result.execution_costs == pytest.approx(sum(t.execution_costs for t in result.trades))
 
 
 def test_holding_period_independent_of_other_series():

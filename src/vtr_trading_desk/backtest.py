@@ -233,6 +233,7 @@ class Trade:
     exit_cost: float
     gross_pnl: float
     net_pnl: float
+    execution_costs: float
     exit_reason: str
     holding_sessions: int
 
@@ -246,6 +247,7 @@ class EquityPoint:
     mark_ages: tuple[tuple[str, date, int], ...] = ()
     net_unrealized_pnl: float = 0.0
     estimated_exit_costs: float = 0.0
+    gross_equity: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -286,6 +288,7 @@ class BacktestResult:
     annualized_return_pct: float = 0.0
     average_exposure_pct: float = 0.0
     maximum_exposure_pct: float = 0.0
+    execution_costs: float = 0.0
 
 
 @dataclass
@@ -296,6 +299,7 @@ class _Position:
     entry_session_index: int
     entry_price: float
     entry_cost: float
+    entry_execution_cost: float
     stop_price: float
     target_price: float | None
     family: StrategyFamily
@@ -420,6 +424,7 @@ def run_backtest(
     completed: list[Trade] = []
     curve: list[EquityPoint] = []
     total_costs = 0.0
+    total_execution_costs = 0.0
     traded_notional = 0.0
     family_realized_pnl = {family: 0.0 for family in StrategyFamily}
     family_dividends = {family: 0.0 for family in StrategyFamily}
@@ -461,10 +466,12 @@ def run_backtest(
         return reference * (1 + factor if side == "buy" else 1 - factor)
 
     def close_position(instrument: str, day: date, reference: float, reason: str) -> None:
-        nonlocal cash, total_costs, traded_notional, filled_exit_count
+        nonlocal cash, total_costs, total_execution_costs, traded_notional, filled_exit_count
         pos = positions.pop(instrument)
         price = fill_price(reference, "sell")
         gross = (price - pos.entry_price) * pos.quantity
+        exit_execution_cost = abs(reference - price) * pos.quantity
+        total_execution_costs += exit_execution_cost
         exit_cost = price * pos.quantity * cost.fee_rate_for("sell") + cost.fixed_fee_for("sell")
         proceeds = price * pos.quantity - exit_cost
         cash += proceeds
@@ -473,6 +480,7 @@ def run_backtest(
         completed.append(Trade(
             instrument, pos.entry_date, day, pos.quantity, pos.entry_price, price,
             pos.entry_cost, exit_cost, gross, gross - pos.entry_cost - exit_cost,
+            pos.entry_execution_cost + exit_execution_cost,
             reason, session_index[day] - pos.entry_session_index,
         ))
         family_realized_pnl[pos.family] += gross - pos.entry_cost - exit_cost
@@ -609,10 +617,12 @@ def run_backtest(
                 continue
             cash -= notional + entry_cost
             total_costs += entry_cost
+            entry_execution_cost = abs(entry_price - bar.open) * signal.quantity
+            total_execution_costs += entry_execution_cost
             traded_notional += notional
             positions[instrument] = _Position(
                 instrument, signal.quantity, day, session_index[day], entry_price,
-                entry_cost, signal.stop_price, signal.target_price, signal.family,
+                entry_cost, entry_execution_cost, signal.stop_price, signal.target_price, signal.family,
             )
             risk_wall.record_entry(signal.family, OpenRiskPosition(
                 instrument, signal.quantity, entry_price, signal.stop_price, stop_exit_cost, entry_cost,
@@ -657,8 +667,9 @@ def run_backtest(
             (instrument, last_price_date[instrument], session_index[day] - last_price_session_index[instrument])
             for instrument in sorted(positions)
         )
-        curve.append(EquityPoint(day, cash, market_value, cash + market_value, ages,
-                                 net_unrealized_pnl, estimated_exit_costs))
+        gross_equity = cash + market_value
+        curve.append(EquityPoint(day, cash, market_value, gross_equity - estimated_exit_costs, ages,
+                                 net_unrealized_pnl, estimated_exit_costs, gross_equity))
         for family in StrategyFamily:
             risk_wall.update_equity(family, day, family_equity(family))
 
@@ -763,4 +774,5 @@ def run_backtest(
         annualized_return_pct=annualized_return,
         average_exposure_pct=mean(exposures) if exposures else 0.0,
         maximum_exposure_pct=max(exposures) if exposures else 0.0,
+        execution_costs=total_execution_costs,
     )
