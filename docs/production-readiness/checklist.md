@@ -38,10 +38,15 @@ Passing these gates establishes readiness only for the approved paper-trading sc
 - [x] Deterministic portfolio valuation and concentration analytics foundation.
 - [x] Four-level NSE sector classification model and version-aware classification repository.
 - [x] Incomplete and unresolved valuation states; suppress authoritative totals/alerts when required inputs are incomplete.
-- [ ] Connect and verify authoritative daily market prices.
+- [ ] Connect and verify authoritative daily market prices for every reconciled holding, including source, timestamp, freshness and missing-price exceptions.
 - [ ] Connect reliable ETF constituents, weights and AUM data.
 - [ ] Implement secure owner-controlled portfolio import and reconciliation workflow.
+- [ ] Import the latest HDFC SKY statement and reconcile all 19 holdings against statement totals and quantity buckets.
+- [ ] Persist an immutable reconciled holdings snapshot in Preview D1 without committing personal data to GitHub.
+- [ ] Resolve every holding to a canonical NSE instrument identity using ISIN and verified symbol mapping.
 - [ ] Persist immutable daily portfolio snapshots and positions in D1.
+- [ ] Revalue every holding using the latest permitted official NSE EOD close and record its exact as-of date, source and retrieval timestamp.
+- [ ] Replace all Investment Desk sample values with verified portfolio values and visible stale/missing-price states.
 - [ ] Validate calculations against reconciled real holdings.
 - [ ] Complete allocation, concentration, history, watchlist and exception views.
 - [ ] Add monitoring for valuation freshness and reconciliation failures.
@@ -109,7 +114,7 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 
 ## 6. Paper trading
 
-- [ ] Implement paper order management and deterministic order-state transitions.
+- [ ] Implement paper order management and deterministic order-state transitions. (Deferred until the Investment Desk live-valuation milestone is accepted.)
 - [ ] Implement realistic simulated fills, partial fills, rejections, gaps and costs.
 - [ ] Integrate the Risk Wall before every simulated entry.
 - [ ] Maintain independent Swing and Positional cash, positions, orders and P&L.
@@ -144,6 +149,9 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [x] Responsive dashboard shell with Investment Desk, Trading Desk and System Health sections.
 - [x] Cloudflare Pages deployment foundation.
 - [ ] Replace illustrative values with verified portfolio and market data.
+- [ ] Show per-holding quantity, latest NSE close, market value, valuation date/time, source and freshness.
+- [ ] Show portfolio total only when all required holdings are valued; otherwise show partial value and explicit exceptions.
+- [ ] Show invested value and unrealised P&L only after cost basis is reconciled from an authoritative source.
 - [ ] Show source, timestamp and freshness beside market/portfolio values.
 - [ ] Display data-feed, ingestion, reconciliation and application health.
 - [ ] Add Swing and Positional performance and paper-position views.
