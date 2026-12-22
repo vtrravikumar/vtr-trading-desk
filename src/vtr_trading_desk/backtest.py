@@ -244,6 +244,8 @@ class EquityPoint:
     market_value: float
     equity: float
     mark_ages: tuple[tuple[str, date, int], ...] = ()
+    net_unrealized_pnl: float = 0.0
+    estimated_exit_costs: float = 0.0
 
 
 @dataclass(frozen=True)
