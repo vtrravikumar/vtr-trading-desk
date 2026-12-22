@@ -201,6 +201,7 @@ class BacktestConfig:
     costs: CostModel = CostModel()
     max_mark_age_sessions: int = 1
     max_participation_rate: float | None = None
+    family_cash_allocations: Mapping[StrategyFamily, float] | None = None
 
     def __post_init__(self) -> None:
         if not isfinite(self.initial_cash) or self.initial_cash <= 0:
@@ -215,6 +216,17 @@ class BacktestConfig:
                 or self.max_participation_rate > 1
         )):
             raise BacktestError("max_participation_rate must be greater than zero and no greater than one")
+        if self.family_cash_allocations is not None:
+            if not isinstance(self.family_cash_allocations, Mapping):
+                raise BacktestError("family_cash_allocations must be a mapping")
+            if set(self.family_cash_allocations) != set(StrategyFamily):
+                raise BacktestError("family_cash_allocations must specify Swing and Positional exactly")
+            values = tuple(self.family_cash_allocations[family] for family in StrategyFamily)
+            if any(isinstance(value, bool) or not isinstance(value, (int, float))
+                   or not isfinite(value) or value < 0 for value in values):
+                raise BacktestError("family cash allocations must be finite and non-negative")
+            if abs(sum(values) - self.initial_cash) > max(1e-8, self.initial_cash * 1e-9):
+                raise BacktestError("family cash allocations must sum to initial_cash")
         if (isinstance(self.max_mark_age_sessions, bool)
                 or not isinstance(self.max_mark_age_sessions, int)
                 or self.max_mark_age_sessions < 0):
@@ -248,6 +260,7 @@ class EquityPoint:
     net_unrealized_pnl: float = 0.0
     estimated_exit_costs: float = 0.0
     gross_equity: float = 0.0
+    family_cash_balances: tuple[tuple[StrategyFamily, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -289,6 +302,7 @@ class BacktestResult:
     average_exposure_pct: float = 0.0
     maximum_exposure_pct: float = 0.0
     execution_costs: float = 0.0
+    family_cash_balances: tuple[tuple[StrategyFamily, float], ...] = ()
 
 
 @dataclass
@@ -417,7 +431,10 @@ def run_backtest(
             elif not isinstance(signal, ExitSignal):
                 raise BacktestError("unsupported signal type")
 
-    cash = config.initial_cash
+    allocations = config.family_cash_allocations or {
+        family: config.initial_cash / len(StrategyFamily) for family in StrategyFamily
+    }
+    cash_by_family = {family: float(allocations[family]) for family in StrategyFamily}
     positions: dict[str, _Position] = {}
     # Values are queued signal and the first calendar index at which it can execute.
     pending: dict[str, tuple[EntrySignal | ExitSignal, int]] = {}
@@ -466,7 +483,7 @@ def run_backtest(
         return reference * (1 + factor if side == "buy" else 1 - factor)
 
     def close_position(instrument: str, day: date, reference: float, reason: str) -> None:
-        nonlocal cash, total_costs, total_execution_costs, traded_notional, filled_exit_count
+        nonlocal total_costs, total_execution_costs, traded_notional, filled_exit_count
         pos = positions.pop(instrument)
         price = fill_price(reference, "sell")
         gross = (price - pos.entry_price) * pos.quantity
@@ -474,7 +491,7 @@ def run_backtest(
         total_execution_costs += exit_execution_cost
         exit_cost = price * pos.quantity * cost.fee_rate_for("sell") + cost.fixed_fee_for("sell")
         proceeds = price * pos.quantity - exit_cost
-        cash += proceeds
+        cash_by_family[pos.family] += proceeds
         total_costs += exit_cost
         traded_notional += price * pos.quantity
         completed.append(Trade(
@@ -503,7 +520,7 @@ def run_backtest(
                     position = positions.get(action.instrument_id)
                     if position is not None:
                         dividend = position.quantity * action.cash_per_share
-                        cash += dividend
+                        cash_by_family[position.family] += dividend
                         family_dividends[position.family] += dividend
                 else:
                     ratio = action.share_ratio
@@ -612,10 +629,10 @@ def run_backtest(
                 continue
             if ((signal.target_price is not None and signal.target_price <= entry_price)
                     or notional > config.max_position_notional
-                    or notional + entry_cost > cash):
+                    or notional + entry_cost > cash_by_family[signal.family]):
                 rejected_entry_count += 1
                 continue
-            cash -= notional + entry_cost
+            cash_by_family[signal.family] -= notional + entry_cost
             total_costs += entry_cost
             entry_execution_cost = abs(entry_price - bar.open) * signal.quantity
             total_execution_costs += entry_execution_cost
@@ -667,9 +684,11 @@ def run_backtest(
             (instrument, last_price_date[instrument], session_index[day] - last_price_session_index[instrument])
             for instrument in sorted(positions)
         )
+        cash = sum(cash_by_family.values())
         gross_equity = cash + market_value
+        family_balances = tuple((family, cash_by_family[family]) for family in StrategyFamily)
         curve.append(EquityPoint(day, cash, market_value, gross_equity - estimated_exit_costs, ages,
-                                 net_unrealized_pnl, estimated_exit_costs, gross_equity))
+                                 net_unrealized_pnl, estimated_exit_costs, gross_equity, family_balances))
         for family in StrategyFamily:
             risk_wall.update_equity(family, day, family_equity(family))
 
@@ -775,4 +794,5 @@ def run_backtest(
         average_exposure_pct=mean(exposures) if exposures else 0.0,
         maximum_exposure_pct=max(exposures) if exposures else 0.0,
         execution_costs=total_execution_costs,
+        family_cash_balances=tuple((family, cash_by_family[family]) for family in StrategyFamily),
     )

@@ -48,11 +48,13 @@ def raw_contracts(bars, actions=None):
 
 
 def run(bars, signals, cash=10_000, cap=None, *, session_calendar,
-        max_mark_age_sessions=1, max_participation_rate=None, corporate_actions=None, **costs):
+        max_mark_age_sessions=1, max_participation_rate=None, family_cash_allocations=None,
+        corporate_actions=None, **costs):
     if corporate_actions is None:
         corporate_actions = raw_contracts(bars)
     return run_backtest(
-        bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs), max_mark_age_sessions, max_participation_rate),
+        bars, signals, BacktestConfig(cash, cap or cash, CostModel(**costs), max_mark_age_sessions,
+                       max_participation_rate, family_cash_allocations),
         session_calendar=session_calendar,
         corporate_actions=corporate_actions,
     )
@@ -506,6 +508,34 @@ def test_daily_loss_from_gap_and_costs_blocks_entry_but_does_not_block_exit():
     assert result.risk_decisions[1].reason_code == "DAILY_LOSS_LIMIT"
     assert result.risk_decisions[1].daily_loss >= 1_875
     assert result.open_position_count == 0
+
+
+def test_family_cash_ledgers_do_not_borrow_from_each_other():
+    calendar = [d(1), d(2)]
+    bars = {A: [bar(1, 100), bar(2, 100)], B: [bar(1, 10, name=B), bar(2, 10, name=B)]}
+    result = run(
+        bars,
+        {d(1): [buy(A, qty=110, stop=90, family=StrategyFamily.SWING),
+                buy(B, qty=90, stop=9, family=StrategyFamily.POSITIONAL)]},
+        cash=20_000, cap=20_000, session_calendar=calendar,
+        family_cash_allocations={StrategyFamily.SWING: 10_000, StrategyFamily.POSITIONAL: 10_000},
+    )
+    assert result.rejected_entry_count == 1
+    assert result.filled_entry_count == 1
+    balances = dict(result.family_cash_balances)
+    assert balances[StrategyFamily.SWING] == pytest.approx(10_000)
+    assert balances[StrategyFamily.POSITIONAL] == pytest.approx(9_100)
+    assert result.equity_curve[-1].cash == pytest.approx(19_100)
+    assert dict(result.equity_curve[-1].family_cash_balances) == balances
+
+
+def test_family_cash_allocations_must_be_complete_and_reconcile():
+    with pytest.raises(BacktestError, match="specify Swing and Positional exactly"):
+        BacktestConfig(20_000, 20_000, family_cash_allocations={StrategyFamily.SWING: 20_000})
+    with pytest.raises(BacktestError, match="sum to initial_cash"):
+        BacktestConfig(20_000, 20_000, family_cash_allocations={
+            StrategyFamily.SWING: 10_000, StrategyFamily.POSITIONAL: 9_000,
+        })
 
 
 def test_swing_halt_does_not_block_positional_entry():
