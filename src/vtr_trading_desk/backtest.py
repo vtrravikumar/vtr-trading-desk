@@ -217,10 +217,13 @@ class BacktestConfig:
         )):
             raise BacktestError("max_participation_rate must be greater than zero and no greater than one")
         if self.family_cash_allocations is not None:
+            if not isinstance(self.family_cash_allocations, Mapping):
+                raise BacktestError("family_cash_allocations must be a mapping")
             if set(self.family_cash_allocations) != set(StrategyFamily):
                 raise BacktestError("family_cash_allocations must specify Swing and Positional exactly")
             values = tuple(self.family_cash_allocations[family] for family in StrategyFamily)
-            if any(not isfinite(value) or value < 0 for value in values):
+            if any(isinstance(value, bool) or not isinstance(value, (int, float))
+                   or not isfinite(value) or value < 0 for value in values):
                 raise BacktestError("family cash allocations must be finite and non-negative")
             if abs(sum(values) - self.initial_cash) > max(1e-8, self.initial_cash * 1e-9):
                 raise BacktestError("family cash allocations must sum to initial_cash")
