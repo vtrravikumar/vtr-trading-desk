@@ -78,7 +78,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-1. Complete remaining backtesting cost, liquidity and reporting findings (M-03 to M-05, M-07 and L-01 to L-04).
+1. Complete remaining backtesting cost, liquidity and reporting findings (M-03 market impact/circuit bands, M-04, M-05, M-07 and L-01 to L-04).
 2. Keep paper-runtime integration and durable Risk Wall state as explicit follow-up work.
 3. Complete remaining execution, liquidity, cost and reporting correctness findings.
 4. Verify data-provider permissions and implement approved market/reference data ingestion.
