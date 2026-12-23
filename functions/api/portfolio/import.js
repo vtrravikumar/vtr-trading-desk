@@ -3,9 +3,9 @@ import { extractHdfcStatement, StatementParseError } from "./hdfc-parser.js";
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const REQUIRED_SOURCE = "hdfc_sky";
 function jsonError(error, status) { return Response.json({ error }, { status }); }
-function safeFilename(value) {
-  const name = String(value || "hdfc-holding-statement.pdf").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 160);
-  return name.toLowerCase().endsWith(".pdf") ? name : "hdfc-holding-statement.pdf";
+function safeFilename() {
+  // Do not persist an uploaded filename; it may contain the account holder's name.
+  return "hdfc-holding-statement.pdf";
 }
 function validPosition(position) {
   const fields = ["quantity_current", "quantity_free", "quantity_frozen", "closing_price_inr", "market_value_inr"];
