@@ -82,10 +82,10 @@ export async function onRequestPost({ request, env, data }) {
   ];
   for (const position of parsed.positions) {
     statements.push(db.prepare(`INSERT INTO portfolio_positions
-      (position_id, snapshot_id, isin, symbol, quantity, average_cost,
+      (position_id, snapshot_id, isin, symbol, instrument_name, quantity, average_cost,
        closing_price, market_value, valuation_status, asset_class, owner_classification)
-      VALUES (?, ?, ?, NULL, ?, NULL, ?, ?, 'valued', 'unclassified', 'unclassified')`)
-      .bind(crypto.randomUUID(), snapshotId, position.isin, position.quantity_current,
+      VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, ?, 'valued', 'unclassified', 'unclassified')`)
+      .bind(crypto.randomUUID(), snapshotId, position.isin, position.instrument_name, position.quantity_current,
         position.closing_price_inr, position.market_value_inr));
   }
   try {
