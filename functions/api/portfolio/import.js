@@ -21,7 +21,7 @@ function validateImport(body) {
   if (Object.keys(body).some((key) => !allowed.has(key))) return "unexpected_payload_field";
   if (body.source !== REQUIRED_SOURCE || !validDigest(body.source_sha256)) return "invalid_source_provenance";
   if (typeof body.source_filename !== "string" || !body.source_filename.toLowerCase().endsWith(".pdf") || body.source_filename.length > 160) return "invalid_source_filename";
-  if (typeof body.valuation_date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(body.valuation_date) || Number.isNaN(Date.parse(`${body.valuation_date}T00:00:00Z`))) return "invalid_statement_date";
+  if (typeof body.valuation_date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(body.valuation_date) || Number.isNaN(Date.parse(`${body.valuation_date}T00:00:00Z`)) || new Date(`${body.valuation_date}T00:00:00Z`).toISOString().slice(0, 10) !== body.valuation_date) return "invalid_statement_date";
   if (body.reconciliation_status !== "matched_to_statement") return "statement_not_reconciled";
   if (!Array.isArray(body.positions) || body.positions.length < 1 || body.positions.length > 2000) return "invalid_holding_count";
   if (!Array.isArray(body.exceptions) || body.exceptions.length !== 0) return "statement_has_exceptions";
