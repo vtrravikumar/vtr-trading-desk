@@ -94,3 +94,9 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 - PR #46 merged into Preview: use `pdfjs-serverless@1.2.3` instead of browser-oriented `pdfjs-dist` to address the Cloudflare Worker `DOMMatrix` runtime failure.
 - GitHub contract tests passed. Cloudflare Preview deployment retry remains the required acceptance check; actual statement import is still pending.
+
+
+### TD-011 update — 2026-12-23
+
+- PR #47 merged into Preview. Dashboard headline value is now statement-backed; cost basis/P&L are not fabricated. Import digest is checked server-side before persistence. Broker instrument names are retained separately from NSE symbols.
+- Preview D1 migration 0004 is required before deployment. Re-submit the same PDF to enrich the existing snapshot after migration; no duplicate import.
