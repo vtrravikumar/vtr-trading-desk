@@ -201,3 +201,13 @@ The owner requested that the Investment Desk be connected to latest available of
 - PR #48 merged into Preview as `8cdd617f87dc16754a0f9a1f7dd316850783344c`; GitHub Actions validation passed (#51314627760).
 - Next acceptance check: wait for Cloudflare Preview deployment, reload the import page, select the same PDF and run Preview. If browser/server fingerprint check fails, capture its message; if Preview succeeds, confirm and capture any server digest prefixes if mismatch persists.
 - No Production changes and no statement data changes in this diagnostic fix.
+
+
+### HDFC digest root cause fixed (TD-013 / PR #49)
+
+- Confirmed root cause: PDF.js can transfer/detach the input byte buffer while parsing. Preview previously calculated SHA-256 after parsing, resulting in a zero-length buffer and a digest that differed from the browser's original file. This exactly explains the reported 288,780-byte browser file versus zero-byte server buffer.
+- Moved Preview SHA-256 calculation and original byte-length capture before PDF parsing. Added explicit API build marker and both multipart file size and captured buffer byte length to the preview response; UI refuses mismatched page/API revisions or byte counts.
+- Contract test initially exposed the same buffer detachment (0 versus 935 bytes); fixed ordering and reran successfully.
+- PR #49 merged into Preview as `5abf7dec0cea92545642571fca6396f90920be8f`. Validation passed: #51315440157 and #51315428628.
+- Awaiting Cloudflare Preview deployment from the merged Preview commit. After deployment, reload the page, select the same PDF and preview; expected API marker is `td013-preview-runtime-identity`, with file and buffer bytes both matching the browser file size. Then confirm to enrich the existing import.
+- No Production changes and no statement data writes were made by this fix.
