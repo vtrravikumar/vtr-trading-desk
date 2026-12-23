@@ -180,3 +180,14 @@ The owner requested that the Investment Desk be connected to latest available of
 - PR #46 merged into Preview as `9a5b4a650cb180d5e7c92f881877766f462cd9a1`. GitHub Actions PR validation passed: #51311361583.
 - Cloudflare deployment must now be retried to validate actual Pages Function initialisation. Do not treat Node contract tests as proof of a successful Cloudflare deployment.
 - Production `main` and Production D1 remain unchanged. No actual HDFC statement uploaded or imported.
+
+
+### Statement-backed dashboard corrections (TD-011 / PR #47)
+
+- Replaced hardcoded illustrative headline totals with the latest reconciled HDFC statement value. Cost basis and unrealised P&L now display as unavailable because the holding statement does not supply average acquisition cost. Trend and asset allocation remain explicitly illustrative.
+- Fixed the confirmation trust boundary: import API now requires the preview SHA-256 and rejects a mismatch before D1 writes. A post-persistence browser digest mismatch can no longer occur.
+- Added migration `0004_portfolio_instrument_names.sql`; parser retains HDFC's printed security description separately from the future NSE trading symbol mapping.
+- Re-uploading the exact same statement digest enriches instrument descriptions in the existing snapshot rather than creating a duplicate import.
+- PR #47 merged into Preview as `5ff577d353565bae019e365b5ac443f64bc13b4a`; CI passed (#51312910916, #51312893406).
+- **Pending operator step:** apply migration 0004 to Preview D1 before the next Cloudflare deployment. Then upload the same PDF again to enrich the existing 19-position snapshot; no duplicate snapshot should be created.
+- No Production D1 migration, no `main` changes, and no Production import.
