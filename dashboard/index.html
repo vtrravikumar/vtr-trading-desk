@@ -8,6 +8,17 @@
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--panel2:#162338;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--green:#37c995;--red:#f07878;--blue:#76a9fa;--amber:#e8b65c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}button{font:inherit}.shell{max-width:1440px;margin:auto;padding:26px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border-radius:11px;background:#203c62;display:grid;place-items:center;color:#9bc4ff;font-weight:800}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.status{border:1px solid #66552f;color:#f0c879;background:#332b1b;border-radius:30px;padding:7px 12px;font-size:12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px}.tab{border:0;background:transparent;color:var(--muted);padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent}.tab.active{color:#fff;border-color:var(--blue)}.desk-note{color:var(--muted);font-size:12px;margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0}.label{color:var(--muted);font-size:12px}.value{font-size:25px;font-weight:650;letter-spacing:-.5px;margin:8px 0 3px}.sub{font-size:12px;color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.section{margin-top:18px}.section-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.section-head h2{font-size:15px;margin:0}.section-head span{color:var(--muted);font-size:12px}.wide{grid-column:span 2}.half{grid-column:span 2}.chart-wrap{height:205px;margin-top:12px}.chart-wrap svg{width:100%;height:100%;overflow:visible}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.allocation{display:flex;align-items:center;gap:16px}.ring{width:112px;height:112px;flex:none}.ring text{fill:var(--text);font-size:11px;text-anchor:middle}.alloc-lines{flex:1}.alloc-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}.alloc-row:last-child{border:0}.pill{font-size:10px;border-radius:20px;padding:3px 7px;background:#26364d;color:#b9c8dc}.table{width:100%;border-collapse:collapse;font-size:12px}.table th{text-align:left;color:var(--muted);font-weight:500;padding:10px 7px;border-bottom:1px solid var(--line)}.table td{padding:12px 7px;border-bottom:1px solid #1d2a3d}.table tr:last-child td{border:0}.right{text-align:right}.status-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.status-row:last-child{border:0}.status-left{display:flex;align-items:center;gap:9px}.led{width:7px;height:7px;border-radius:50%;background:var(--amber)}.led.ok{background:var(--green)}.notice{margin-top:18px;padding:12px 14px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:10px;font-size:12px}.footer{color:#71829a;font-size:11px;margin-top:20px;display:flex;justify-content:space-between;gap:12px}.hidden{display:none}
+.eod-marquee{margin:0 0 16px;background:#101b2b;border:1px solid #263b56;border-radius:13px;overflow:hidden}
+.eod-marquee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #26364d}
+.eod-marquee-title{font-weight:700}.eod-marquee-meta{font-size:11px;color:var(--muted)}
+.eod-marquee-track{display:flex;overflow:hidden;white-space:nowrap}
+.eod-marquee-items{display:flex;align-items:center;flex:none;min-width:max-content;animation:eod-scroll 65s linear infinite}
+.eod-marquee:hover .eod-marquee-items{animation-play-state:paused}
+.eod-marquee-item{display:flex;align-items:center;gap:10px;padding:13px 22px;border-right:1px solid #26364d}
+.eod-marquee-symbol{font-weight:700}.eod-marquee-price,.eod-marquee-change{font-variant-numeric:tabular-nums}
+.eod-marquee-change{font-size:12px}
+@keyframes eod-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.eod-marquee-items{animation:none}}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:span 2}}@media(max-width:560px){.shell{padding:16px}.top{align-items:flex-start}.status{font-size:10px}.grid{grid-template-columns:1fr}.wide,.half{grid-column:span 1}.split{grid-template-columns:1fr}.value{font-size:22px}.table{min-width:480px}.table-wrap{overflow-x:auto}.tabs{overflow-x:auto}.tab{white-space:nowrap;padding:10px}}
 </style>
 </head>
@@ -17,6 +28,10 @@
 <nav class="tabs" aria-label="Desk navigation"><button class="tab active" data-view="investment">Investment Desk</button><button class="tab" data-view="trading">Trading Desk</button><button class="tab" data-view="system">System Health</button></nav>
 <section id="investment">
 <p class="desk-note">Long-term portfolio oversight · Read-only · HDFC statement values with separately sourced cost-basis observations and explicit confidence labels.</p>
+<div class="eod-marquee" id="eod-marquee" aria-label="Verified end-of-day portfolio prices">
+ <div class="eod-marquee-head"><span class="eod-marquee-title">Portfolio EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting verified EOD valuation</span></div>
+ <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No verified EOD prices yet. Complete an owner-confirmed valuation to activate this ticker.</span></div></div></div>
+</div>
 <div class="grid">
 <div class="card"><div class="label">Portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
 <div class="card"><div class="label">Invested amount</div><div class="value" id="portfolio-cost">—</div><div class="sub" id="portfolio-cost-note">Awaiting reconciled cost-basis CSV</div></div>
@@ -164,5 +179,29 @@ async function refreshInvestmentPortfolio(){
  }catch(error){message.textContent=error.message;}
 }
 refreshInvestmentPortfolio();
+async function refreshEodMarquee(){
+ const meta=document.getElementById('eod-marquee-meta'),track=document.getElementById('eod-marquee-items');
+ try{
+  const response=await fetch('/api/portfolio/eod-marquee',{headers:{Accept:'application/json'},cache:'no-store'});
+  if(response.status===401||response.status===403){meta.textContent='Owner sign-in required';return;}
+  if(!response.ok)throw new Error('EOD valuation unavailable');
+  const data=await response.json();
+  if(!data.positions?.length){meta.textContent='Awaiting verified EOD valuation';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No verified EOD prices yet. Complete an owner-confirmed valuation to activate this ticker.</span></div>';return;}
+  meta.textContent='EOD · '+data.valuation.date+' · '+data.positionCount+' priced holdings'+(data.complete?'':' · partial valuation');
+  const money=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  track.replaceChildren();
+  const appendItems=()=>data.positions.forEach(item=>{
+   const node=document.createElement('div');node.className='eod-marquee-item';
+   const symbol=document.createElement('span');symbol.className='eod-marquee-symbol';symbol.textContent=item.symbol||item.name||item.isin;
+   const price=document.createElement('span');price.className='eod-marquee-price';price.textContent=money(item.closePrice);
+   const change=document.createElement('span');change.className='eod-marquee-change';
+   if(item.change==null){change.textContent='Change n/a';}
+   else{change.textContent=(item.change>=0?'▲ +':'▼ −')+money(Math.abs(item.change))+' ('+(item.change>=0?'+':'')+Number(item.changePercent).toFixed(2)+'%)';change.classList.add(item.change>=0?'green':'red');}
+   node.append(symbol,price,change);track.append(node);
+  });
+  appendItems();if(data.positions.length>1)appendItems();
+ }catch(error){meta.textContent='EOD ticker unavailable';}
+}
+refreshEodMarquee();
 </script>
 </body></html>
