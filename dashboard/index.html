@@ -205,8 +205,8 @@ async function refreshEodMarquee(){
   }
   track.replaceChildren(fragment);
   if(data.marketRows.length>1){
-   const clone=track.cloneNode(true);clone.removeAttribute('id');clone.setAttribute('aria-hidden','true');
-   track.parentElement.append(clone);
+   const firstItems=[...track.children];
+   for(const item of firstItems)track.append(item.cloneNode(true));
   }
  }catch(error){meta.textContent='NSE EOD ticker unavailable';}
 }
