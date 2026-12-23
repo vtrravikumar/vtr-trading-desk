@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><title>Portfolio statement review · VTR Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1100px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}.muted{color:var(--muted)}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.metric{background:#162338;border-radius:9px;padding:13px}.metric b{display:block;font-size:20px;margin-top:5px}.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#26364d;color:var(--text)}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin-top:14px}.success{color:var(--green)}.error{color:var(--red)}label{display:block;margin:12px 0}.hidden{display:none}input[type=file]{display:block;margin-top:8px;max-width:100%}input[type=checkbox]{margin-right:8px}@media(max-width:650px){.shell{padding:16px}.metrics{grid-template-columns:1fr}.row{align-items:flex-start}}
+</style>
+</head>
+<body><main class="shell">
+<header class="row"><div><h1>Investment Desk · Statement review</h1><div class="muted">Owner-only HDFC SKY holding statement import</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
+<div class="notice">Your PDF is processed by the authenticated Preview API. The PDF itself is not stored. Nothing is written to the portfolio database until you review the extracted rows and confirm.</div>
+<section class="card"><h2>1. Select HDFC holding statement</h2><p class="muted">Choose the original PDF statement. Maximum file size: 10 MB. Only HDFC SKY holding statements in the supported layout are accepted.</p>
+<input id="statement" type="file" accept="application/pdf,.pdf"><div class="row" style="margin-top:16px"><span id="file-status" class="muted" aria-live="polite">No file selected.</span><button id="preview" type="button">Preview statement</button></div><p id="message" aria-live="polite" class="muted"></p></section>
+<section id="review" class="card hidden"><div class="row"><h2>2. Review extracted holdings</h2><span id="reconcile" class="success">Reconciled</span></div><div class="metrics"><div class="metric"><span class="muted">Statement date</span><b id="date">—</b></div><div class="metric"><span class="muted">Holdings</span><b id="count">—</b></div><div class="metric"><span class="muted">Statement value</span><b id="total">—</b></div></div><div class="table-wrap"><table><thead><tr><th>ISIN</th><th class="right">Quantity</th><th class="right">Statement close</th><th class="right">Market value</th></tr></thead><tbody id="positions"></tbody></table></div>
+<label><input id="ack" type="checkbox">I have reviewed the statement date, total value and all extracted holdings. I authorise saving this reconciled snapshot to the Preview portfolio database.</label>
+<div class="row"><span class="muted" id="confirm-status">Import is not yet confirmed.</span><button id="confirm" type="button" disabled>Confirm import</button></div></section>
+</main>
+<script>
+const fileInput=document.getElementById('statement'),previewButton=document.getElementById('preview'),confirmButton=document.getElementById('confirm'),ack=document.getElementById('ack');
+let reviewedFile=null,previewDigest=null;
+const money=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function clearReview(){reviewedFile=null;previewDigest=null;document.getElementById('review').classList.add('hidden');ack.checked=false;confirmButton.disabled=true;document.getElementById('confirm-status').textContent='Import is not yet confirmed.';}
+fileInput.addEventListener('change',()=>{clearReview();document.getElementById('file-status').textContent=fileInput.files[0]?fileInput.files[0].name+' · '+(fileInput.files[0].size/1024/1024).toFixed(2)+' MB':'No file selected.';});
+ack.addEventListener('change',()=>{confirmButton.disabled=!ack.checked||!reviewedFile;});
+async function sendPreview(){
+ const file=fileInput.files[0];if(!file){document.getElementById('message').textContent='Select a PDF first.';return;}
+ clearReview();previewButton.disabled=true;previewButton.textContent='Reading PDF…';
+ document.getElementById('message').textContent='Uploading for secure parsing and reconciliation…';
+ try{
+  const body=new FormData();body.append('statement',file);
+  const response=await fetch('/api/portfolio/preview',{method:'POST',body,cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Preview failed');
+  if(fileInput.files[0]!==file)throw new Error('Selected file changed during preview. Please retry.');
+  reviewedFile=file;previewDigest=data.sourceSha256;
+  document.getElementById('date').textContent=data.statementDate;
+  document.getElementById('count').textContent=data.holdingCount;
+  document.getElementById('total').textContent=money(data.statementValue);
+  document.getElementById('reconcile').textContent='Matched · ₹0.00 difference';
+  const tbody=document.getElementById('positions');tbody.replaceChildren();
+  for(const position of data.positions){
+   const tr=document.createElement('tr');
+   for(const [value,index] of [[position.isin,0],[Number(position.quantity).toLocaleString('en-IN'),1],[money(position.closingPrice),1],[money(position.marketValue),1]]){
+    const td=document.createElement('td');td.textContent=value;if(index)td.className='right';tr.appendChild(td);
+   }tbody.appendChild(tr);
+  }
+  document.getElementById('review').classList.remove('hidden');
+  document.getElementById('message').textContent='Preview completed. No database records have been created.';
+ }catch(error){document.getElementById('message').textContent='Could not preview statement: '+error.message;document.getElementById('message').className='error';}
+ finally{previewButton.disabled=false;previewButton.textContent='Preview statement';}
+}
+async function confirmImport(){
+ if(!reviewedFile||fileInput.files[0]!==reviewedFile||!ack.checked)return;
+ if(location.hostname==='trading.vtrrk.in'){document.getElementById('confirm-status').textContent='Import is disabled on Production. Use the protected Preview deployment.';return;}
+ confirmButton.disabled=true;confirmButton.textContent='Importing…';
+ try{
+  const body=new FormData();body.append('statement',reviewedFile);
+  const response=await fetch('/api/portfolio/import',{method:'POST',body,cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Import failed');
+  if(data.sourceSha256!==previewDigest)throw new Error('The imported PDF did not match the reviewed preview.');
+  document.getElementById('confirm-status').textContent='Imported successfully · '+data.holdingCount+' holdings · '+data.statementDate;
+  document.getElementById('confirm-status').className='success';
+  confirmButton.textContent='Imported';reviewedFile=null;
+ }catch(error){document.getElementById('confirm-status').textContent='Import not completed: '+error.message;document.getElementById('confirm-status').className='error';confirmButton.disabled=false;confirmButton.textContent='Confirm import';}
+}
+previewButton.addEventListener('click',sendPreview);confirmButton.addEventListener('click',confirmImport);
+</script></body></html>
