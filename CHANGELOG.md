@@ -4,6 +4,9 @@ All notable project releases are documented here. Versions follow Semantic Versi
 
 ## [Unreleased]
 
+### Added
+- REL-037: Add a separate append-only store for all unique NSE CM equity (`EQ`) EOD prices and expand Investment Desk marquee to the market-wide equity universe, highlighting owned holdings. The data remains manually imported and owner-confirmed; no automatic feed or non-EQ instruments are included.
+
 ### Fixed
 - TD-013 compute the HDFC PDF SHA-256 and capture byte length before PDF.js parsing, because the parser may transfer/detach the supplied buffer; add Preview API build identity and byte-count checks.
 
