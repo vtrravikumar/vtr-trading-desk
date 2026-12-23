@@ -58,7 +58,7 @@ async function confirmImport(){
   const body=new FormData();body.append('statement',reviewedFile);body.append('expectedSha256',previewDigest);
   const response=await fetch('/api/portfolio/import',{method:'POST',body,cache:'no-store'});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Import failed');
-  document.getElementById('confirm-status').textContent='Imported successfully · '+data.holdingCount+' holdings · '+data.statementDate;
+  document.getElementById('confirm-status').textContent=(data.status==='enriched'?'Existing import enriched':'Imported successfully')+' · '+data.holdingCount+' holdings · '+data.statementDate;
   document.getElementById('confirm-status').className='success';
   confirmButton.textContent='Imported';reviewedFile=null;
  }catch(error){document.getElementById('confirm-status').textContent='Import not completed: '+error.message;document.getElementById('confirm-status').className='error';confirmButton.disabled=false;confirmButton.textContent='Confirm import';}
