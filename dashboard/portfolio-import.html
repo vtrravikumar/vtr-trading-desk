@@ -35,7 +35,8 @@ async function sendPreview(){
   if(fileInput.files[0]!==file)throw new Error('Selected file changed during preview. Please retry.');
   const browserHash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
   const browserDigest=[...new Uint8Array(browserHash)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
-  if(browserDigest!==data.sourceSha256||data.fileSize!==file.size)throw new Error('File fingerprint mismatch before review (browser '+browserDigest.slice(0,12)+', server '+String(data.sourceSha256||'').slice(0,12)+', browser bytes '+file.size+', server bytes '+data.fileSize+'). Reload the page and select the PDF again.');
+  if(data.apiBuild!=='td013-preview-runtime-identity')throw new Error('Preview API deployment mismatch: expected td013-preview-runtime-identity, received '+String(data.apiBuild||'no build marker')+'. The page and API are not running the same release.');
+  if(browserDigest!==data.sourceSha256||data.fileSize!==file.size||data.bufferBytes!==file.size)throw new Error('File fingerprint mismatch (browser '+browserDigest.slice(0,12)+', server '+String(data.sourceSha256||'').slice(0,12)+', browser bytes '+file.size+', server file bytes '+data.fileSize+', server buffer bytes '+data.bufferBytes+'). No import was performed.');
   reviewedFile=file;previewDigest=data.sourceSha256;
   document.getElementById('date').textContent=data.statementDate;
   document.getElementById('count').textContent=data.holdingCount;
