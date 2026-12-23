@@ -49,6 +49,16 @@ There is no connected production market-data provider, no paper order-execution 
 - Initial long-only daily-bar backtesting simulator with execution-cost hooks and performance metrics.
 - M1.1 portfolio analytics implementation merged into preview by PR #24. It is not yet in main.
 
+### Investment Desk update — 2026-12-23
+
+- Preview-only authenticated HDFC statement import endpoint committed at `functions/api/portfolio/import.js`.
+- Import validation covers owner identity, same-origin requests, bounded JSON payload, source provenance fields, statement date/total reconciliation, 19 unique ISINs, quantity buckets and per-position value checks.
+- Preview CI passed on commit `7a336123e2b070c73cdc401c7870936684b00cc9`: Python contract tests passed; Node Pages Function tests 23/23 passed.
+- Test fixture isolation defect fixed; no production changes.
+- Migration `0003_investment_desk_valuation.sql` is committed to Preview but has **not** yet been applied to Preview D1. No holdings have been imported.
+- Before applying the migration or importing real holdings, perform a schema compatibility review against the deployed Preview D1 database and ensure the import payload is generated from the actual owner-provided statement rather than trusting browser-supplied totals or hashes.
+- Next: complete that review, then apply migration 0003 to Preview D1, import and reconcile the statement, and proceed to permitted NSE EOD price ingestion.
+
 ### In progress
 
 - **Backtesting audit and remediation:** PR #23 and follow-ups #33–#35 are merged into preview. R1–R13 cover explicit session calendar, pending-order lifecycle, bounded stale marks, corporate-action contract, deterministic family Risk Wall, execution/cost accounting, isolated family cash and strict TRI comparison and conservative circuit-lock safeguards. Remaining gaps include calibrated market impact/queue modelling, intraday drawdown, regime reporting, approved benchmark data and durable paper-runtime integration.
