@@ -1,6 +1,5 @@
 const MAX_BODY_BYTES = 256 * 1024;
 const REQUIRED_SOURCE = "hdfc_sky";
-const REQUIRED_COUNT = 19;
 
 function jsonError(error, status) {
   return Response.json({ error }, { status });
@@ -22,15 +21,15 @@ function validateImport(body) {
   if (Object.keys(body).some((key) => !allowed.has(key))) return "unexpected_payload_field";
   if (body.source !== REQUIRED_SOURCE || !validDigest(body.source_sha256)) return "invalid_source_provenance";
   if (typeof body.source_filename !== "string" || !body.source_filename.toLowerCase().endsWith(".pdf") || body.source_filename.length > 160) return "invalid_source_filename";
-  if (body.valuation_date !== "2026-12-18") return "unexpected_statement_date";
+  if (typeof body.valuation_date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(body.valuation_date) || Number.isNaN(Date.parse(`${body.valuation_date}T00:00:00Z`))) return "invalid_statement_date";
   if (body.reconciliation_status !== "matched_to_statement") return "statement_not_reconciled";
-  if (!Array.isArray(body.positions) || body.positions.length !== REQUIRED_COUNT) return "unexpected_holding_count";
+  if (!Array.isArray(body.positions) || body.positions.length < 1 || body.positions.length > 2000) return "invalid_holding_count";
   if (!Array.isArray(body.exceptions) || body.exceptions.length !== 0) return "statement_has_exceptions";
   const reported = decimal(body.summary?.reported_total_value_inr);
   const calculated = decimal(body.summary?.calculated_total_value_inr);
   const difference = decimal(body.summary?.difference_inr);
   if (reported === null || calculated === null || difference === null ||
-      Math.abs(reported - 256526.04) > 0.01 || Math.abs(calculated - reported) > 0.01 ||
+      Math.abs(calculated - reported) > 0.01 ||
       Math.abs(difference) > 0.01) return "statement_total_mismatch";
   const seenIsins = new Set();
   let sum = 0;
