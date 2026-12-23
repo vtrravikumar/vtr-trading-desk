@@ -2,7 +2,11 @@
   "name": "vtr-trading-desk-pages-functions",
   "private": true,
   "type": "module",
-  "scripts": { "test:pages": "node --test tests/*.test.mjs" },
-  "dependencies": { "pdfjs-dist": "5.4.394" },
+  "scripts": {
+    "test:pages": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "pdfjs-serverless": "1.2.3"
+  },
   "version": "0.1.0"
 }
