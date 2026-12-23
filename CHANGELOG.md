@@ -5,6 +5,9 @@ All notable project releases are documented here. Versions follow Semantic Versi
 ## [Unreleased]
 
 ### Fixed
+- TD-013 compute the HDFC PDF SHA-256 and capture byte length before PDF.js parsing, because the parser may transfer/detach the supplied buffer; add Preview API build identity and byte-count checks.
+
+### Fixed
 - TD-012 add browser/server PDF byte-length and SHA-256 cross-checks plus safe digest-prefix diagnostics for HDFC confirmation mismatches; retain server-side rejection before persistence.
 
 ### Fixed
