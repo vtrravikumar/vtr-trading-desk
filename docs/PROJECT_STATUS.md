@@ -44,7 +44,7 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 ## Outstanding critical path
 
 1. Independently validate portfolio arithmetic, API edge cases and regression behaviour (REL-024).
-2. Confirm market-data source rights and provider choice (REL-025).
+2. REL-025: Upstox selected for owner-only private use based on its published API policy; account entitlement/OAuth and technical validation remain.
 3. Implement permitted market-data ingestion or explicitly ship manual/imported mode (REL-026).
 4. Finish backtest audit and document unsupported execution assumptions.
 5. Decide whether full paper runtime can pass lifecycle, RiskWall, ledger and recovery tests by the deadline. If not, keep it disabled and out of the v1.0 operational claim.
