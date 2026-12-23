@@ -1,6 +1,6 @@
 # Production Readiness Status
 
-**Last reviewed:** 2026-12-22  
+**Last reviewed:** 2026-12-23  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~65%**  
 **Target scope:** Read-only Investment Desk plus systematic Trading Desk research and paper trading.  
@@ -55,9 +55,10 @@ There is no connected production market-data provider, no paper order-execution 
 - Preview JSON prototype validates owner identity, same-origin requests, bounded payloads, statement date/total reconciliation, unique ISINs, quantity buckets and per-position value checks. It does not independently verify the supplied PDF or parse it server-side, so it is not approved for real-statement ingestion.
 - Preview CI passed on commit `837ffe771878d6a5e705d3ad43ada43c03d0bb29`: Python contract tests passed; Node Pages Function tests passed. Import validation now supports subsequent statement dates and changing holding counts, with strict calendar-date and value reconciliation checks.
 - Test fixture isolation defect fixed; no production changes.
-- Migration `0003_investment_desk_valuation.sql` is committed to Preview but has **not** yet been applied to Preview D1. No holdings have been imported.
-- Before applying migration 0003 or importing real holdings, implement a trusted raw-PDF upload and server-side digest/extraction/parser path, then perform a schema compatibility review against Preview D1. A client-supplied hash and parsed JSON are not sufficient provenance. The endpoint must remain unused for real statements until this is complete.
-- Next: implement and test trusted PDF ingestion; then review/apply migration 0003 to Preview D1, import and reconcile the statement, and proceed to permitted NSE EOD price ingestion.
+- Owner applied migration `0003_investment_desk_valuation.sql` to `vtr-trading-preview` in eight SQL batches on 2026-12-23. Owner screenshot verified the four tables and eight append-only triggers; the missing price lookup index was subsequently created and verified. Production D1 was not touched.
+- Preview D1 now has the schema foundation for immutable HDFC imports, NSE price observations, valuation runs and per-position valuation lines. No personal holdings have been imported yet.
+- The existing `/api/portfolio/import` JSON endpoint remains a validation prototype: it accepts browser-supplied parsed rows and a claimed digest. It must not be used for a real statement. A trusted raw-PDF upload, server-side SHA-256 calculation and trusted PDF extraction/parser path are required before import.
+- Next: complete trusted PDF ingestion and connect canonical ISIN-to-NSE instrument mapping, then import/reconcile the owner's statement and proceed to permitted NSE EOD price ingestion.
 
 ### In progress
 
@@ -112,6 +113,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 | 2026-12-21 | PR #23 R2 independently reviewed: explicit session calendar and pending-order lifecycle are implemented; Contract Tests run #73 succeeded. R2 awaits PR integration; overall estimate unchanged. | ~30% |
 | 2026-12-22 | R5 implements the deterministic fixed-policy Risk Wall in the backtester with Swing/Positional isolation, entry decisions and versioned state snapshots. No paper runtime or durable persistence is claimed; M-02 and other findings remain. | ~30% |
 | 2026-12-22 | PRs #33–#35 merged into preview: accounting reconciliation, separate family cash ledgers and strict TRI comparison contract. PR #35 CI: 178 Python and 6 Node tests passed. Checklist updated to 38/127 completed; market-data, paper-runtime and validation gates remain open. Main unchanged. | ~30% |
+| 2026-12-23 | Owner applied migration 0003 to Preview D1 in eight batches and verified four tables, two indexes and eight append-only triggers. No holdings imported; trusted PDF ingestion and NSE EOD ingestion remain critical path. Production untouched. | ~30% |
 
 ## Update rules
 
