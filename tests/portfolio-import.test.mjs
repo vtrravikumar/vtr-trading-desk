@@ -113,14 +113,14 @@ test("portfolio import rejects quantity/value inconsistencies", async () => {
 test("portfolio import accepts a later reconciled statement date and value", async () => {
   const db = fakeDb();
   const nextStatement = payload();
-  nextStatement.valuation_date = "2027-01-05";
+  nextStatement.valuation_date = "2026-12-19";
   const response = await onRequestPost({
     request: request(nextStatement), env: { TRADING_DB: db },
     data: { identity: { email: "owner@example.test" } }
   });
   const body = await response.json();
   assert.equal(response.status, 201);
-  assert.equal(body.statementDate, "2027-01-05");
+  assert.equal(body.statementDate, "2026-12-19");
   assert.equal(body.statementValue, total);
 });
 
