@@ -38,7 +38,7 @@ Passing these gates establishes readiness only for the approved paper-trading sc
 - [x] Deterministic portfolio valuation and concentration analytics foundation.
 - [x] Four-level NSE sector classification model and version-aware classification repository.
 - [x] Incomplete and unresolved valuation states; suppress authoritative totals/alerts when required inputs are incomplete.
-- [ ] Connect and verify authoritative daily market prices for every reconciled holding, including source, timestamp, freshness and missing-price exceptions.
+- [ ] Connect and verify authoritative daily market prices for every reconciled holding, including source, timestamp, freshness and missing-price exceptions. (REL-036 owner-confirmed import implemented in Preview; awaiting live owner validation.)\n- [ ] Persist and display the full unique NSE CM equity (`EQ`) EOD universe separately from portfolio valuation; verify migration 0006, counts, source/date and portfolio highlighting (REL-037 in progress).
 - [ ] Connect reliable ETF constituents, weights and AUM data.
 - [ ] Implement secure owner-controlled portfolio import and reconciliation workflow. (Authenticated API validation exists; PDF-to-import provenance workflow remains incomplete.)
 - [x] Provide an authenticated read API for the latest snapshot and its positions, including completeness and provenance metadata.
