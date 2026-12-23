@@ -50,6 +50,9 @@ test("owner PDF preview returns reconciled rows and digest without a database bi
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.status, "preview");
+  assert.equal(body.apiBuild, "td013-preview-runtime-identity");
+  assert.ok(body.fileSize > 0);
+  assert.equal(body.bufferBytes, body.fileSize);
   assert.equal(body.statementDate, "2026-12-18");
   assert.equal(body.holdingCount, 2);
   assert.equal(body.statementValue, 23950.2);
