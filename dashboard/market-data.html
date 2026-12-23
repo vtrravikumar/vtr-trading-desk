@@ -101,10 +101,10 @@ button.addEventListener('click',async()=>{
   document.getElementById('exceptionCount').textContent=data.exceptions;
   document.getElementById('confirmReviewed').checked=false;
   const confirmBox=document.getElementById('confirmImport');
-  const importReady=data.matched===19 && data.exceptions>=0 && data.rows.filter(row=>row.status==='matched').length===19;
+  const importReady=data.matched===data.portfolioPositionCount && data.matched>0 && data.rows.filter(row=>row.status==='matched').length===data.portfolioPositionCount;
   confirmBox.classList.toggle('hidden',!importReady);
   document.getElementById('importSummary').textContent=importReady
-    ? '19 holdings matched. '+data.exceptions.toLocaleString('en-IN')+' non-portfolio/exception rows will be excluded. File SHA-256: '+data.sourceSha256
+    ? data.matched+' of '+data.portfolioPositionCount+' holdings matched. '+data.exceptions.toLocaleString('en-IN')+' non-portfolio/exception rows will be excluded. File SHA-256: '+data.sourceSha256
     : 'Import disabled: all 19 portfolio holdings must have one unambiguous exact-ISIN match.';
   document.getElementById('importPrices').disabled=true;
   const tbody=document.getElementById('rows');tbody.replaceChildren();
