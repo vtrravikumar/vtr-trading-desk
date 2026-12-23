@@ -1,6 +1,6 @@
 # VTR Trading Desk — Project Status
 
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-23  
 **Production application version:** 0.1.0  
 **Production branch:** main  
 **Development branch:** preview  
@@ -15,7 +15,7 @@ The project has moved beyond documentation-only foundations. A static Cloudflare
 
 The dashboard is still a presentation shell. It does not yet display connected, reconciled personal holdings or connected market data. No market-data provider is connected, no strategy is activated, paper account bootstrap is implemented in Preview; no paper order-execution engine is implemented, no broker order integration exists, and no live trading is authorised.
 
-## Delivered foundations
+## Latest implementation update — 2026-12-23\n\n- TD-019 merged into Preview (PR #51). Migration 0005 applied and verified against Preview D1: source-artifact, cost-basis and provider-value observation tables plus six append-only triggers.\n- TD-020 adds a strict HDFC SKY AI CSV parser, non-persisting reconciliation preview, explicit confirmation endpoint and owner-only review page linked from the Investment Desk. CSV values are stored separately with `provider_ai_analysis` provenance and `unverified` confidence; the existing statement valuation and NSE price evidence are not updated.\n- Symbol matching is exact against the imported snapshot's canonical `symbol` field and quantity. Where the HDFC PDF importer has no resolved symbol, the CSV row is surfaced as unmatched rather than guessed.\n- TD-020 remains under CI and Preview validation; no Production or Production D1 changes.\n\n## Delivered foundations
 
 | Area | Current state | Evidence / notes |
 |---|---|---|
