@@ -240,3 +240,8 @@ The owner set a target of production-ready for limited private self-consumption 
 - D1 backup/restore, deployment rollback, access/security review and production smoke tests require evidence.
 
 The Dec 31 target does not override these gates. If a mandatory condition is not met, defer the release and keep production on the last verified version.
+
+
+### REL-025 source decision — 2026-12-23
+
+Upstox is selected as the private-use market-data provider, subject to the account's API access and OAuth setup. The official policy permits an individual to fetch and store data for their own analysis, backtesting and paper trading, but prohibits redistribution or display to other users. NSE website scraping is excluded. See [source decision](../market-data/upstox-private-use-decision.md). Automated daily refresh remains unimplemented and gated on credentials, instrument mapping, scheduler, D1 persistence and freshness tests.
