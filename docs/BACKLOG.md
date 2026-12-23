@@ -16,10 +16,10 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-002 | Correct valuation completeness semantics | Not started | Missing price/quantity, unresolved instrument and unreconciled holdings produce explicit incomplete/unresolved status and exception totals |
 | TD-003 | Complete ETF look-through concentration | Not started | Reliable dated constituents and weights contribute to single-name and sector exposure without double counting; incomplete look-through remains unknown |
 | TD-004 | Validate price provenance | Not started | A caller-supplied status alone cannot establish official EOD provenance; source and timestamp evidence are validated |
-| TD-005 | Secure owner portfolio import | In progress | Authenticated server-side HDFC PDF intake and validation merged in PR #42; owner-only upload/review UI, explicit confirmation and exception report remain |
+| TD-005 | Secure owner portfolio import | Preview implementation merged; deployment/owner validation pending | PR #42 server-side PDF intake; PR #44 non-persisting preview, owner review page, explicit confirmation and production-host import block. Verify deployed Preview and actual statement layout. |
 | TD-006 | D1 portfolio persistence and reconciliation | Foundation exists | Store immutable snapshots and positions; duplicate/idempotency controls; reconciliation status and audit trail; no silent overwrite |
 | TD-007 | Add operational status/API tests | Partially implemented | Test Access boundary, authorised API requests, unauthorised requests, D1 unavailable, malformed payloads and safe error responses |
-| TD-008 | Import and reconcile the owner's HDFC SKY holdings | Trusted PDF ingestion API merged into preview (PR #42); actual statement import pending | Owner-only upload/review UI; validate the actual 19-holding statement, verify ISIN and quantity buckets, server-calculated source digest, statement total and exceptions; explicit owner confirmation before immutable Preview D1 persistence; never store the statement or personal holdings in GitHub |
+| TD-008 | Import and reconcile the owner's HDFC SKY holdings | Upload/review workflow merged into Preview (PR #44); actual statement import pending | Verify deployed Preview UI; validate the actual 19-holding statement, ISINs, quantity buckets, server-calculated source digest, statement total and exceptions; explicit owner confirmation before immutable Preview D1 persistence; never store the statement or personal holdings in GitHub |
 | TD-009 | Investment Desk latest NSE EOD valuation | P0 — next | For every reconciled holding, resolve canonical NSE instrument identity and retrieve the latest permitted official NSE closing price; persist price date/time, source, retrieval time, checksum/reference and freshness; calculate holding and portfolio value; fail closed on missing/stale/ambiguous prices; no NSE website scraping or prohibited use |
 | TD-009A | Replace Investment Desk sample dashboard values | Blocked on TD-008/009 | Show actual holding quantities, latest official close, current value, invested value/P&L only where cost basis is independently reconciled, daily change where valid, portfolio allocation and exceptions; display exact as-of timestamp and source; remove sample values |
 | TD-009B | Provider permission and intraday quote decision | Gated | Keep EOD official NSE valuation as baseline; verify current data rights and account/API entitlements before any automated provider feed or intraday quote integration; read-only scope only; no order permissions |
@@ -81,3 +81,10 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 4. External licensing, account entitlements and regulatory checks are gates, not assumptions.
 5. Changes to owner-approved capital, risk limits, mandates or live-trading authority require explicit owner approval.
 6. When priorities change, update this file and the roadmap together.
+
+
+### TD-009 implementation update — 2026-12-23
+
+- PR #43 merged: generic stored filename; no user-supplied PDF filename is retained.
+- PR #44 merged: non-persisting authenticated PDF preview endpoint, owner review page linked from the dashboard, explicit confirmation workflow, preview/import SHA-256 comparison, and server-side Production-host import prohibition.
+- CI passed on the final PR #44 head. Actual statement upload, deployed Preview verification and owner review remain pending. No personal holdings have been imported.
