@@ -24,9 +24,9 @@ This roadmap is the sequencing view for delivery. The detailed phase exit criter
 | M3.1 | Paper-trading evidence | Planned | Minimum duration/trade sample and promotion evidence gates |
 | M4.0 | Controlled live pilot assessment | Not authorised | Separate explicit decision only after independent review and all prerequisites |
 
-## Current focus: backtesting evidence and Investment Desk integration
+## Current focus: broker-neutral Investment Desk ingestion and backtesting evidence
 
-M1.1 analytics is implemented in preview by PR #24 but is not yet promoted to production `main`. Production promotion requires a fresh review against current `main`, secure ingestion/persistence and validation with real reconciled holdings.
+M1.1 analytics is implemented in Preview by PR #24 but is not yet promoted to production `main`. The Investment Desk data boundary is now explicitly broker-neutral (TD-018): provider-specific files/APIs normalize into canonical instruments, positions, cost-basis and price observations with field-level provenance. HDFC SKY is the first adapter, not the core model. Production promotion requires a fresh review against current `main`, secure ingestion/persistence and validation with real reconciled holdings.
 
 Required corrections before acceptance:
 - Distinguish unresolved instrument count from positions that cannot be valued.

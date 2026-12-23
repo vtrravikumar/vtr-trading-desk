@@ -211,3 +211,12 @@ The owner requested that the Investment Desk be connected to latest available of
 - PR #49 merged into Preview as `5abf7dec0cea92545642571fca6396f90920be8f`. Validation passed: #51315440157 and #51315428628.
 - Awaiting Cloudflare Preview deployment from the merged Preview commit. After deployment, reload the page, select the same PDF and preview; expected API marker is `td013-preview-runtime-identity`, with file and buffer bytes both matching the browser file size. Then confirm to enrich the existing import.
 - No Production changes and no statement data writes were made by this fix.
+
+
+### Broker-neutral portfolio architecture (TD-018)
+
+- Added `docs/architecture/portfolio-data-architecture.md` defining provider adapters, canonical portfolio records, instrument identity resolution, field-level provenance/confidence, reconciliation, immutable observations and read-only permission boundaries.
+- HDFC SKY is explicitly the first provider adapter, not the system's canonical model. Future Zerodha/Groww/Upstox adapters must normalize into the same provider-neutral contract; dashboard and core calculations must not contain provider-specific branches.
+- HDFC SKY AI portfolio analysis is classified as provider-AI-derived data, not official transaction evidence. Its average price can become an owner-approved candidate cost-basis observation with that provenance retained.
+- Backlog TD-018 created. The existing TD-014 identifier is already assigned to deterministic Risk Wall, so AI CSV import will not reuse that ID.
+- Next implementation step: define and test the canonical import contract and generic CSV ingestion pipeline, then implement the HDFC SKY AI analysis CSV adapter and review UI on Preview only.
