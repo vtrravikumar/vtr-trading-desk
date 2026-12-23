@@ -159,3 +159,15 @@ The owner requested that the Investment Desk be connected to latest available of
 - The server now owns PDF intake, SHA-256 provenance, PDF.js text extraction and statement reconciliation. The old JSON endpoint accepting browser-supplied parsed positions and digest is no longer accepted.
 - CI run #178 (push) passed on the final branch head, including the Python contract suite and Node Pages Function suite with an end-to-end generated PDF fixture.
 - No actual owner statement has been imported yet. Upload/review UI, exact-statement compatibility validation and the NSE ISIN/price workflow remain open.
+
+
+### Owner-reviewed HDFC upload workflow (TD-009 / PR #44)
+
+- PR #43 privacy hardening merged into Preview as `b773d71c285b494ec6a3c7be07d10f398bfcbcfd`; uploaded filenames are replaced with a generic value before persistence.
+- PR #44 merged into Preview as `561a9382a76ecdf4a8b88470a8f7f4d93ab33a61`.
+- Added authenticated, same-origin `POST /api/portfolio/preview`. It parses and reconciles an HDFC PDF in memory and returns statement date, holding count, total, per-holding ISIN/quantity/close/value and server-computed SHA-256. It performs no D1 writes.
+- Added the owner review page at `/portfolio-import.html` and linked it from the Investment Desk holdings card. The page displays extracted rows and requires an explicit acknowledgement plus **Confirm import** before re-uploading the exact same browser File object to the persistence endpoint. The import response digest is checked against the reviewed preview digest.
+- The import API now rejects requests on the Production hostname, independently of the UI. Production import is disabled at the server boundary.
+- Contract Tests passed on the final PR #44 head (GitHub Actions runs #51305193666, #51305229469, #51305248669 and #51305264310).
+- This is a code/CI milestone only. No real owner PDF has been uploaded; no real holdings have been imported; Preview deployment and exact-layout compatibility with the owner's statement still need verification. Production `main` and Production D1 remain unchanged.
+- Next: verify the deployed Preview route while authenticated, upload the actual HDFC statement to Preview, inspect every extracted holding and reconciliation result, then explicitly confirm only if the review is correct.
