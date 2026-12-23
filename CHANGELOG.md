@@ -8,6 +8,7 @@ All notable project releases are documented here. Versions follow Semantic Versi
 - TD-008 authenticated server-side HDFC PDF upload, SHA-256 provenance, PDF.js extraction, reconciliation and privacy-minimised atomic import in Preview (PR #42).
 - TD-009 authenticated non-persisting HDFC PDF preview, owner review page, explicit import confirmation and dashboard entry point (PR #44).
 - TD-009a generated-PDF contract tests for preview reconciliation, privacy-minimised output, authentication/origin controls and Production import prohibition (PR #45).
+- TD-010 replace browser-oriented `pdfjs-dist` with pinned `pdfjs-serverless` 1.2.3 for Cloudflare Workers compatibility (PR #46).
 
 ### Security
 - Removed trust in browser-supplied statement rows and source digest; legacy JSON import requests are rejected.
