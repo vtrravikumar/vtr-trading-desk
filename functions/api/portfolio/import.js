@@ -1,122 +1,87 @@
-const MAX_BODY_BYTES = 256 * 1024;
+import { extractHdfcStatement, StatementParseError } from "./hdfc-parser.js";
+
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const REQUIRED_SOURCE = "hdfc_sky";
-
-function jsonError(error, status) {
-  return Response.json({ error }, { status });
+function jsonError(error, status) { return Response.json({ error }, { status }); }
+function safeFilename(value) {
+  const name = String(value || "hdfc-holding-statement.pdf").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 160);
+  return name.toLowerCase().endsWith(".pdf") ? name : "hdfc-holding-statement.pdf";
 }
-
-function decimal(value) {
-  if (typeof value !== "string" && typeof value !== "number") return null;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
+function validPosition(position) {
+  const fields = ["quantity_current", "quantity_free", "quantity_frozen", "closing_price_inr", "market_value_inr"];
+  if (!/^[A-Z0-9]{12}$/.test(position.isin || "")) return false;
+  if (fields.some((field) => !Number.isFinite(position[field]) || position[field] < 0)) return false;
+  if (Math.abs(position.quantity_current - position.quantity_free - position.quantity_frozen) > 0.000001) return false;
+  return Math.abs(position.quantity_current * position.closing_price_inr - position.market_value_inr) <= 0.02;
 }
-
-function validDigest(value) {
-  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-}
-
-function validateImport(body) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return "invalid_payload";
-  const allowed = new Set(["source", "source_sha256", "source_filename", "valuation_date", "reconciliation_status", "summary", "positions", "exceptions"]);
-  if (Object.keys(body).some((key) => !allowed.has(key))) return "unexpected_payload_field";
-  if (body.source !== REQUIRED_SOURCE || !validDigest(body.source_sha256)) return "invalid_source_provenance";
-  if (typeof body.source_filename !== "string" || !body.source_filename.toLowerCase().endsWith(".pdf") || body.source_filename.length > 160) return "invalid_source_filename";
-  if (typeof body.valuation_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.valuation_date) || Number.isNaN(Date.parse(body.valuation_date + "T00:00:00Z")) || new Date(body.valuation_date + "T00:00:00Z").toISOString().slice(0, 10) !== body.valuation_date) return "invalid_statement_date";
-  if (body.reconciliation_status !== "matched_to_statement") return "statement_not_reconciled";
-  if (!Array.isArray(body.positions) || body.positions.length < 1 || body.positions.length > 2000) return "invalid_holding_count";
-  if (!Array.isArray(body.exceptions) || body.exceptions.length !== 0) return "statement_has_exceptions";
-  const reported = decimal(body.summary?.reported_total_value_inr);
-  const calculated = decimal(body.summary?.calculated_total_value_inr);
-  const difference = decimal(body.summary?.difference_inr);
-  if (reported === null || calculated === null || difference === null ||
-      Math.abs(calculated - reported) > 0.01 ||
-      Math.abs(difference) > 0.01) return "statement_total_mismatch";
-  const seenIsins = new Set();
-  let sum = 0;
-  for (const row of body.positions) {
-    if (!row || !/^[A-Z0-9]{12}$/.test(row.isin || "") || seenIsins.has(row.isin)) return "invalid_or_duplicate_isin";
-    seenIsins.add(row.isin);
-    const quantity = decimal(row.quantity_current);
-    const free = decimal(row.quantity_free);
-    const frozen = decimal(row.quantity_frozen);
-    const price = decimal(row.closing_price_inr);
-    const value = decimal(row.market_value_inr);
-    if ([quantity, free, frozen, price, value].some((v) => v === null || v < 0) ||
-        quantity !== free + frozen || Math.abs(quantity * price - value) > 0.02) return "invalid_holding_values";
-    sum += value;
-  }
-  if (Math.abs(sum - reported) > 0.01) return "position_total_mismatch";
-  return null;
-}
-
 export async function onRequestPost({ request, env, data }) {
   if (!env.TRADING_DB) return jsonError("database_unavailable", 503);
   if (!data?.identity?.email) return jsonError("authentication_required", 401);
-  const origin = request.headers.get("Origin");
-  if (!origin || origin !== new URL(request.url).origin) return jsonError("same_origin_required", 403);
-  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
-    return jsonError("application_json_required", 415);
-  }
+  if (request.headers.get("Origin") !== new URL(request.url).origin) return jsonError("same_origin_required", 403);
+  if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("multipart/form-data;")) return jsonError("multipart_pdf_required", 415);
   const declaredLength = Number(request.headers.get("Content-Length") || 0);
-  if (declaredLength > MAX_BODY_BYTES) return jsonError("payload_too_large", 413);
-  let raw;
+  if (declaredLength > MAX_PDF_BYTES + 64 * 1024) return jsonError("payload_too_large", 413);
+  let form;
+  try { form = await request.formData(); } catch { return jsonError("invalid_multipart_body", 400); }
+  const file = form.get("statement");
+  if (!file || typeof file.arrayBuffer !== "function" || typeof file.name !== "string") return jsonError("statement_pdf_required", 400);
+  if (file.size < 8 || file.size > MAX_PDF_BYTES) return jsonError("invalid_pdf_size", 413);
+  if (form.getAll("statement").length !== 1 || [...form.keys()].some((key) => key !== "statement")) return jsonError("unexpected_upload_fields", 400);
+  let bytes;
+  try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return jsonError("pdf_read_failed", 400); }
+  if (bytes.length !== file.size || new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return jsonError("invalid_pdf", 422);
+  let digest;
   try {
-    raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return jsonError("payload_too_large", 413);
-  } catch {
-    return jsonError("invalid_request_body", 400);
+    const hash = await crypto.subtle.digest("SHA-256", bytes);
+    digest = [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch { return jsonError("source_digest_failed", 503); }
+  let parsed;
+  try { parsed = await extractHdfcStatement(bytes); }
+  catch (error) {
+    const code = error instanceof StatementParseError ? error.code : "pdf_unreadable";
+    return jsonError(code, 422);
   }
-  let body;
-  try { body = JSON.parse(raw); } catch { return jsonError("invalid_json", 400); }
-  const validationError = validateImport(body);
-  if (validationError) return jsonError(validationError, 422);
-
-  const db = env.TRADING_DB;
-  const now = new Date().toISOString();
-  const importId = crypto.randomUUID();
-  const snapshotId = crypto.randomUUID();
-  const status = "complete";
-  const reported = Number(body.summary.reported_total_value_inr);
+  if (!Array.isArray(parsed.positions) || parsed.positions.length < 1 || parsed.positions.length > 2000 ||
+      parsed.positions.some((position) => !validPosition(position)) ||
+      !Number.isFinite(parsed.reported_total_value_inr) ||
+      Math.abs(parsed.calculated_total_value_inr - parsed.reported_total_value_inr) > 0.01) {
+    return jsonError("statement_reconciliation_failed", 422);
+  }
+  const db = env.TRADING_DB, now = new Date().toISOString();
+  const importId = crypto.randomUUID(), snapshotId = crypto.randomUUID();
+  const reported = parsed.reported_total_value_inr;
   const statements = [
     db.prepare(`INSERT INTO portfolio_imports
       (import_id, source, statement_date, source_sha256, source_filename,
        reported_holding_value, parsed_holding_count, reconciliation_status,
        reconciliation_difference, imported_by, imported_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'matched', ?, ?, ?)`)
-      .bind(importId, REQUIRED_SOURCE, body.valuation_date, body.source_sha256,
-        body.source_filename, reported, body.positions.length,
-        Number(body.summary.difference_inr), data.identity.email, now),
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'matched', 0, ?, ?)`)
+      .bind(importId, REQUIRED_SOURCE, parsed.valuation_date, digest, safeFilename(file.name),
+        reported, parsed.positions.length, data.identity.email, now),
     db.prepare(`INSERT INTO portfolio_snapshots
       (snapshot_id, valuation_date, captured_at, source, source_reference,
        total_equity_value, completeness_status, exception_count)
-      VALUES (?, ?, ?, 'hdfc_sky', ?, ?, ?, 0)`)
-      .bind(snapshotId, body.valuation_date, now, importId, reported, status)
+      VALUES (?, ?, ?, 'hdfc_sky', ?, ?, 'complete', 0)`)
+      .bind(snapshotId, parsed.valuation_date, now, importId, reported)
   ];
-  for (const row of body.positions) {
-    const positionId = crypto.randomUUID();
+  for (const position of parsed.positions) {
     statements.push(db.prepare(`INSERT INTO portfolio_positions
       (position_id, snapshot_id, isin, symbol, quantity, average_cost,
        closing_price, market_value, valuation_status, asset_class, owner_classification)
       VALUES (?, ?, ?, NULL, ?, NULL, ?, ?, 'valued', 'unclassified', 'unclassified')`)
-      .bind(positionId, snapshotId, row.isin, Number(row.quantity_current),
-        Number(row.closing_price_inr), Number(row.market_value_inr)));
+      .bind(crypto.randomUUID(), snapshotId, position.isin, position.quantity_current,
+        position.closing_price_inr, position.market_value_inr));
   }
   try {
     await db.batch(statements);
     return Response.json({
-      status: "imported",
-      importId,
-      snapshotId,
-      statementDate: body.valuation_date,
-      holdingCount: body.positions.length,
-      statementValue: reported,
-      reconciliation: "matched",
-      importedBy: data.identity.email
+      status: "imported", importId, snapshotId, statementDate: parsed.valuation_date,
+      holdingCount: parsed.positions.length, statementValue: reported,
+      sourceSha256: digest, reconciliation: "matched"
     }, { status: 201 });
   } catch (error) {
-    const message = String(error?.message || "");
-    if (message.includes("UNIQUE")) return jsonError("statement_already_imported", 409);
-    console.error("Portfolio import failed", { type: error?.name || "Error" });
+    if (String(error?.message || "").includes("UNIQUE")) return jsonError("statement_already_imported", 409);
+    console.error("Portfolio PDF import failed", { type: error?.name || "Error" });
     return jsonError("portfolio_import_failed", 503);
   }
 }
