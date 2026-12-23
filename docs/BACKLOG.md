@@ -7,6 +7,8 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 ## P0 — Next / critical path
 
+| REL-037 | Market-wide NSE EOD marquee | In progress on Preview | Store all unique NSE CM `EQ` rows separately from portfolio valuations; display all NSE-listed equity symbols with close/change and highlight owned holdings; apply Preview migration 0006 and verify full-market import. |
+
 **Owner-approved sequencing change (2026-12-22):** Complete the Investment Desk first. Import and reconcile the owner's real HDFC SKY holdings, establish a permitted latest-NSE-price valuation pipeline, and replace dashboard sample values with timestamped, source-attributed portfolio values before resuming paper-order execution. Paper trading remains paused in the roadmap until this read-only Investment Desk milestone is accepted.
 
 
