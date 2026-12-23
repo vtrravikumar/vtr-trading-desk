@@ -38,7 +38,7 @@ export async function onRequestPost({ request, env, data }) {
     const hash = await crypto.subtle.digest("SHA-256", bytes);
     digest = [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   } catch { return jsonError("source_digest_failed", 503); }
-  if (digest !== expectedSha256) return jsonError("reviewed_pdf_digest_mismatch", 409);
+  if (digest !== expectedSha256) return Response.json({ error: "reviewed_pdf_digest_mismatch", expectedPrefix: expectedSha256.slice(0, 12), actualPrefix: digest.slice(0, 12), uploadedBytes: bytes.length }, { status: 409 });
   let parsed;
   try { parsed = await extractHdfcStatement(bytes); }
   catch (error) {
