@@ -88,7 +88,9 @@ test("PDF import rejects cross-origin requests without database writes", async (
 });
 test("PDF import rejects non-PDF uploads and never persists them", async () => {
   const db = fakeDb(), form = new FormData();
-  form.append("statement", new File(["not a pdf"], "holdings.pdf", { type: "application/pdf" }));
+  const invalidBytes = new TextEncoder().encode("not a pdf");
+  form.append("statement", new File([invalidBytes], "holdings.pdf", { type: "application/pdf" }));
+  form.append("expectedSha256", createHash("sha256").update(invalidBytes).digest("hex"));
   const request = new Request("https://preview.example/api/portfolio/import", {
     method: "POST", headers: { Origin: "https://preview.example" }, body: form });
   const response = await onRequestPost({ request, env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
