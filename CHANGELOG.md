@@ -5,6 +5,9 @@ All notable project releases are documented here. Versions follow Semantic Versi
 ## [Unreleased]
 
 ### Fixed
+- TD-012 add browser/server PDF byte-length and SHA-256 cross-checks plus safe digest-prefix diagnostics for HDFC confirmation mismatches; retain server-side rejection before persistence.
+
+### Fixed
 - TD-011 replace illustrative headline portfolio totals with reconciled statement value; make cost basis and P&L explicitly unavailable until acquisition-cost data exists.
 - TD-011 validate the preview SHA-256 inside the import API before any database write, and enrich existing identical imports with broker instrument descriptions rather than duplicating them.
 
