@@ -28,7 +28,7 @@
  <button id="importPrices" type="button" disabled>Confirm and save EOD prices</button>
  <p class="muted">This writes immutable price observations and a valuation to Preview D1 only. It does not overwrite HDFC statement or cost-basis records.</p>
 </div>
-<p class="notice">Preview does not save prices. Saving is a separate owner-confirmed action available only after all portfolio holdings reconcile unambiguously.</p></section>
+<p class="notice">The preview itself never writes to the database. After reviewing every matched holding, the owner-confirmed save records those portfolio prices and the full unique NSE EQ market for this session in Preview D1. Non-EQ instruments and duplicate-ISIN market rows are excluded from the market-wide ticker.</p></section>
 </main><script>
 const file=document.getElementById('csv'),filename=document.getElementById('sourceFilename'),button=document.getElementById('preview');
 const downloadDate=document.getElementById('downloadDate'),downloadLink=document.getElementById('downloadLink');
@@ -72,7 +72,7 @@ document.getElementById('importPrices').addEventListener('click',async()=>{
   body.append('snapshotId',latestPreview.snapshotId);body.append('priceDate',latestPreview.priceDate);
   const response=await fetch('/api/market-data/nse-eod-import',{method:'POST',body,cache:'no-store'});
   const result=await response.json();if(!response.ok)throw new Error(result.error||'EOD import failed');
-  document.getElementById('status').textContent='Saved '+result.pricedPositions+' EOD prices for '+result.priceDate+'. Preview D1 valuation created; no HDFC statement values were overwritten.';
+  document.getElementById('status').textContent='Saved '+result.pricedPositions+' portfolio prices and '+result.marketEquityRows.toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. Preview D1 valuation created; no HDFC statement values were overwritten.';
   document.getElementById('confirmImport').classList.add('hidden');
  }catch(error){document.getElementById('status').textContent='Could not save EOD prices: '+error.message;saveButton.disabled=false;}
  finally{saveButton.textContent='Confirm and save EOD prices';}
