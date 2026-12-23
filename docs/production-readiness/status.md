@@ -52,12 +52,12 @@ There is no connected production market-data provider, no paper order-execution 
 ### Investment Desk update — 2026-12-23
 
 - Preview-only authenticated HDFC statement import endpoint committed at `functions/api/portfolio/import.js`.
-- Import validation covers owner identity, same-origin requests, bounded JSON payload, source provenance fields, statement date/total reconciliation, 19 unique ISINs, quantity buckets and per-position value checks.
+- Preview JSON prototype validates owner identity, same-origin requests, bounded payloads, statement date/total reconciliation, unique ISINs, quantity buckets and per-position value checks. It does not independently verify the supplied PDF or parse it server-side, so it is not approved for real-statement ingestion.
 - Preview CI passed on commit `837ffe771878d6a5e705d3ad43ada43c03d0bb29`: Python contract tests passed; Node Pages Function tests passed. Import validation now supports subsequent statement dates and changing holding counts, with strict calendar-date and value reconciliation checks.
 - Test fixture isolation defect fixed; no production changes.
 - Migration `0003_investment_desk_valuation.sql` is committed to Preview but has **not** yet been applied to Preview D1. No holdings have been imported.
-- Before applying the migration or importing real holdings, perform a schema compatibility review against the deployed Preview D1 database and ensure the import payload is generated from the actual owner-provided statement. The endpoint validates supplied source digest and reconciliation fields but does not independently parse the uploaded PDF; this provenance boundary must be addressed in the import UI/workflow.
-- Next: complete that review, then apply migration 0003 to Preview D1, import and reconcile the statement, and proceed to permitted NSE EOD price ingestion.
+- Before applying migration 0003 or importing real holdings, implement a trusted raw-PDF upload and server-side digest/extraction/parser path, then perform a schema compatibility review against Preview D1. A client-supplied hash and parsed JSON are not sufficient provenance. The endpoint must remain unused for real statements until this is complete.
+- Next: implement and test trusted PDF ingestion; then review/apply migration 0003 to Preview D1, import and reconcile the statement, and proceed to permitted NSE EOD price ingestion.
 
 ### In progress
 
