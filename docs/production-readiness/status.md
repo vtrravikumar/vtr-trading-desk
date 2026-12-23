@@ -189,5 +189,5 @@ The owner requested that the Investment Desk be connected to latest available of
 - Added migration `0004_portfolio_instrument_names.sql`; parser retains HDFC's printed security description separately from the future NSE trading symbol mapping.
 - Re-uploading the exact same statement digest enriches instrument descriptions in the existing snapshot rather than creating a duplicate import.
 - PR #47 merged into Preview as `5ff577d353565bae019e365b5ac443f64bc13b4a`; CI passed (#51312910916, #51312893406).
-- **Pending operator step:** apply migration 0004 to Preview D1 before the next Cloudflare deployment. Then upload the same PDF again to enrich the existing 19-position snapshot; no duplicate snapshot should be created.
+- **Preview D1 migration 0004:** owner confirmed the SQL migration has been run. GitHub Preview branch CI passed after merge (#51313034356). Cloudflare Pages deployment/runtime has not yet been independently verified. Next: confirm the new Preview build is live, then upload the same PDF again to enrich the existing 19-position snapshot; no duplicate snapshot should be created.
 - No Production D1 migration, no `main` changes, and no Production import.
