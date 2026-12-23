@@ -1,4 +1,4 @@
-import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
+import * as pdfjs from "pdfjs-serverless";
 
 const MAX_PAGES = 40;
 const MAX_EXTRACTED_CHARS = 2 * 1024 * 1024;
