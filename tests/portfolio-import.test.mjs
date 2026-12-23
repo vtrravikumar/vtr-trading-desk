@@ -109,3 +109,30 @@ test("portfolio import rejects quantity/value inconsistencies", async () => {
   assert.equal((await response.json()).error, "invalid_holding_values");
   assert.equal(db.batches.length, 0);
 });
+
+test("portfolio import accepts a later reconciled statement date and value", async () => {
+  const db = fakeDb();
+  const nextStatement = payload();
+  nextStatement.valuation_date = "2027-01-05";
+  const response = await onRequestPost({
+    request: request(nextStatement), env: { TRADING_DB: db },
+    data: { identity: { email: "owner@example.test" } }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(body.statementDate, "2027-01-05");
+  assert.equal(body.statementValue, total);
+});
+
+test("portfolio import rejects impossible calendar dates", async () => {
+  const db = fakeDb();
+  const invalid = payload();
+  invalid.valuation_date = "2026-02-31";
+  const response = await onRequestPost({
+    request: request(invalid), env: { TRADING_DB: db },
+    data: { identity: { email: "owner@example.test" } }
+  });
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error, "invalid_statement_date");
+  assert.equal(db.batches.length, 0);
+});
