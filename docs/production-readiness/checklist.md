@@ -40,7 +40,9 @@ Passing these gates establishes readiness only for the approved paper-trading sc
 - [x] Incomplete and unresolved valuation states; suppress authoritative totals/alerts when required inputs are incomplete.
 - [ ] Connect and verify authoritative daily market prices for every reconciled holding, including source, timestamp, freshness and missing-price exceptions.
 - [ ] Connect reliable ETF constituents, weights and AUM data.
-- [ ] Implement secure owner-controlled portfolio import and reconciliation workflow.
+- [ ] Implement secure owner-controlled portfolio import and reconciliation workflow. (Authenticated API validation exists; PDF-to-import provenance workflow remains incomplete.)
+- [x] Provide an authenticated read API for the latest snapshot and its positions, including completeness and provenance metadata.
+- [x] Connect a holdings table in the dashboard to the authenticated portfolio API; show explicit empty/incomplete states rather than sample holdings.
 - [ ] Import the latest HDFC SKY statement and reconcile all 19 holdings against statement totals and quantity buckets.
 - [ ] Persist an immutable reconciled holdings snapshot in Preview D1 without committing personal data to GitHub.
 - [ ] Resolve every holding to a canonical NSE instrument identity using ISIN and verified symbol mapping.
