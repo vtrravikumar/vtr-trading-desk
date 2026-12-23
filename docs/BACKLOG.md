@@ -1,6 +1,6 @@
 # Engineering Backlog
 
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-23  
 **Current production version:** `0.1.0`
 
 This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
@@ -16,10 +16,10 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-002 | Correct valuation completeness semantics | Not started | Missing price/quantity, unresolved instrument and unreconciled holdings produce explicit incomplete/unresolved status and exception totals |
 | TD-003 | Complete ETF look-through concentration | Not started | Reliable dated constituents and weights contribute to single-name and sector exposure without double counting; incomplete look-through remains unknown |
 | TD-004 | Validate price provenance | Not started | A caller-supplied status alone cannot establish official EOD provenance; source and timestamp evidence are validated |
-| TD-005 | Secure owner portfolio import | Not started | Access-protected CSV/XLSX/PDF import, strict validation, preview, exception report and explicit owner confirmation before persistence |
+| TD-005 | Secure owner portfolio import | In progress | Authenticated server-side HDFC PDF intake and validation merged in PR #42; owner-only upload/review UI, explicit confirmation and exception report remain |
 | TD-006 | D1 portfolio persistence and reconciliation | Foundation exists | Store immutable snapshots and positions; duplicate/idempotency controls; reconciliation status and audit trail; no silent overwrite |
 | TD-007 | Add operational status/API tests | Partially implemented | Test Access boundary, authorised API requests, unauthorised requests, D1 unavailable, malformed payloads and safe error responses |
-| TD-008 | Import and reconcile the owner's HDFC SKY holdings | Parser foundation exists; latest 18-Dec-2026 statement identified | Owner-controlled import of 19 holdings; verify ISIN, current/free/frozen/pledged quantities, source digest, statement total and exceptions; persist a reconciled immutable snapshot in Preview D1; never store the statement or personal holdings in GitHub |
+| TD-008 | Import and reconcile the owner's HDFC SKY holdings | Trusted PDF ingestion API merged into preview (PR #42); actual statement import pending | Owner-only upload/review UI; validate the actual 19-holding statement, verify ISIN and quantity buckets, server-calculated source digest, statement total and exceptions; explicit owner confirmation before immutable Preview D1 persistence; never store the statement or personal holdings in GitHub |
 | TD-009 | Investment Desk latest NSE EOD valuation | P0 — next | For every reconciled holding, resolve canonical NSE instrument identity and retrieve the latest permitted official NSE closing price; persist price date/time, source, retrieval time, checksum/reference and freshness; calculate holding and portfolio value; fail closed on missing/stale/ambiguous prices; no NSE website scraping or prohibited use |
 | TD-009A | Replace Investment Desk sample dashboard values | Blocked on TD-008/009 | Show actual holding quantities, latest official close, current value, invested value/P&L only where cost basis is independently reconciled, daily change where valid, portfolio allocation and exceptions; display exact as-of timestamp and source; remove sample values |
 | TD-009B | Provider permission and intraday quote decision | Gated | Keep EOD official NSE valuation as baseline; verify current data rights and account/API entitlements before any automated provider feed or intraday quote integration; read-only scope only; no order permissions |
