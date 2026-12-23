@@ -2,7 +2,18 @@
 
 All notable project releases are documented here. Versions follow Semantic Versioning (SemVer).
 
-## [Unreleased]\n\n### Added\n- TD-008 authenticated server-side HDFC PDF upload, SHA-256 provenance, PDF.js extraction, reconciliation and privacy-minimised atomic import in Preview (PR #42).\n- End-to-end generated PDF import test and CI dependency installation.\n\n### Security\n- Removed trust in browser-supplied statement rows and source digest; legacy JSON import requests are rejected.\n\n## [0.1.0] - 2026-12-21
+## [Unreleased]
+
+### Added
+- TD-008 authenticated server-side HDFC PDF upload, SHA-256 provenance, PDF.js extraction, reconciliation and privacy-minimised atomic import in Preview (PR #42).
+- TD-009 authenticated non-persisting HDFC PDF preview, owner review page, explicit import confirmation and dashboard entry point (PR #44).
+
+### Security
+- Removed trust in browser-supplied statement rows and source digest; legacy JSON import requests are rejected.
+- Replaced uploaded PDF filenames with a generic stored filename (PR #43).
+- Disabled portfolio imports at the server boundary on the Production hostname.
+
+## [0.1.0] - 2026-12-21
 
 First versioned baseline.
 
@@ -19,4 +30,3 @@ First versioned baseline.
 - Dashboard portfolio figures remain illustrative until authenticated portfolio ingestion is connected.
 - No live market-data feed, broker order integration or live trading.
 - Portfolio analytics and risk-engine integration remain under development.
-
