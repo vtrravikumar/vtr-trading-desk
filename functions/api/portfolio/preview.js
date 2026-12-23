@@ -45,6 +45,7 @@ export async function onRequestPost({ request, data }) {
     calculatedValue: parsed.calculated_total_value_inr,
     reconciliation: "matched",
     sourceSha256,
+    fileSize: bytes.length,
     positions: parsed.positions.map((position) => ({
       isin: position.isin,
       instrumentName: position.instrument_name,
