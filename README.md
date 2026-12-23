@@ -50,7 +50,7 @@ See [Phased Delivery Roadmap](docs/roadmap/phases.md), [dated v1.0 plan](docs/ro
 
 ## Important boundaries
 
-V1.0 is intended for private self-consumption, not public SaaS or live trading. No broker order integration or AI execution authority is in scope. For owner-only private use, Upstox is the selected market-data API subject to account authorisation and OAuth. Its data cannot be displayed to or redistributed to other users. NSE website scraping is prohibited and excluded. Automated daily ingestion is not yet operational; see the [market-data decision](docs/market-data/upstox-private-use-decision.md). Backtested performance does not guarantee future profitability.
+V1.0 is intended for private self-consumption, not public SaaS or live trading. No broker order integration or AI execution authority is in scope. For owner-only private use, Upstox is the selected market-data API using the read-only Analytics Token; no OAuth app is required for initial market-data access. Its data cannot be displayed to or redistributed to other users. NSE website scraping is prohibited and excluded. Automated daily ingestion is not yet operational; see the [market-data decision](docs/market-data/upstox-private-use-decision.md). Backtested performance does not guarantee future profitability.
 
 ## Development workflow
 
