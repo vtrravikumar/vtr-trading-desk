@@ -21,11 +21,12 @@ test("NSE EOD preview rejects unauthenticated and cross-origin requests",async()
  assert.equal((await onRequestPost({request:request(),env:{TRADING_DB:db()}})).status,401);
  assert.equal((await onRequestPost({request:request(csv,undefined,"https://evil.example"),env:{TRADING_DB:db()},data:{identity:{email:"owner@example.test"}}})).status,403);
 });
-test("NSE EOD preview rejects invalid filename and duplicate ISINs",async()=>{
+test("NSE EOD preview rejects invalid filename but reports duplicate ISINs as row exceptions",async()=>{
  const ctx={env:{TRADING_DB:db()},data:{identity:{email:"owner@example.test"}}};
  assert.equal((await onRequestPost({...ctx,request:request(csv,"bad.csv")})).status,422);
  const duplicate=[headers.join(","),csv.split("\n")[1],csv.split("\n")[1]].join("\n");
- assert.equal((await onRequestPost({...ctx,request:request(duplicate)})).status,422);
+ const response=await onRequestPost({...ctx,request:request(duplicate)});const body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.exceptions,2);assert.equal(body.rows[0].status,"duplicate_in_bhavcopy");assert.equal(body.rows[1].status,"duplicate_in_bhavcopy");
 });
 test("NSE EOD preview rejects mismatched trade dates",async()=>{
  const bad=csv.replaceAll("2026-12-22","2026-12-23");
