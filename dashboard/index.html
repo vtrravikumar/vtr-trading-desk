@@ -15,6 +15,8 @@
 .eod-marquee-items{display:flex;align-items:center;flex:none;min-width:max-content;animation:eod-scroll 65s linear infinite}
 .eod-marquee:hover .eod-marquee-items{animation-play-state:paused}
 .eod-marquee-item{display:flex;align-items:center;gap:10px;padding:13px 22px;border-right:1px solid #26364d}
+.eod-marquee-item.portfolio-holding{background:#1a3047;box-shadow:inset 0 -2px 0 #76a9fa}
+.eod-marquee-flag{font-size:9px;color:#9bc4ff;border:1px solid #41638a;border-radius:10px;padding:1px 5px}
 .eod-marquee-symbol{font-weight:700}.eod-marquee-price,.eod-marquee-change{font-variant-numeric:tabular-nums}
 .eod-marquee-change{font-size:12px}
 @keyframes eod-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -28,9 +30,9 @@
 <nav class="tabs" aria-label="Desk navigation"><button class="tab active" data-view="investment">Investment Desk</button><button class="tab" data-view="trading">Trading Desk</button><button class="tab" data-view="system">System Health</button></nav>
 <section id="investment">
 <p class="desk-note">Long-term portfolio oversight · Read-only · HDFC statement values with separately sourced cost-basis observations and explicit confidence labels.</p>
-<div class="eod-marquee" id="eod-marquee" aria-label="Verified end-of-day portfolio prices">
- <div class="eod-marquee-head"><span class="eod-marquee-title">Portfolio EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting verified EOD valuation</span></div>
- <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No verified EOD prices yet. Complete an owner-confirmed valuation to activate this ticker.</span></div></div></div>
+<div class="eod-marquee" id="eod-marquee" aria-label="Verified NSE equity end-of-day market prices">
+ <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting verified EOD valuation</span></div>
+ <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div></div></div>
 </div>
 <div class="grid">
 <div class="card"><div class="label">Portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
@@ -184,23 +186,29 @@ async function refreshEodMarquee(){
  try{
   const response=await fetch('/api/portfolio/eod-marquee',{headers:{Accept:'application/json'},cache:'no-store'});
   if(response.status===401||response.status===403){meta.textContent='Owner sign-in required';return;}
-  if(!response.ok)throw new Error('EOD valuation unavailable');
+  if(!response.ok)throw new Error('EOD market data unavailable');
   const data=await response.json();
-  if(!data.positions?.length){meta.textContent='Awaiting verified EOD valuation';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No verified EOD prices yet. Complete an owner-confirmed valuation to activate this ticker.</span></div>';return;}
-  meta.textContent='EOD · '+data.valuation.date+' · '+data.positionCount+' priced holdings'+(data.complete?'':' · partial valuation');
+  if(!data.marketRows?.length){meta.textContent='Awaiting market-wide NSE EQ EOD import';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div>';return;}
+  meta.textContent='EOD · '+data.market.date+' · '+data.market.count.toLocaleString('en-IN')+' NSE EQ stocks · '+data.market.portfolioCount+' portfolio holdings highlighted';
   const money=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-  track.replaceChildren();
-  const appendItems=()=>data.positions.forEach(item=>{
-   const node=document.createElement('div');node.className='eod-marquee-item';
-   const symbol=document.createElement('span');symbol.className='eod-marquee-symbol';symbol.textContent=item.symbol||item.name||item.isin;
+  const fragment=document.createDocumentFragment();
+  for(const item of data.marketRows){
+   const node=document.createElement('div');node.className='eod-marquee-item'+(item.isPortfolio?' portfolio-holding':'');
+   const symbol=document.createElement('span');symbol.className='eod-marquee-symbol';symbol.textContent=item.symbol;
    const price=document.createElement('span');price.className='eod-marquee-price';price.textContent=money(item.closePrice);
    const change=document.createElement('span');change.className='eod-marquee-change';
    if(item.change==null){change.textContent='Change n/a';}
    else{change.textContent=(item.change>=0?'▲ +':'▼ −')+money(Math.abs(item.change))+' ('+(item.change>=0?'+':'')+Number(item.changePercent).toFixed(2)+'%)';change.classList.add(item.change>=0?'green':'red');}
-   node.append(symbol,price,change);track.append(node);
-  });
-  appendItems();if(data.positions.length>1)appendItems();
- }catch(error){meta.textContent='EOD ticker unavailable';}
+   node.append(symbol,price,change);
+   if(item.isPortfolio){const flag=document.createElement('span');flag.className='eod-marquee-flag';flag.textContent='HELD';node.append(flag);}
+   fragment.append(node);
+  }
+  track.replaceChildren(fragment);
+  if(data.marketRows.length>1){
+   const clone=track.cloneNode(true);clone.removeAttribute('id');clone.setAttribute('aria-hidden','true');
+   track.parentElement.append(clone);
+  }
+ }catch(error){meta.textContent='NSE EOD ticker unavailable';}
 }
 refreshEodMarquee();
 </script>
