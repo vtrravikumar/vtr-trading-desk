@@ -8,11 +8,11 @@ export async function onRequestGet({ env, data }) {
     ).first();
     if (!snapshot) return Response.json({ status: "empty", complete: false, positions: [], message: "No portfolio statement has been imported." });
     const result = await env.TRADING_DB.prepare(
-      `SELECT position_id, isin, symbol, quantity, average_cost, closing_price, market_value, valuation_status, asset_class, sector, owner_classification
+      `SELECT position_id, isin, symbol, instrument_name, quantity, average_cost, closing_price, market_value, valuation_status, asset_class, sector, owner_classification
        FROM portfolio_positions WHERE snapshot_id = ? ORDER BY COALESCE(symbol, isin)`
     ).bind(snapshot.snapshot_id).all();
     const positions = (result.results || []).map((row) => ({
-      id: row.position_id, isin: row.isin, symbol: row.symbol,
+      id: row.position_id, isin: row.isin, symbol: row.symbol, instrumentName: row.instrument_name,
       quantity: row.quantity, averageCost: row.average_cost,
       closePrice: row.closing_price, marketValue: row.market_value,
       valuationStatus: row.valuation_status, assetClass: row.asset_class,
