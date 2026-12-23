@@ -25,13 +25,13 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 - Preview dashboard screenshot confirms the new fields are visible. System Health status labels were corrected in Preview by PR #56 and the deployed screen is visible.
 - Preview-only changes. Production branch and Production D1 untouched.
 
-## REL-037 — Market-wide NSE EOD marquee (in progress)
+## REL-037 — Market-wide NSE EOD marquee (merged to Preview)
 
 - Scope: all unique NSE CM cash-market equity rows with series `EQ`; ETFs, bonds, REITs and other series are excluded.
 - Owner-confirmed Bhavcopy import will append every valid unique EQ price to a separate `nse_market_eod_prices` table, while portfolio observations and valuation remain separate.
 - Investment Desk ticker will show all NSE EQ symbols, EOD close and day change; the user's own holdings are highlighted.
 - Source remains manually uploaded NSE CM final Bhavcopy; no automated download or redistribution.
-- Preview D1 migration 0006 and CI/deployment verification are required before owner testing. Production remains untouched.
+- PR #71 merged to Preview (merge commit `8f3703fe`). Contract Tests run #301 passed; Cloudflare Preview deployment succeeded. Migration 0006 was applied and verified in Preview D1; table and append-only triggers exist, with zero market rows pending the first owner-confirmed import. Production remains untouched.
 
 ## Delivered foundations
 
