@@ -132,3 +132,12 @@ Target: production-ready for limited private self-consumption by 2026-12-31; tar
 - No live trading or broker order integration in v1.0.
 - Automated NSE EOD ingestion only after current rights/permissions are confirmed; otherwise explicitly support manual/imported data mode.
 - Paper trading is not called operational until order lifecycle, RiskWall integration, idempotency, ledger reconciliation and restart recovery are tested.
+
+
+### V1.0 execution update — 2026-12-23
+
+To avoid colliding with existing TD work-item identifiers, the dated release milestones use the `REL-0xx` namespace in the v1.0 plan.
+
+- REL-023: roadmap, status and System Health corrections merged (PRs #55 and #56).
+- REL-024: portfolio summary regression coverage and a confidence-label correction are in progress. The API no longer reports `statement` confidence when no position has any cost basis. Tests cover AI-imported and statement cost basis, P&L arithmetic, missing market values and incomplete snapshots.
+- Preview remains the only target; no Production/D1 changes.
