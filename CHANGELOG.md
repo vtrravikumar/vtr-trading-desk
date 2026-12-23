@@ -2,7 +2,7 @@
 
 All notable project releases are documented here. Versions follow Semantic Versioning (SemVer).
 
-## [0.1.0] - 2026-12-21
+## [Unreleased]\n\n### Added\n- TD-008 authenticated server-side HDFC PDF upload, SHA-256 provenance, PDF.js extraction, reconciliation and privacy-minimised atomic import in Preview (PR #42).\n- End-to-end generated PDF import test and CI dependency installation.\n\n### Security\n- Removed trust in browser-supplied statement rows and source digest; legacy JSON import requests are rejected.\n\n## [0.1.0] - 2026-12-21
 
 First versioned baseline.
 
