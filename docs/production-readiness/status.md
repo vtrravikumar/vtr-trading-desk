@@ -171,3 +171,12 @@ The owner requested that the Investment Desk be connected to latest available of
 - Contract Tests passed on the final PR #44 head (GitHub Actions runs #51305193666, #51305229469, #51305248669 and #51305264310). PR #45 then added direct preview-endpoint contract tests plus a Production import-block test; PR #45 merged as `bb45d4cf1135dca3f32926b55de542b4dc4e3f7e`, with CI runs #51305522398 and #51305545568 passing.
 - This is a code/CI milestone only. No real owner PDF has been uploaded; no real holdings have been imported; Preview deployment and exact-layout compatibility with the owner's statement still need verification. Production `main` and Production D1 remain unchanged.
 - Next: verify the deployed Preview route while authenticated, upload the actual HDFC statement to Preview, inspect every extracted holding and reconciliation result, then explicitly confirm only if the review is correct.
+
+
+### Cloudflare PDF runtime compatibility (TD-010 / PR #46)
+
+- Cloudflare deployment log showed `DOMMatrix is not defined` while initialising the bundled `pdfjs-dist` runtime, after dependency installation and Worker compilation succeeded.
+- Replaced standard PDF.js import with pinned `pdfjs-serverless@1.2.3`, an edge/serverless distribution with Worker-compatible runtime shims.
+- PR #46 merged into Preview as `9a5b4a650cb180d5e7c92f881877766f462cd9a1`. GitHub Actions PR validation passed: #51311361583.
+- Cloudflare deployment must now be retried to validate actual Pages Function initialisation. Do not treat Node contract tests as proof of a successful Cloudflare deployment.
+- Production `main` and Production D1 remain unchanged. No actual HDFC statement uploaded or imported.
