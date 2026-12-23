@@ -191,3 +191,13 @@ The owner requested that the Investment Desk be connected to latest available of
 - PR #47 merged into Preview as `5ff577d353565bae019e365b5ac443f64bc13b4a`; CI passed (#51312910916, #51312893406).
 - **Preview D1 migration 0004:** owner confirmed the SQL migration has been run. GitHub Preview branch CI passed after merge (#51313034356). Cloudflare Pages deployment/runtime has not yet been independently verified. Next: confirm the new Preview build is live, then upload the same PDF again to enrich the existing 19-position snapshot; no duplicate snapshot should be created.
 - No Production D1 migration, no `main` changes, and no Production import.
+
+
+### HDFC digest mismatch diagnostics (TD-012 / PR #48)
+
+- Owner reported `reviewed_pdf_digest_mismatch` after a successful statement preview. The import API rejects this before D1 writes, so the failed confirmation does not create another snapshot.
+- Added browser-side SHA-256 and byte-length verification against the preview response before enabling review confirmation.
+- Added safe expected/actual digest prefixes and uploaded byte length to the server mismatch response for diagnosis; full digests and PDF content are not exposed.
+- PR #48 merged into Preview as `8cdd617f87dc16754a0f9a1f7dd316850783344c`; GitHub Actions validation passed (#51314627760).
+- Next acceptance check: wait for Cloudflare Preview deployment, reload the import page, select the same PDF and run Preview. If browser/server fingerprint check fails, capture its message; if Preview succeeds, confirm and capture any server digest prefixes if mismatch persists.
+- No Production changes and no statement data changes in this diagnostic fix.
