@@ -56,10 +56,19 @@ export async function onRequestPost({request,env,data}){
  if(already)return fail("source_already_imported",409);
  const valuationId=crypto.randomUUID(),now=new Date().toISOString();
  const total=matched.reduce((sum,x)=>sum+Number(x.position.quantity)*x.price.close,0);
+ const equityRows=rows.filter(row=>row.series==="EQ"&&!row.duplicate);
+ if(!equityRows.length)return fail("no_unambiguous_nse_eq_rows",422);
  const statements=[];
  for(const x of matched){
   statements.push(db.prepare("INSERT INTO portfolio_price_observations (observation_id,isin,symbol,series,price_date,close_price,previous_close,source,source_filename,source_sha256,observed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
    .bind(crypto.randomUUID(),x.price.isin,x.price.symbol,x.price.series,expectedDate,x.price.close,x.price.previous,"nse_udiff_final_bhavcopy",filename,actualSha,now));
+ }
+ // Multi-row statements keep the full NSE EQ universe within SQLite's bind-variable limit.
+ for(let offset=0;offset<equityRows.length;offset+=50){
+  const chunk=equityRows.slice(offset,offset+50);
+  const values=chunk.map(()=>"(?,?,?,?,?,?,?,?,?,?,?,?)").join(",");
+  const bindings=chunk.flatMap(row=>[crypto.randomUUID(),expectedDate,row.isin,row.symbol,"EQ",row.close,row.previous,row.volume,"nse_udiff_final_bhavcopy",filename,actualSha,now]);
+  statements.push(db.prepare("INSERT INTO nse_market_eod_prices (market_price_id,price_date,isin,symbol,series,close_price,previous_close,traded_volume,source,source_filename,source_sha256,imported_at) VALUES "+values).bind(...bindings));
  }
  statements.push(db.prepare("INSERT INTO portfolio_valuations (valuation_id,import_id,valuation_date,calculated_at,total_market_value,valued_position_count,unresolved_position_count,completeness_status,price_source) VALUES (?,?,?,?,?,?,?,?,?)")
   .bind(valuationId,latestImport.import_id,expectedDate,now,total,matched.length,0,"complete","nse_udiff_final_bhavcopy"));
@@ -68,5 +77,5 @@ export async function onRequestPost({request,env,data}){
    .bind(valuationId,x.position.position_id,x.price.isin,Number(x.position.quantity),x.price.close,expectedDate,Number(x.position.quantity)*x.price.close,"valued"));
  }
  try{await db.batch(statements);}catch(e){console.error("EOD valuation batch failed",{type:e?.name||"Error"});return fail("eod_import_not_committed",409);}
- return Response.json({status:"imported",valuationId,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,totalMarketValue:total,importedAt:now});
+ return Response.json({status:"imported",valuationId,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,duplicateEquityRows:rows.filter(row=>row.series==="EQ"&&row.duplicate).length,totalMarketValue:total,importedAt:now});
 }
