@@ -75,7 +75,7 @@ export async function onRequestPost({ request, env, data }) {
     return { ...row, status: "matched", positionId: matches[0].position_id, quantity: matches[0].quantity };
   });
   return Response.json({
-    status: "preview_only", snapshotId: snapshot.snapshot_id, portfolioStatementDate: snapshot.valuation_date,
+    status: "preview_only", snapshotId: snapshot.snapshot_id, portfolioStatementDate: snapshot.valuation_date, portfolioPositionCount: positions.length,
     priceDate: rows[0].tradeDate, sourceFilename, sourceSha256,
     matched: results.filter(row => row.status === "matched").length,
     exceptions: results.filter(row => row.status !== "matched").length,
