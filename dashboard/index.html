@@ -16,7 +16,7 @@
 <header class="top"><div class="brand"><div class="mark">VTR</div><div><h1>Trading Desk</h1><p>Research • Portfolio intelligence • Risk-first trading</p></div></div><div class="status" id="environment-badge">● ENVIRONMENT · SAMPLE DATA</div></header>
 <nav class="tabs" aria-label="Desk navigation"><button class="tab active" data-view="investment">Investment Desk</button><button class="tab" data-view="trading">Trading Desk</button><button class="tab" data-view="system">System Health</button></nav>
 <section id="investment">
-<p class="desk-note">Long-term portfolio oversight · Read-only · Values below are illustrative, not connected to your holdings.</p>
+<p class="desk-note">Long-term portfolio oversight · Read-only · Statement-backed holdings and value; cost basis and market history are not yet available.</p>
 <div class="grid">
 <div class="card"><div class="label">Portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
 <div class="card"><div class="label">Invested amount</div><div class="value" id="portfolio-cost">—</div><div class="sub">Cost basis not supplied in holding statement</div></div>
@@ -43,9 +43,9 @@
 </div>
 <script>
 const isProduction=location.hostname==='trading.vtrrk.in';
-document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · SAMPLE DATA';
+document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · PORTFOLIO SNAPSHOT';
 document.getElementById('component-build-label').textContent=isProduction?'Production deployment':'Preview deployment';
-document.getElementById('environment-notice').textContent=(isProduction?'Production environment. ':'Preview environment. ')+'All displayed portfolio and market figures are illustrative sample values. No personal holdings, live market feed, broker account, or order execution is connected.';
+document.getElementById('environment-notice').textContent=(isProduction?'Production environment. ':'Preview environment. ')+'Portfolio value and holdings reflect the latest reconciled HDFC statement when available. Cost basis, price history and asset allocation remain unavailable or illustrative until their data sources are connected. No live orders are enabled.';
 const tabs=[...document.querySelectorAll('.tab')];
 tabs.forEach(btn=>btn.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===btn));['investment','trading','system'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.view));}));
 const setApiStatus=(id,ledId,message,ok)=>{document.getElementById(id).textContent=message;document.getElementById(ledId).classList.toggle('ok',Boolean(ok));};
