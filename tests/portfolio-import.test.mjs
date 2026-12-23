@@ -32,6 +32,21 @@ test("HDFC parser rejects mismatched totals, duplicate ISINs and malformed dates
   assert.throws(() => parseHdfcText(statementText.replace("INE263A01024", "INE947N01017")), StatementParseError);
   assert.throws(() => parseHdfcText(statementText.replace("18-Dec-2026", "31-Feb-2026")), StatementParseError);
 });
+test("server extracts and imports a real PDF with a server-calculated digest", async () => {
+  const db = fakeDb();
+  const response = await onRequestPost({
+    request: upload(makePdf(statementText.split("\\n"))),
+    env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 201);
+  assert.equal(body.status, "imported");
+  assert.equal(body.holdingCount, 2);
+  assert.equal(body.statementDate, "2026-12-18");
+  assert.match(body.sourceSha256, /^[a-f0-9]{64}$/);
+  assert.equal(db.batches.length, 1);
+  assert.equal(db.batches[0].length, 4);
+});
 test("PDF import requires authenticated owner identity", async () => {
   const response = await onRequestPost({ request: upload(fakePdf()), env: { TRADING_DB: fakeDb() } });
   assert.equal(response.status, 401);
