@@ -115,6 +115,7 @@ export function parseHdfcText(text) {
       pendingDemat, pendingRemat, closingPrice, marketValue] = values;
     positions.push({
       source_row: serial,
+      instrument_name: match[2].trim().replace(/-EQ$/i, ""),
       isin,
       quantity_current: current,
       quantity_free: free,
