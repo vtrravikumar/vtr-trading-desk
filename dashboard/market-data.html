@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0b1220"><title>Market Data · VTR Trading Desk</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878;--amber:#e8b65c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1200px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}.muted{color:var(--muted)}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.metric{background:#162338;border-radius:9px;padding:13px}.metric b{display:block;font-size:20px;margin-top:5px}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin-top:14px}.good{color:var(--green)}.bad{color:var(--red)}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}input{display:block;margin-top:8px;max-width:100%;color:var(--text)}label{display:block;margin:12px 0}.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:720px;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right}.tag{border-radius:20px;padding:3px 8px;background:#26364d;font-size:11px}.tag.good{background:#17382f}.tag.bad{background:#43252a}.hidden{display:none}@media(max-width:700px){.shell{padding:16px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.row{align-items:flex-start}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1200px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}.muted{color:var(--muted)}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.metric{background:#162338;border-radius:9px;padding:13px}.metric b{display:block;font-size:20px;margin-top:5px}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin-top:14px}.good{color:var(--green)}.bad{color:var(--red)}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}input{display:block;margin-top:8px;max-width:100%;color:var(--text)}label{display:block;margin:12px 0}.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:720px;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right}.tag{border-radius:20px;padding:3px 8px;background:#26364d;font-size:11px}.tag.good{background:#17382f}.tag.bad{background:#43252a}.hidden{display:none}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}.filters button{background:#26364d;color:var(--text);padding:8px 13px}.filters button[aria-pressed="true"]{background:var(--blue);color:#081426}.filters button span{opacity:.8;font-weight:500;margin-left:4px}@media(max-width:700px){.shell{padding:16px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.row{align-items:flex-start}}
 </style>
 </head>
 <body><main class="shell">
@@ -16,11 +16,19 @@
 <label>Extracted CSV file<input id="csv" type="file" accept=".csv,text/csv"></label>
 <div class="row"><span id="status" class="muted" aria-live="polite">No file selected. No database changes will be made.</span><button id="preview" type="button">Preview reconciliation</button></div></section>
 <section id="review" class="card hidden"><div class="row"><h2>2. Reconciliation results</h2><span id="summary"></span></div><div class="metrics"><div class="metric"><span class="muted">Price session</span><b id="date">—</b></div><div class="metric"><span class="muted">Matched</span><b id="matched">—</b></div><div class="metric"><span class="muted">Exceptions</span><b id="exceptions">—</b></div><div class="metric"><span class="muted">Portfolio snapshot</span><b id="snapshot">—</b></div></div><p class="muted" id="fingerprint" style="margin-top:14px;overflow-wrap:anywhere"></p>
-<div class="table-wrap"><table><thead><tr><th>Instrument / Symbol</th><th>ISIN</th><th>Series</th><th>Trade date</th><th class="right">NSE close</th><th class="right">Previous close</th><th>Reconciliation</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="filters" role="group" aria-label="Filter reconciliation rows"><button type="button" data-filter="all" aria-pressed="true">All <span id="allCount">0</span></button><button type="button" data-filter="matched" aria-pressed="false">Matched <span id="matchedCount">0</span></button><button type="button" data-filter="exceptions" aria-pressed="false">Exceptions <span id="exceptionCount">0</span></button><span id="visibleCount" class="muted" style="align-self:center;margin-left:6px"></span></div><div class="table-wrap"><table><thead><tr><th>Instrument / Symbol</th><th>ISIN</th><th>Series</th><th>Trade date</th><th class="right">NSE close</th><th class="right">Previous close</th><th>Reconciliation</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="notice">No prices have been persisted and no holding values have been recalculated. The next step will add a separate owner-confirmed import and immutable valuation workflow after parser and data-quality checks are complete.</p></section>
 </main><script>
 const file=document.getElementById('csv'),filename=document.getElementById('sourceFilename'),button=document.getElementById('preview');
 const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+let currentFilter='all',reconciliationRows=[];
+function applyFilter(){
+ const visible=reconciliationRows.filter(row=>currentFilter==='all'||(currentFilter==='matched'?row.status==='matched':row.status!=='matched'));
+ document.querySelectorAll('[data-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.filter===currentFilter)));
+ document.querySelectorAll('#rows tr').forEach((tr,index)=>{tr.hidden=!visible.includes(reconciliationRows[index]);});
+ document.getElementById('visibleCount').textContent='Showing '+visible.length+' of '+reconciliationRows.length+' rows';
+}
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;applyFilter();}));
 button.addEventListener('click',async()=>{
  const selected=file.files[0],sourceFilename=filename.value.trim();
  if(!selected){document.getElementById('status').textContent='Select the extracted CSV first.';return;}
@@ -40,12 +48,12 @@ button.addEventListener('click',async()=>{
   document.getElementById('fingerprint').textContent='Source: '+data.sourceFilename+' · SHA-256: '+data.sourceSha256;
   const tbody=document.getElementById('rows');tbody.replaceChildren();
   for(const row of data.rows){
-   const tr=document.createElement('tr');
+   const tr=document.createElement('tr');tr.dataset.status=row.status;
    const values=[row.symbol||'—',row.isin||'—',row.series||'—',row.tradeDate||'—',money(row.closePrice),money(row.previousClose),row.status];
    values.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===4||index===5)td.className='right';if(index===6){const tag=document.createElement('span');tag.className='tag '+(row.status==='matched'?'good':'bad');tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
    tbody.append(tr);
   }
-  document.getElementById('review').classList.remove('hidden');
+  applyFilter();\n  document.getElementById('review').classList.remove('hidden');
   document.getElementById('status').textContent='Preview complete. No prices were saved and no portfolio values changed.';
  }catch(error){document.getElementById('status').textContent='Could not preview file: '+error.message;}
  finally{button.disabled=false;button.textContent='Preview reconciliation';}
