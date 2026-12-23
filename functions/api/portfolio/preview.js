@@ -26,6 +26,14 @@ export async function onRequestPost({ request, data }) {
   let bytes;
   try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return error("pdf_read_failed", 400); }
   if (bytes.length !== file.size || new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return error("invalid_pdf", 422);
+  // PDF.js may transfer/detach the supplied ArrayBuffer while parsing.
+  // Capture size and digest before handing the bytes to the parser.
+  const uploadedByteLength = bytes.byteLength;
+  let sourceSha256;
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    sourceSha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch { return error("source_digest_failed", 503); }
   let parsed;
   try { parsed = await extractHdfcStatement(bytes); }
   catch (cause) { return error(cause instanceof StatementParseError ? cause.code : "pdf_unreadable", 422); }
@@ -35,8 +43,6 @@ export async function onRequestPost({ request, data }) {
       Math.abs(parsed.calculated_total_value_inr - parsed.reported_total_value_inr) > 0.01) {
     return error("statement_reconciliation_failed", 422);
   }
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const sourceSha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   return Response.json({
     status: "preview",
     apiBuild: "td013-preview-runtime-identity",
@@ -47,7 +53,7 @@ export async function onRequestPost({ request, data }) {
     reconciliation: "matched",
     sourceSha256,
     fileSize: file.size,
-    bufferBytes: bytes.byteLength,
+    bufferBytes: uploadedByteLength,
     positions: parsed.positions.map((position) => ({
       isin: position.isin,
       instrumentName: position.instrument_name,
