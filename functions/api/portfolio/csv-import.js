@@ -16,8 +16,8 @@ export async function onRequestPost({request,env,data}){
  const db=env.TRADING_DB,snapshot=await db.prepare("SELECT snapshot_id FROM portfolio_snapshots WHERE snapshot_id=?").bind(snapshotId).first();if(!snapshot)return err("snapshot_not_found",404);
  const existing=await db.prepare("SELECT artifact_id FROM portfolio_source_artifacts WHERE provider_id='hdfc_sky' AND source_type='ai_analysis_csv' AND source_sha256=?").bind(actual).first();
  if(existing)return Response.json({status:"already_imported",artifactId:existing.artifact_id});
- const positions=(await db.prepare("SELECT position_id,symbol,quantity FROM portfolio_positions WHERE snapshot_id=?").bind(snapshotId).all()).results||[];
- const matched=[];for(const row of rows){if(row.status!=="invalid"&&row.status!=="duplicate"){const p=positions.filter(x=>(x.symbol||"").toUpperCase()===row.symbol);if(p.length===1&&Math.abs(Number(p[0].quantity)-row.quantity)<=0.000001)matched.push({row,position:p[0]});}}
+ const positions=(await db.prepare("SELECT position_id,symbol,isin,quantity FROM portfolio_positions WHERE snapshot_id=?").bind(snapshotId).all()).results||[];
+ const matched=[];for(const row of rows){if(row.status!=="invalid"&&row.status!=="duplicate"){const p=positions.filter(x=>(x.isin||"").toUpperCase()===row.isin);if(p.length===1&&Math.abs(Number(p[0].quantity)-row.quantity)<=0.000001)matched.push({row,position:p[0]});}}
  if(!matched.length)return err("no_reconcilable_rows",422);
  const artifactId=crypto.randomUUID(),now=new Date().toISOString();
  const stmts=[db.prepare("INSERT INTO portfolio_source_artifacts (artifact_id,provider_id,source_type,source_sha256,source_filename,captured_at,ingested_at,provenance) VALUES (?,'hdfc_sky','ai_analysis_csv',?,'hdfc-sky-ai-analysis.csv',NULL,?,'provider_ai_analysis')").bind(artifactId,actual,now)];
