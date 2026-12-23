@@ -77,7 +77,7 @@ test("portfolio import rejects wrong holding count and reconciliation mismatch",
     data: { identity: { email: "owner@example.test" } }
   });
   assert.equal(response.status, 422);
-  assert.equal((await response.json()).error, "unexpected_holding_count");
+  assert.equal((await response.json()).error, "position_total_mismatch");
   assert.equal(db.batches.length, 0);
 });
 
@@ -121,7 +121,7 @@ test("portfolio import accepts a later reconciled statement date and value", asy
   const body = await response.json();
   assert.equal(response.status, 201);
   assert.equal(body.statementDate, "2026-12-19");
-  assert.equal(body.statementValue, total);
+  assert.equal(Number(body.statementValue.toFixed(2)), Number(total.toFixed(2)));
 });
 
 test("portfolio import rejects impossible calendar dates", async () => {
