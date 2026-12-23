@@ -76,7 +76,8 @@ button.addEventListener('click',async()=>{
    values.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===4||index===5)td.className='right';if(index===6){const tag=document.createElement('span');tag.className='tag '+(row.status==='matched'?'good':'bad');tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
    tbody.append(tr);
   }
-  applyFilter();\n  document.getElementById('review').classList.remove('hidden');
+  applyFilter();
+  document.getElementById('review').classList.remove('hidden');
   document.getElementById('status').textContent='Preview complete. No prices were saved and no portfolio values changed.';
  }catch(error){document.getElementById('status').textContent='Could not preview file: '+error.message;}
  finally{button.disabled=false;button.textContent='Preview reconciliation';}
