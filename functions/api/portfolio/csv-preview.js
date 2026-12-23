@@ -13,7 +13,8 @@ export async function onRequestPost({request,env,data}){
  if(file.size<10||file.size>MAX)return err("invalid_csv_size",413);
  const bytes=new Uint8Array(await file.arrayBuffer());let parsed;
  try{parsed=parsePortfolioCsv(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch(e){return err(e.message||"csv_invalid",422);}
- if(!snapshotId){const latest=await env.TRADING_DB.prepare("SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1").first();snapshotId=latest?.snapshot_id;}\n const snapshot=snapshotId?await env.TRADING_DB.prepare("SELECT snapshot_id FROM portfolio_snapshots WHERE snapshot_id=?").bind(snapshotId).first():null;
+ if(!snapshotId){const latest=await env.TRADING_DB.prepare("SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1").first();snapshotId=latest?.snapshot_id;}
+ const snapshot=snapshotId?await env.TRADING_DB.prepare("SELECT snapshot_id FROM portfolio_snapshots WHERE snapshot_id=?").bind(snapshotId).first():null;
  if(!snapshot)return err("snapshot_not_found",404);
  const result=await env.TRADING_DB.prepare("SELECT position_id,symbol,quantity,isin,instrument_name FROM portfolio_positions WHERE snapshot_id=?").bind(snapshotId).all();
  const positions=result.results||[];
