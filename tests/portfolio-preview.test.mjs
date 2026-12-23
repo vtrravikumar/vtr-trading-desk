@@ -56,7 +56,7 @@ test("owner PDF preview returns reconciled rows and digest without a database bi
   assert.equal(body.reconciliation, "matched");
   assert.match(body.sourceSha256, /^[a-f0-9]{64}$/);
   assert.deepEqual(body.positions.map((position) => position.isin), ["INE947N01017", "INE263A01024"]);
-  assert.equal("instrumentName" in body.positions[0], false);
+  assert.equal(body.positions[0].instrumentName, "AEQUS LIMITED");
 });
 test("PDF preview requires owner authentication and same-origin requests", async () => {
   const unauthorised = await previewPost({ request: requestFor("/api/portfolio/preview"), env: {}, data: {} });
