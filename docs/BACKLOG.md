@@ -141,3 +141,9 @@ To avoid colliding with existing TD work-item identifiers, the dated release mil
 - REL-023: roadmap, status and System Health corrections merged (PRs #55 and #56).
 - REL-024: portfolio summary regression coverage and a confidence-label correction are in progress. The API no longer reports `statement` confidence when no position has any cost basis. Tests cover AI-imported and statement cost basis, P&L arithmetic, missing market values and incomplete snapshots.
 - Preview remains the only target; no Production/D1 changes.
+
+
+### REL-024 / REL-025 update — 2026-12-23
+
+- PR #57 merged to Preview. Portfolio summary confidence now remains `null` when no cost-basis observations exist. Regression tests cover imported/statement basis, P&L arithmetic, missing market values and incomplete snapshots. Cloudflare Preview branch deployment succeeded; GitHub Actions checks were not surfaced by the connector, so test execution still needs confirmation through the repository's normal CI evidence.
+- REL-025 decision recorded in [Upstox private-use market-data decision](market-data/upstox-private-use-decision.md). Upstox is selected for owner-only use, subject to account/API entitlement and OAuth. NSE website scraping is excluded. Automated refresh is not yet operational.
