@@ -14,7 +14,7 @@ function parseCsv(text, sourceFilename) {
   const headers = lines[0].split(",").map(value => value.trim());
   if (REQUIRED.some(field => !headers.includes(field))) throw new Error("missing_required_columns");
   const indexes = Object.fromEntries(REQUIRED.map(field => [field, headers.indexOf(field)]));
-  const rows = [], seen = new Set();
+  const rows = [], seen = new Set(), duplicates = new Set();
   for (let line = 1; line < lines.length; line += 1) {
     // NSE UDiFF fields used here are not expected to contain quoted commas.
     const cells = lines[line].split(",");
@@ -23,7 +23,7 @@ function parseCsv(text, sourceFilename) {
     const isin = value("ISIN").toUpperCase();
     if (!isin) continue;
     if (!/^[A-Z]{2}[A-Z0-9]{10}$/.test(isin)) throw new Error("invalid_isin");
-    if (seen.has(isin)) throw new Error("duplicate_isin");
+    if (seen.has(isin)) duplicates.add(isin);
     seen.add(isin);
     const date = value("TradDt");
     const close = Number(value("ClsPric"));
@@ -39,6 +39,7 @@ function parseCsv(text, sourceFilename) {
       instrumentId: value("FinInstrmId") });
   }
   if (!rows.length) throw new Error("no_nse_cash_records");
+  for (const row of rows) if (duplicates.has(row.isin)) row.duplicateIsin = true;
   return rows;
 }
 
@@ -69,6 +70,7 @@ export async function onRequestPost({ request, env, data }) {
   ).bind(snapshot.snapshot_id).all()).results || [];
   const results = rows.map(row => {
     const matches = positions.filter(position => (position.isin || "").toUpperCase() === row.isin);
+    if (row.duplicateIsin) return { ...row, status: "duplicate_in_bhavcopy" };
     if (matches.length !== 1) return { ...row, status: matches.length ? "ambiguous" : "not_in_portfolio" };
     return { ...row, status: "matched", positionId: matches[0].position_id, quantity: matches[0].quantity };
   });
