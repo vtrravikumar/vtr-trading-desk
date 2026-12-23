@@ -22,7 +22,7 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 - TD-021 merged to Preview: exact ISIN + quantity reconciliation; no fuzzy or guessed instrument matching.
 - TD-022 merged to Preview: summary API reads latest per-position cost-basis observations and exposes average cost, invested value, P&L, P&L %, coverage and confidence.
 - Investment Desk displays ₹2,57,780.99 statement portfolio value, ₹2,67,914.90 imported invested value and -₹10,133.91 / -3.78% provisional unrealised P&L for the current snapshot. AI cost basis is unverified and these P&L figures are not broker-confirmed.
-- Preview dashboard screenshot confirms the new fields are visible. System Health still contains stale labels and is the next immediate correction.
+- Preview dashboard screenshot confirms the new fields are visible. System Health status labels were corrected in Preview by PR #56 and the deployed screen is visible.
 - Preview-only changes. Production branch and Production D1 untouched.
 
 ## Delivered foundations
@@ -43,9 +43,9 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 
 ## Outstanding critical path
 
-1. Correct System Health labels and expose actual release/version/deployment/data status.
-2. Independently test portfolio calculations and API edge cases against Preview D1.
-3. Confirm market-data source rights and provider choice; implement daily ingestion only if permitted. Otherwise v1.0 must clearly operate in manual/imported data mode.
+1. Independently validate portfolio arithmetic, API edge cases and regression behaviour (REL-024).
+2. Confirm market-data source rights and provider choice (REL-025).
+3. Implement permitted market-data ingestion or explicitly ship manual/imported mode (REL-026).
 4. Finish backtest audit and document unsupported execution assumptions.
 5. Decide whether full paper runtime can pass lifecycle, RiskWall, ledger and recovery tests by the deadline. If not, keep it disabled and out of the v1.0 operational claim.
 6. Complete Access/security review, D1 backup/restore rehearsal, rollback/runbooks and release acceptance.
