@@ -42,8 +42,8 @@ export async function onRequestPost({request,env,data}){
  if(!snapshot||snapshot.snapshot_id!==expectedSnapshot)return fail("portfolio_snapshot_changed",409);
  const positions=(await db.prepare("SELECT position_id, isin, symbol, quantity FROM portfolio_positions WHERE snapshot_id = ?").bind(snapshot.snapshot_id).all()).results||[];
  if(!positions.length)return fail("portfolio_positions_missing",409);
- const latestImport=await db.prepare("SELECT import_id, source, reconciliation_status FROM portfolio_imports ORDER BY imported_at DESC LIMIT 1").first();
- if(!latestImport||latestImport.source!=="hdfc_sky"||latestImport.reconciliation_status!=="matched")return fail("matched_hdfc_import_required",409);
+ const latestImport=await db.prepare("SELECT import_id, source, reconciliation_status, parsed_holding_count FROM portfolio_imports ORDER BY imported_at DESC LIMIT 1").first();
+ if(!latestImport||latestImport.source!=="hdfc_sky"||latestImport.reconciliation_status!=="matched"||Number(latestImport.parsed_holding_count)!==positions.length)return fail("matched_hdfc_import_required",409);
  const matched=[];
  for(const p of positions){
   const isin=(p.isin||"").toUpperCase();if(!isin)return fail("portfolio_isin_missing",409);
