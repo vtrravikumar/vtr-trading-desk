@@ -33,7 +33,16 @@ function refreshDownloadLink(){
  downloadLink.textContent='Download '+zipName+' ↗';
  filename.value=zipName;
 }
-downloadDate.addEventListener('change',refreshDownloadLink);refreshDownloadLink();
+downloadDate.addEventListener('input',refreshDownloadLink);
+downloadDate.addEventListener('change',refreshDownloadLink);
+downloadLink.addEventListener('click',refreshDownloadLink);
+file.addEventListener('change',()=>{
+ const selected=file.files&&file.files[0];
+ document.getElementById('status').textContent=selected
+  ? 'Selected: '+selected.name+'. Ready to preview; no database changes will be made.'
+  : 'No file selected. No database changes will be made.';
+});
+refreshDownloadLink();
 const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 let currentFilter='all',reconciliationRows=[];
 function applyFilter(){
