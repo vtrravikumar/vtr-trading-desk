@@ -33,6 +33,9 @@ async function sendPreview(){
   const response=await fetch('/api/portfolio/preview',{method:'POST',body,cache:'no-store'});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Preview failed');
   if(fileInput.files[0]!==file)throw new Error('Selected file changed during preview. Please retry.');
+  const browserHash=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+  const browserDigest=[...new Uint8Array(browserHash)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+  if(browserDigest!==data.sourceSha256||data.fileSize!==file.size)throw new Error('File fingerprint mismatch before review (browser '+browserDigest.slice(0,12)+', server '+String(data.sourceSha256||'').slice(0,12)+', browser bytes '+file.size+', server bytes '+data.fileSize+'). Reload the page and select the PDF again.');
   reviewedFile=file;previewDigest=data.sourceSha256;
   document.getElementById('date').textContent=data.statementDate;
   document.getElementById('count').textContent=data.holdingCount;
@@ -57,7 +60,7 @@ async function confirmImport(){
  try{
   const body=new FormData();body.append('statement',reviewedFile);body.append('expectedSha256',previewDigest);
   const response=await fetch('/api/portfolio/import',{method:'POST',body,cache:'no-store'});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||'Import failed');
+  const data=await response.json();if(!response.ok){const detail=data.error==='reviewed_pdf_digest_mismatch'?' (reviewed '+data.expectedPrefix+', uploaded '+data.actualPrefix+', '+data.uploadedBytes+' bytes)':'';throw new Error((data.error||'Import failed')+detail);}
   document.getElementById('confirm-status').textContent=(data.status==='enriched'?'Existing import enriched':'Imported successfully')+' · '+data.holdingCount+' holdings · '+data.statementDate;
   document.getElementById('confirm-status').className='success';
   confirmButton.textContent='Imported';reviewedFile=null;
