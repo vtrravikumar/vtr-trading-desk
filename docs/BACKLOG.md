@@ -102,3 +102,33 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 - PR #47 merged into Preview. Dashboard headline value is now statement-backed; cost basis/P&L are not fabricated. Import digest is checked server-side before persistence. Broker instrument names are retained separately from NSE symbols.
 - Preview D1 migration 0004 is required before deployment. Re-submit the same PDF to enrich the existing snapshot after migration; no duplicate import.
+
+
+## V1.0 self-consumption release track (2026-12-23)
+
+Target: production-ready for limited private self-consumption by 2026-12-31; target release tag `v1.0.0` on 2027-01-01. The detailed dated plan and acceptance gates are in [v1.0 Self-Consumption Delivery Plan](roadmap/v1.0-self-consumption-plan.md). This target does not waive any gate.
+
+| ID | Work item | Target | Status |
+|---|---|---|---|
+| TD-021 | Exact ISIN + quantity HDFC AI CSV reconciliation | Dec 23 | Complete in Preview (PR #53) |
+| TD-022 | Read persisted cost basis in portfolio summary and show per-position/aggregate P&L | Dec 23 | Complete in Preview (PR #54); AI cost basis remains unverified |
+| TD-023 | Correct System Health truthfulness; show actual capability, version, deployment and data status | Dec 24 | In progress — roadmap and status docs updated; dashboard correction pending |
+| TD-024 | Portfolio arithmetic, API and UI regression/edge-case validation | Dec 25 | Planned |
+| TD-025 | Market-data source rights/provider decision and daily-refresh mode | Dec 26 | Planned; automatic refresh must not be claimed until operational |
+| TD-026 | Market-data adapter, daily ingestion, validation and freshness | Dec 27 | Planned; gated on permission |
+| TD-027 | Backtest/RiskWall audit and documented assumptions | Dec 28 | Planned |
+| TD-028 | Paper-runtime readiness decision; complete runtime or explicitly exclude/disable | Dec 29 | Planned |
+| TD-029 | Security, Access, D1 backup/restore, rollback and runbooks | Dec 30 | Planned |
+| TD-030 | Release candidate, smoke tests, version/changelog/tag and owner acceptance | Dec 31 | Planned |
+| REL-1.0 | Private self-consumption v1.0.0 release | Jan 1 | Planned |
+
+### Product requirements captured from owner discussion
+
+- HDFC SKY remains broker/statement source; VTR differentiates through independent portfolio intelligence, strategy screening, reproducible backtesting, risk-policy oversight and AI research/explanation.
+- Hybrid AI: deterministic code owns market data, indicators, strategy rules, sizing and RiskWall; AI is asynchronous/advisory and evidence-grounded.
+- Future AI Copilot: daily briefings, signal explanations, market/news/filing synthesis, portfolio diagnostics, concentration/event alerts and natural-language research queries.
+- AI must cite sources, distinguish facts from inference, abstain on missing evidence, and cannot place orders, alter risk limits or promote strategies.
+- Separate Investment and Trading ledgers/capital remain mandatory.
+- No live trading or broker order integration in v1.0.
+- Automated NSE EOD ingestion only after current rights/permissions are confirmed; otherwise explicitly support manual/imported data mode.
+- Paper trading is not called operational until order lifecycle, RiskWall integration, idempotency, ledger reconciliation and restart recovery are tested.

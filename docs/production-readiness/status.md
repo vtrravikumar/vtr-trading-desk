@@ -3,7 +3,7 @@
 **Last reviewed:** 2026-12-23  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~65%**  
-**Target scope:** Read-only Investment Desk plus systematic Trading Desk research and paper trading.  
+**Target scope:** Private self-consumption v1.0 — read-only Investment Desk, research and only those paper capabilities that pass end-to-end validation. No live trading.  
 **Production branch:** main  
 **Development branch:** preview  
 **Requirements checklist:** [checklist.md](checklist.md)
@@ -14,20 +14,20 @@
 
 The repository has a meaningful engineering foundation: versioned contracts, portfolio analytics foundations, strategy configuration, deterministic market-data/indicator code, an initial backtesting engine, CI and a deployed static dashboard. However, the system is not yet an end-to-end trading platform.
 
-There is no connected production market-data provider, no paper order-execution engine, no activated/validated strategy and no live order capability. Preview now has a migrated paper schema and two initialised accounts; this is an account/bootstrap foundation, not a running paper-trading engine. A deterministic family Risk Wall, isolated family cash ledgers and provenance-checked TRI comparison contract are implemented in preview; paper-runtime integration and durable persistence are outstanding. The dashboard remains a shell and does not yet display connected, reconciled holdings or market data.
+There is no connected production market-data provider, no paper order-execution engine, no activated/validated strategy and no live order capability. Preview now has a migrated paper schema and two initialised accounts; this is an account/bootstrap foundation, not a running paper-trading engine. A deterministic family Risk Wall, isolated family cash ledgers and provenance-checked TRI comparison contract are implemented in preview; paper-runtime integration and durable persistence are outstanding. Preview now displays the reconciled HDFC statement snapshot and imported AI cost-basis observations; the latter remain unverified. The dashboard's market-data trend/allocation visuals remain illustrative and no automated market-data provider is connected.
 
 ## Readiness by area
 
 | Area | Estimate | Current assessment |
 |---|---:|---|
 | Architecture and engineering foundations | 85% | Core boundaries, contracts, configuration, deterministic foundations and CI exist. Release/operational hardening remains. |
-| Investment Desk analytics | 65% | Importer and analytics foundations exist; external data, secure ingestion/persistence integration and real-holdings validation remain. |
+| Investment Desk analytics | 75% | Preview HDFC statement and AI CSV import, ISIN reconciliation, persisted cost-basis read path and P&L display work; automated price feed, ETF look-through and independent full regression remain. |
 | Backtesting engine | 70% | R1–R13 merged into preview; explicit calendar, pending-order lifecycle, stale-mark controls, corporate-action contract, family Risk Wall, isolated cash, execution/cost accounting and TRI comparison contract are implemented. Synthetic-only; market impact, circuit bands, regime reporting and approved TRI data remain. |
 | Market data and reference data | 10% | Source decisions are documented; no provider feed is connected. |
 | Risk Wall | 45% | Approved fixed limits are enforced in the backtester with family isolation and decision snapshots; durable paper-runtime integration, restart-safe persistence and operational override controls remain. |
 | Paper trading | 10% | Preview D1 schema, separate accounts, initial funding ledger entries, account summary API and dashboard bootstrap are deployed and verified. Order/fill lifecycle, Risk Wall integration, reconciliation and recovery are not implemented. |
 | Strategy validation | 5% | Evidence gates are specified; no approved strategy validation programme has run. |
-| Dashboard and user experience | 35% | Static responsive shell is deployed; real data and operational workflows are not connected. |
+| Dashboard and user experience | 60% | Preview Investment Desk is connected to reconciled HDFC data and cost-basis observations; illustrative market charts/allocation and stale System Health labels remain. |
 | Security and access control | 45% | Cloudflare Access and environment separation are configured; application-level and operational reviews remain. |
 | Operations, monitoring and recovery | 20% | Basic CI/deployment foundation exists; monitoring, backup/restore and incident procedures remain. |
 
@@ -220,3 +220,23 @@ The owner requested that the Investment Desk be connected to latest available of
 - HDFC SKY AI portfolio analysis is classified as provider-AI-derived data, not official transaction evidence. Its average price can become an owner-approved candidate cost-basis observation with that provenance retained.
 - Backlog TD-018 created. The existing TD-014 identifier is already assigned to deterministic Risk Wall, so AI CSV import will not reuse that ID.
 - Next implementation step: define and test the canonical import contract and generic CSV ingestion pipeline, then implement the HDFC SKY AI analysis CSV adapter and review UI on Preview only.
+
+
+## V1.0 self-consumption plan update — 2026-12-23
+
+The owner set a target of production-ready for limited private self-consumption by 2026-12-31 and a v1.0.0 release on 2027-01-01. This is an aggressive, evidence-gated target. See [dated plan](../roadmap/v1.0-self-consumption-plan.md).
+
+### Newly verified Preview delivery
+- TD-021 / PR #53 merged: exact ISIN and quantity matching for HDFC AI CSV reconciliation.
+- TD-022 / PR #54 merged: portfolio summary reads persisted cost-basis observations and the Investment Desk displays average cost, invested amount, unrealised P&L and P&L percentage.
+- Preview D1 has 19 cost-basis and 19 provider-value observations linked to the 19-position statement snapshot.
+- AI-derived cost basis remains unverified. P&L based on it is provisional and must not be presented as broker-confirmed.
+- Production remains at 0.1.0; no Production D1 changes.
+
+### Immediate blockers for release
+- System Health still has stale component labels (notably Portfolio import: Awaiting integration) and needs a truthfulness/version/deployment update.
+- Automated daily market-data refresh is not implemented. Source rights and provider permission must be confirmed before enabling it.
+- Backtesting and paper runtime have material validation and recovery gaps. Paper trading must remain disabled or be explicitly excluded from v1.0 unless end-to-end acceptance tests pass.
+- D1 backup/restore, deployment rollback, access/security review and production smoke tests require evidence.
+
+The Dec 31 target does not override these gates. If a mandatory condition is not met, defer the release and keep production on the last verified version.

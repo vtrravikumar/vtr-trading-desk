@@ -2,83 +2,56 @@
 
 **AI thinks. Code validates. Risk controls. Humans decide.**
 
-VTR Trading Desk is an AI-assisted, auditable platform for investment portfolio decision support and systematic trading research. It has two separate operating desks—Investment and Trading—and supports swing and positional strategy research.
+VTR Trading Desk is a private, AI-assisted, auditable platform for investment portfolio decision support and systematic trading research. It has separate Investment and Trading desks and supports swing and positional strategy research.
 
-The confirmed AI direction is **hybrid**: prefer self-hosted/open-weight inference where it meets measured quality and operational needs, with approved cloud AI providers available as a controlled fallback. No language model sits in the time-critical price, risk or order-execution path.
+**Current production version:** `0.1.0`  
+**Target:** `1.0.0` private self-consumption release on 2027-01-01; readiness target 2026-12-31. See the [dated delivery plan](docs/roadmap/v1.0-self-consumption-plan.md).
 
-The project will progress from read-only portfolio visibility and research to historical validation and paper trading. Live trading is explicitly out of scope until robust evidence and all operational, broker and regulatory requirements have been reviewed.
+Preview now supports HDFC statement import, exact ISIN-based AI cost-basis reconciliation and display of average cost/invested value/provisional P&L for 19 holdings. AI-derived cost basis remains explicitly unverified. Production has not yet received these Preview changes.
 
- > **Current status:** Version `0.1.0` is deployed as a dashboard and engineering foundation. Deterministic market-data/indicator and backtesting cores, strategy configuration, contract validation and a D1 portfolio schema are implemented. Portfolio analytics and secure ingestion are still in progress; no provider feed, activated strategy, broker order integration or live trading is present.
+## Product direction
+
+HDFC SKY remains the broker and statement source. VTR is intended to add value through independent portfolio intelligence, strategy screening, reproducible backtesting, risk-policy oversight and source-grounded AI research/explanations—not by duplicating broker quote/order screens.
+
+The confirmed AI direction is **hybrid**: deterministic code owns prices, indicators, strategy rules, sizing, backtests and risk controls. AI works asynchronously for research, synthesis and explanation. No language model sits in the time-critical price, risk or order-execution path.
 
 ## Operating mandates
 
 | Desk | Mandate | Authority |
 |---|---|---|
 | Investment Desk | Long-term portfolio monitoring, company research, allocation, concentration and proposed rebalancing | Read-only initially; human approval for every portfolio action |
-| Trading Desk | Systematic swing and positional strategy research, backtesting and paper trading | No live orders in Phases 0–3 |
+| Trading Desk | Systematic swing and positional strategy research, backtesting and paper trading | No live orders |
 
-The desks may share approved market/reference data but keep separate ledgers, capital, positions, P&L and risk budgets. Aggregate exposure may be displayed for oversight.
-
-See [Operating Mandates](docs/mandates/operating-mandates.md), [ADR 0004](docs/decisions/0004-separate-operating-mandates.md) and [M0.4 AI Signal Research and Validation](docs/research/ai-signal-research-and-validation.md) and [Market Data and Liquidity Policy](docs/research/market-data-and-liquidity-policy.md).
+The desks share approved reference data but keep separate ledgers, capital, positions, P&L and risk budgets. Aggregate exposure may be displayed for oversight.
 
 ## Guiding principles
 
-1. **No AI authority over money.** AI agents may research and propose; deterministic code enforces controls.
-2. **Human approval by default.** No portfolio action or live order without explicit authorisation.
-3. **Evidence before opinions.** Every idea must carry sources, timestamps, assumptions and data provenance.
-4. **Test before trust.** Strategies must survive realistic costs, out-of-sample validation and paper trading.
-5. **Fail closed.** Missing, stale, inconsistent or unverifiable critical input must block action.
-6. **Auditable by design.** Decisions, inputs, versions, overrides, orders and outcomes must be reproducible.
-7. **Model-agnostic.** AI providers are replaceable; core rules and controls do not depend on a model vendor.
-8. **Capital preservation first.** The system is designed to reject unsafe opportunities, not maximise trading frequency.
-9. **AI is not a tick processor.** Deterministic code handles prices, signals, risk and execution; AI works asynchronously.
+1. **No AI authority over money.** AI may research and propose; deterministic code enforces controls.
+2. **Human approval by default.** No portfolio action or order without explicit authorisation.
+3. **Evidence before opinions.** Decisions carry sources, timestamps, assumptions and provenance.
+4. **Test before trust.** Strategies require realistic costs, out-of-sample validation and paper evidence.
+5. **Fail closed.** Missing, stale, inconsistent or unverifiable critical input blocks action.
+6. **Auditable by design.** Decisions, inputs, versions and outcomes are reproducible.
+7. **Model-agnostic.** AI providers are replaceable; core controls do not depend on a model vendor.
+8. **Capital preservation first.** Reject unsafe opportunities rather than maximise trading frequency.
+9. **AI is not a tick processor.** Deterministic code handles prices, signals, risk and execution.
 
-## AI and quantitative architecture
+## Architecture direction
 
-- **Hybrid Model Gateway:** self-hosted/open-weight inference where suitable; controlled cloud fallback.
-- **Chief, Scout and Judge:** AI-assisted coordination, research and challenge.
-- **Lab:** deterministic Python backtesting and statistical evaluation.
-- **Quant Engine:** deterministic indicators and strategy signals.
-- **Risk Wall:** deterministic PASS/CUT/FAIL controls.
-- **Engine:** controlled paper order lifecycle and reconciliation.
+- **Investment Intelligence:** reconciled portfolio, cost basis, P&L, concentration and research.
+- **Quant Engine / Lab:** deterministic indicators, strategy logic and backtesting.
+- **Risk Wall:** deterministic limits and fail-closed decisions.
+- **AI Copilot:** sourced briefings, explanations, news/filing analysis and portfolio diagnostics; advisory only.
+- **Paper Engine:** separate Swing/Positional ledgers and simulated execution after runtime readiness gates.
 
-## Development approach: GitHub-first
+## Phased delivery and release
 
-Documentation, decisions and source live in GitHub. Issues track work; pull requests review meaningful changes; GitHub Actions run automated checks. GitHub-hosted development environments are preferred over requiring a personal local machine.
+See [Phased Delivery Roadmap](docs/roadmap/phases.md), [dated v1.0 plan](docs/roadmap/v1.0-self-consumption-plan.md), [Project Status](docs/PROJECT_STATUS.md), [Backlog](docs/BACKLOG.md), [Production Readiness Status](docs/production-readiness/status.md) and [Checklist](docs/production-readiness/checklist.md).
 
-GitHub Actions is not a permanent 24/7 trading or inference host. Persistent workloads will be evaluated when needed. Secrets must never be committed.
+## Important boundaries
 
-## Phased roadmap
+V1.0 is intended for private self-consumption, not public SaaS or live trading. No broker order integration or AI execution authority is in scope. Daily automated market-data ingestion depends on verified source rights; do not scrape or store/redistribute data without permission. Backtested performance does not guarantee future profitability.
 
-| Phase | Name | Outcome | Trading authority |
-|---|---|---|---|
-| 0 | Foundation | Requirements, mandates, architecture and governance | None |
-| 1 | Research Desk | Sourced research and read-only portfolio analysis | None |
-| 2 | Validation Lab | Reproducible swing/positional backtesting | None |
-| 3 | Paper Trading | Risk Wall and Engine against a paper account | Paper only |
-| 4 | Controlled Live Pilot | Carefully limited broker integration after formal gates | Separate explicit approval |
+## Development workflow
 
-## Repository map
-
-- `docs/mandates/` — Investment and Trading Desk operating mandates
-- `docs/architecture/` — system context, component boundaries and data flow
-- `docs/governance/` — safety, risk, security and operating rules
-- `docs/roadmap/` — phases, milestone roadmap and acceptance gates
-- `docs/PROJECT_STATUS.md` — current verified delivery status
-- `docs/BACKLOG.md` — prioritised engineering backlog
-- `CHANGELOG.md` and `VERSION` — production release history and current version
-- `docs/decisions/` — architecture decision records
-- `docs/integrations/` — broker integration notes
-- `docs/research/` — research methodology, AI signal validation and data-quality standards
-
-## Important boundary
-
-This is an engineering project, not a promise of returns or a recommendation to trade. Backtested performance does not guarantee future profitability. No live trading should be enabled until current legal, tax, broker, exchange and security requirements have been independently checked.
-
-## Getting started
-
-1. Read [Project Charter](docs/PROJECT_CHARTER.md).
-2. Review [Operating Mandates](docs/mandates/operating-mandates.md).
-3. Review [Architecture Overview](docs/architecture/overview.md).
-4. Review [Risk and Safety Principles](docs/governance/risk-and-safety.md).
-5. Follow the [Roadmap](docs/roadmap/phases.md).
+Documentation and source live in GitHub. `preview` is development and `main` is production. Use issues and pull requests for meaningful changes, keep CI green, and update VERSION/CHANGELOG/dashboard identity only for a production release. Never commit secrets or personal portfolio data.

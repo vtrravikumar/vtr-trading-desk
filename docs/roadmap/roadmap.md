@@ -1,72 +1,59 @@
 # Delivery Roadmap
 
-**Last updated:** 2026-12-22  
-**Production baseline:** `0.1.0`
+**Last updated:** 2026-12-23  
+**Production baseline:** `0.1.0`  
+**Target:** v1.0.0 self-consumption release on 2027-01-01; production-readiness target 2026-12-31.
 
-This roadmap is the sequencing view for delivery. The detailed phase exit criteria remain in [Phased Delivery Roadmap](phases.md); the actionable queue is [Engineering Backlog](../BACKLOG.md).
+The dated, acceptance-gated execution plan is [V1.0 Self-Consumption Delivery Plan](v1.0-self-consumption-plan.md). It records the product direction, milestones TD-023 through TD-030, release gates and AI Copilot scope. This is an aggressive target, not permission to waive safety, data-rights, testing or operational requirements.
 
 ## Milestone map
 
 | Milestone | Focus | Status | Exit outcome |
 |---|---|---|---|
-| M0 | Requirements, operating mandates and architecture | Complete | Owner decisions and non-negotiable safety boundaries recorded |
-| M1.0 | Contracts and validation foundation | Complete | Versioned schemas, fixtures, eligibility foundation and CI |
-| M1.1 | Investment Desk portfolio analytics | In progress / blocked | Trustworthy completeness-aware analytics and tested ETF look-through |
-| M1.2 | Strategy configuration | Complete foundation | Versioned configuration schema and persistent registry; no strategy activated |
-| M1.3 | Market-data and indicators core | Complete foundation | Validated daily bars and deterministic SMA, Wilder RSI and ATR; no provider connected |
-| M1.4 | Backtesting core | Foundation implemented; evidence gaps remain | Deterministic daily-bar simulator, Risk Wall, isolated family cash ledgers and provenance-checked TRI comparison contract; synthetic tests only |
-| M1.5 | Secure portfolio ingestion | Planned | Authenticated owner import, reconciliation, immutable D1 snapshots |
-| M1.6 | Licensed market-data adapter | Gated | Read-only provider integration after account-level terms and permissions are verified |
-| M1.7 | Investment Desk dashboard data | Planned | Real reconciled portfolio summary, explicit freshness and exception states |
-| M2.0 | Research workflow | Planned | Provider-neutral model gateway and sourced Chief/Scout/Judge workflow |
-| M2.1 | Strategy validation | Planned | Strategy interfaces, realistic backtests, holdout/walk-forward and benchmark reports |
-| M3.0 | Paper-trading engine | Planned | Risk Wall, separate family ledgers, paper order lifecycle and reconciliation |
-| M3.1 | Paper-trading evidence | Planned | Minimum duration/trade sample and promotion evidence gates |
-| M4.0 | Controlled live pilot assessment | Not authorised | Separate explicit decision only after independent review and all prerequisites |
+| M0 | Requirements, operating mandates and architecture | Complete | Owner decisions and safety boundaries recorded |
+| M1.0 | Contracts and validation foundation | Complete | Versioned schemas, fixtures and CI |
+| M1.1 | Investment Desk analytics | Preview working | HDFC holdings, ISIN reconciliation, cost-basis read path and P&L display; AI cost basis explicitly unverified |
+| M1.2 | Strategy configuration | Foundation implemented | Versioned registry; no strategy activated |
+| M1.3 | Market-data and indicators core | Foundation implemented | Deterministic daily bars and indicators; no provider connected |
+| M1.4 | Backtesting core | Foundation implemented; evidence gaps remain | Deterministic simulator and backtest RiskWall; strategy validation not complete |
+| M1.5 | Secure portfolio ingestion | Preview working | Owner-authenticated HDFC statement and AI CSV reconciliation |
+| M1.6 | Licensed market-data adapter | Gated | Provider only after source rights/entitlements verified |
+| M1.7 | Investment Desk dashboard | Preview working | Statement value, 19 holdings, imported average cost and provisional P&L |
+| M2.0 | AI research workflow | Planned | Source-grounded, asynchronous research and explanation copilot |
+| M2.1 | Strategy validation | Planned | Historical, holdout and walk-forward evidence |
+| M3.0 | Paper-trading engine | Partial foundation | Preview paper accounts exist; order lifecycle/runtime risk/recovery remain |
+| M3.1 | Paper-trading evidence | Not started | Sufficient paper operation and reviewed results |
+| M4.0 | Controlled live pilot assessment | Not authorised | Separate explicit decision only |
 
-## Current focus: broker-neutral Investment Desk ingestion and backtesting evidence
+## Immediate delivery focus
 
-M1.1 analytics is implemented in Preview by PR #24 but is not yet promoted to production `main`. The Investment Desk data boundary is now explicitly broker-neutral (TD-018): provider-specific files/APIs normalize into canonical instruments, positions, cost-basis and price observations with field-level provenance. HDFC SKY is the first adapter, not the core model. Production promotion requires a fresh review against current `main`, secure ingestion/persistence and validation with real reconciled holdings.
-
-Required corrections before acceptance:
-- Distinguish unresolved instrument count from positions that cannot be valued.
-- Never present a partial sum as a complete portfolio total.
-- Surface missing/unknown asset classes as unresolved coverage where they affect concentration.
-- Validate price provenance using source evidence and timestamps, not only a caller-provided status string.
-- Include ETF constituent look-through in single-name and sector exposure when complete and dated; mark incomplete otherwise.
-- Preserve owner-controlled Core / Tactical-Satellite / Unclassified classification without AI inference.
-- Record the NSE classification version/effective date and preserve historical classification versions.
-- Test concentration denominator, unknown data, incomplete valuations and no-double-counting.
-
-The backtesting foundation now has a TRI comparison contract (PR #35); benchmark data ingestion remains gated on an approved source and rights. Continue realistic execution safeguards and regime reporting before any strategy validation claims.
+1. TD-023 — align System Health and project documentation with verified Preview reality.
+2. TD-024 — independently validate portfolio arithmetic, coverage, provenance and regression behaviour.
+3. TD-025/026 — decide and implement permitted daily market-data ingestion; do not claim automatic refresh before it is operating.
+4. TD-027/028 — complete backtest/RiskWall audit and decide whether paper runtime can safely be included in v1.0.
+5. TD-029/030 — security, recovery, release candidate and owner acceptance.
 
 ## Phase gates
 
 ### Phase 0 — Foundation
-**Status: Core decisions and engineering foundations substantially complete; remaining work is integration-oriented.**
-
-Exit still requires a reliable portfolio analytics/import boundary, verified external data permissions and operational controls to be demonstrated rather than merely documented.
+**Status: Core architecture and governance implemented.** Integration and operational evidence remain.
 
 ### Phase 1 — Research Desk
-**Status: Not yet operational.**
-
-Build evidence ingestion, provider-neutral model gateway, Chief/Scout/Judge workflows and reproducible research reporting. AI remains asynchronous and advisory.
+**Status: Not yet operational as an AI copilot.** AI signal methodology and provider-neutral architecture are documented; sourced research orchestration and Model Gateway remain to be built.
 
 ### Phase 2 — Validation Lab
-**Status: Backtesting foundation and benchmark comparison contract exist; validation programme not complete.**
-
-Add approved TRI and licensed historical data, strategy interfaces, calibrated market-impact/circuit handling, holdout/walk-forward testing and regime-aware reporting. A simulator foundation is not evidence of strategy performance.
+**Status: Backtesting foundation implemented; validation programme incomplete.** Approved historical data, cost/impact assumptions, out-of-sample and walk-forward evidence remain.
 
 ### Phase 3 — Paper Trading
-**Status: Runtime not started; deterministic backtest Risk Wall and family cash isolation exist.**
-
-Implement durable paper ledgers and Risk Wall state, paper execution lifecycle, idempotency, reconciliation, kill switch, monitoring and incident procedures. Paper operation must meet the approved evidence duration and trade sample.
+**Status: Preview account/bootstrap foundation verified; no complete paper order runtime.** Implement durable execution, RiskWall integration, reconciliation, recovery and monitoring before claiming operational paper trading.
 
 ### Phase 4 — Controlled Live Pilot
-**Status: Not authorised or scheduled.**
+**Status: Not authorised or scheduled.** Requires separate explicit owner decision and independent legal, broker, security, risk and operational review.
 
-Requires a separate explicit owner decision, current legal/regulatory/broker review, independent security review, capital/risk approval, operational evidence and tested emergency procedures. No earlier milestone automatically grants live-trading authority.
+## Product positioning
+
+HDFC SKY is the broker and source of statements. VTR Trading Desk is the independent investment intelligence and systematic research workspace: cross-holding portfolio diagnostics, strategy screening, reproducible backtesting, policy/risk oversight and source-grounded AI explanations. It is not a replacement broker or order terminal.
 
 ## Release mapping
 
-Application releases follow [Semantic Versioning policy](../versioning.md). The application version is separate from database migration numbering. Preview-only work does not change the production version. A production release must update `VERSION`, `CHANGELOG.md` and the dashboard version together and be marked with a Git tag.
+Application releases follow [Semantic Versioning policy](../versioning.md). Preview-only work does not change the production version. A production release must update `VERSION`, `CHANGELOG.md`, dashboard version and Git tag together. Live trading remains outside v1.0.
