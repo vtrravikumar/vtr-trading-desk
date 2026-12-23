@@ -11,6 +11,8 @@ def database():
     connection.execute("PRAGMA foreign_keys = ON")
     connection.executescript((ROOT / "migrations/0001_portfolio_foundation.sql").read_text())
     connection.executescript((ROOT / "migrations/0003_investment_desk_valuation.sql").read_text())
+    connection.executescript((ROOT / "migrations/0004_portfolio_instrument_names.sql").read_text())
+    connection.executescript((ROOT / "migrations/0005_portfolio_cost_basis_observations.sql").read_text())
     return connection
 
 
@@ -92,3 +94,70 @@ def test_import_digest_is_idempotent():
     db.execute(sql, values)
     with pytest.raises(sqlite3.IntegrityError):
         db.execute(sql, ("i2",) + values[1:])
+
+
+
+def test_cost_basis_and_provider_values_keep_ai_provenance_separate():
+    db = database()
+    seed_position(db)
+    db.execute(
+        """INSERT INTO portfolio_source_artifacts
+        (artifact_id, provider_id, source_type, source_sha256, source_filename,
+         captured_at, ingested_at, provenance)
+        VALUES ('a1', 'hdfc_sky', 'ai_analysis_csv', 'csv-digest',
+                'portfolio-analysis.csv', NULL, '2026-12-23T12:00:00Z',
+                'provider_ai_analysis')"""
+    )
+    db.execute(
+        """INSERT INTO portfolio_cost_basis_observations
+        (observation_id, artifact_id, snapshot_id, position_id, average_cost,
+         estimated_invested_value, provenance, confidence, observed_at)
+        VALUES ('cb1', 'a1', 'base-snapshot', 'p1', 450, 900,
+                'provider_ai_analysis', 'unverified', NULL)"""
+    )
+    db.execute(
+        """INSERT INTO portfolio_provider_value_observations
+        (observation_id, artifact_id, snapshot_id, position_id, last_traded_price,
+         reported_current_value, reported_pnl, reported_pnl_percent, provenance)
+        VALUES ('pv1', 'a1', 'base-snapshot', 'p1', 510, 1020, 120, 13.33,
+                'provider_ai_analysis')"""
+    )
+    assert db.execute(
+        "SELECT average_cost, estimated_invested_value, provenance FROM portfolio_cost_basis_observations"
+    ).fetchone() == (450.0, 900.0, "provider_ai_analysis")
+    assert db.execute(
+        "SELECT last_traded_price, reported_current_value FROM portfolio_provider_value_observations"
+    ).fetchone() == (510.0, 1020.0)
+    # AI CSV observations do not overwrite statement-backed position valuation.
+    assert db.execute(
+        "SELECT closing_price, market_value FROM portfolio_positions WHERE position_id='p1'"
+    ).fetchone() == (500.0, 1000.0)
+
+
+def test_source_artifact_digest_is_idempotent():
+    db = database()
+    sql = """INSERT INTO portfolio_source_artifacts
+    (artifact_id, provider_id, source_type, source_sha256, source_filename,
+     ingested_at, provenance)
+    VALUES (?, 'hdfc_sky', 'ai_analysis_csv', 'same-digest',
+            'portfolio-analysis.csv', '2026-12-23T12:00:00Z',
+            'provider_ai_analysis')"""
+    db.execute(sql, ("a1",))
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(sql, ("a2",))
+
+
+@pytest.mark.parametrize("trigger", [
+    "portfolio_source_artifacts_no_update",
+    "portfolio_source_artifacts_no_delete",
+    "portfolio_cost_basis_observations_no_update",
+    "portfolio_cost_basis_observations_no_delete",
+    "portfolio_provider_value_observations_no_update",
+    "portfolio_provider_value_observations_no_delete",
+])
+def test_new_portfolio_evidence_tables_are_append_only(trigger):
+    db = database()
+    row = db.execute(
+        "SELECT name FROM sqlite_master WHERE type='trigger' AND name=?", (trigger,)
+    ).fetchone()
+    assert row == (trigger,)
