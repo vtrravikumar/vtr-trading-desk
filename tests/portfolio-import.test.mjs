@@ -28,7 +28,7 @@ function payload() {
       calculated_total_value_inr: total.toFixed(2),
       difference_inr: "0"
     },
-    positions,
+    positions: positions.map((row) => ({ ...row })),
     exceptions: []
   };
 }
