@@ -4,7 +4,7 @@ import { onRequestPost } from "../functions/api/portfolio/import.js";
 
 const digest = "a".repeat(64);
 const positions = Array.from({ length: 19 }, (_, index) => {
-  const value = index === 18 ? 1000.04 : 1000;
+  const value = index === 18 ? 13501.38 : 13501.37;
   return {
     isin: String(index).padStart(12, "0"),
     quantity_current: "2",
@@ -100,6 +100,7 @@ test("portfolio import rejects quantity/value inconsistencies", async () => {
   const db = fakeDb();
   const bad = payload();
   bad.positions[0].quantity_free = "1";
+  bad.positions[0].market_value_inr = "13501.37";
   const response = await onRequestPost({
     request: request(bad), env: { TRADING_DB: db },
     data: { identity: { email: "owner@example.test" } }
