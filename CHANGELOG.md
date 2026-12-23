@@ -4,6 +4,13 @@ All notable project releases are documented here. Versions follow Semantic Versi
 
 ## [Unreleased]
 
+### Fixed
+- TD-011 replace illustrative headline portfolio totals with reconciled statement value; make cost basis and P&L explicitly unavailable until acquisition-cost data exists.
+- TD-011 validate the preview SHA-256 inside the import API before any database write, and enrich existing identical imports with broker instrument descriptions rather than duplicating them.
+
+### Added
+- TD-011 migration 0004 stores the instrument description printed on the HDFC statement separately from the NSE trading symbol.
+
 ### Added
 - TD-008 authenticated server-side HDFC PDF upload, SHA-256 provenance, PDF.js extraction, reconciliation and privacy-minimised atomic import in Preview (PR #42).
 - TD-009 authenticated non-persisting HDFC PDF preview, owner review page, explicit import confirmation and dashboard entry point (PR #44).
