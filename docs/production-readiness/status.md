@@ -234,7 +234,7 @@ The owner set a target of production-ready for limited private self-consumption 
 - Production remains at 0.1.0; no Production D1 changes.
 
 ### Immediate blockers for release
-- System Health still has stale component labels (notably Portfolio import: Awaiting integration) and needs a truthfulness/version/deployment update.
+- System Health stale labels were corrected in Preview by PR #56; the deployed screen now distinguishes implemented, unconnected, planned and validation-pending capabilities.
 - Automated daily market-data refresh is not implemented. Source rights and provider permission must be confirmed before enabling it.
 - Backtesting and paper runtime have material validation and recovery gaps. Paper trading must remain disabled or be explicitly excluded from v1.0 unless end-to-end acceptance tests pass.
 - D1 backup/restore, deployment rollback, access/security review and production smoke tests require evidence.
