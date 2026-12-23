@@ -11,7 +11,11 @@
 <body><main class="shell">
 <header class="row"><div><h1>Market Data · NSE EOD preview</h1><div class="muted">Owner-only · Read-only review · Exact ISIN reconciliation</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
 <div class="notice">Preview only: this tool validates a manually downloaded NSE CM final UDiFF bhavcopy against the latest portfolio snapshot. It does not save prices, change portfolio values, or activate an automatic market feed. Production imports are disabled.</div>
-<section class="card"><h2>1. Select the extracted NSE CSV</h2><p class="muted">Download the official NSE CM final bhavcopy ZIP yourself and extract its single CSV. Select that CSV below. The original ZIP filename is required so the API can validate its session date and final-file identity.</p>
+<section class="card"><h2>1. Download the NSE CM final Bhavcopy</h2><p class="muted">Choose the trading session date. The direct NSE archive link below is generated for that date. For weekends or market holidays, select the most recent completed trading session.</p>
+<label>Trading session date<input id="downloadDate" type="date" style="width:min(100%,240px)"></label>
+<p><a id="downloadLink" href="https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261223_F_0000.csv.zip" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">Download NSE CM final Bhavcopy ZIP ↗</a></p>
+<p class="muted">After downloading, extract the ZIP and select the CSV below. Keep the original ZIP filename for the field in the next step.</p></section>
+<section class="card"><h2>2. Preview the extracted NSE CSV</h2><p class="muted">The original ZIP filename is required so the API can validate its session date and final-file identity.</p>
 <label>Original ZIP filename<input id="sourceFilename" type="text" autocomplete="off" placeholder="BhavCopy_NSE_CM_0_0_0_20261222_F_0000.csv.zip" style="width:min(100%,560px)"></label>
 <label>Extracted CSV file<input id="csv" type="file" accept=".csv,text/csv"></label>
 <div class="row"><span id="status" class="muted" aria-live="polite">No file selected. No database changes will be made.</span><button id="preview" type="button">Preview reconciliation</button></div></section>
@@ -20,6 +24,16 @@
 <p class="notice">No prices have been persisted and no holding values have been recalculated. The next step will add a separate owner-confirmed import and immutable valuation workflow after parser and data-quality checks are complete.</p></section>
 </main><script>
 const file=document.getElementById('csv'),filename=document.getElementById('sourceFilename'),button=document.getElementById('preview');
+const downloadDate=document.getElementById('downloadDate'),downloadLink=document.getElementById('downloadLink');
+const today=new Date();downloadDate.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+function refreshDownloadLink(){
+ const compact=downloadDate.value.replaceAll('-','');
+ const zipName='BhavCopy_NSE_CM_0_0_0_'+compact+'_F_0000.csv.zip';
+ downloadLink.href='https://nsearchives.nseindia.com/content/cm/'+zipName;
+ downloadLink.textContent='Download '+zipName+' ↗';
+ filename.value=zipName;
+}
+downloadDate.addEventListener('change',refreshDownloadLink);refreshDownloadLink();
 const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 button.addEventListener('click',async()=>{
  const selected=file.files[0],sourceFilename=filename.value.trim();
