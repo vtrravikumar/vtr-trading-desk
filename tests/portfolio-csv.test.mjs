@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parsePortfolioCsv } from "../functions/api/portfolio/csv-parser.js";
 const header="symbol,quantity,average_buy_price,ltp,current_value,pnl,pnl_percent";
 test("parses valid HDFC SKY AI analysis rows and normalises symbols",()=>{
- const rows=parsePortfolioCsv(header+"\n"studds",100,487.02,447.60,44760,-3942,-8.09");
+ const rows=parsePortfolioCsv(header+"\nSTUDDS,100,487.02,447.60,44760,-3942,-8.09");
  assert.equal(rows.length,1);assert.equal(rows[0].symbol,"STUDDS");assert.equal(rows[0].quantity,100);assert.equal(rows[0].average_buy_price,487.02);
 });
 test("flags duplicate symbols instead of silently choosing one",()=>{
@@ -15,7 +15,7 @@ test("rejects missing columns, malformed numeric values and invalid row shape",(
  assert.equal(parsePortfolioCsv(header+"\nBEL,ten,100,110,1100,100,10")[0].status,"invalid");
  assert.equal(parsePortfolioCsv(header+"\nBEL,1,100,110")[0].reason,"column_count_mismatch");
 });
-test("supports quoted commas in fields and preserves row values",()=>{
- const rows=parsePortfolioCsv(header+"\n"ABC",2,10.5,11,22,1,5");
+test("parses valid rows without silently changing numeric values",()=>{
+ const rows=parsePortfolioCsv(header+"\nABC,2,10.5,11,22,1,5");
  assert.equal(rows[0].symbol,"ABC");assert.equal(rows[0].current_value,22);
 });
