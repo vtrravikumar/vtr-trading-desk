@@ -39,13 +39,15 @@ export async function onRequestPost({ request, data }) {
   const sourceSha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   return Response.json({
     status: "preview",
+    apiBuild: "td013-preview-runtime-identity",
     statementDate: parsed.valuation_date,
     holdingCount: parsed.positions.length,
     statementValue: parsed.reported_total_value_inr,
     calculatedValue: parsed.calculated_total_value_inr,
     reconciliation: "matched",
     sourceSha256,
-    fileSize: bytes.length,
+    fileSize: file.size,
+    bufferBytes: bytes.byteLength,
     positions: parsed.positions.map((position) => ({
       isin: position.isin,
       instrumentName: position.instrument_name,
