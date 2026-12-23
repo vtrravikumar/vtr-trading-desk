@@ -16,12 +16,12 @@
 <header class="top"><div class="brand"><div class="mark">VTR</div><div><h1>Trading Desk</h1><p>Research • Portfolio intelligence • Risk-first trading</p></div></div><div class="status" id="environment-badge">● ENVIRONMENT · SAMPLE DATA</div></header>
 <nav class="tabs" aria-label="Desk navigation"><button class="tab active" data-view="investment">Investment Desk</button><button class="tab" data-view="trading">Trading Desk</button><button class="tab" data-view="system">System Health</button></nav>
 <section id="investment">
-<p class="desk-note">Long-term portfolio oversight · Read-only · Values below are illustrative, not connected to your holdings.</p>
+<p class="desk-note">Long-term portfolio oversight · Read-only · Statement-backed holdings and value; cost basis and market history are not yet available.</p>
 <div class="grid">
-<div class="card"><div class="label">Portfolio value</div><div class="value">₹24.86L</div><div class="sub">Illustrative sample portfolio</div></div>
-<div class="card"><div class="label">Invested amount</div><div class="value">₹22.40L</div><div class="sub">Sample cost basis</div></div>
-<div class="card"><div class="label">Unrealised P&amp;L</div><div class="value green">+₹2.46L</div><div class="sub green">+10.98% · Illustrative</div></div>
-<div class="card"><div class="label">Data completeness</div><div class="value">—</div><div class="sub">Awaiting portfolio import</div></div>
+<div class="card"><div class="label">Portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
+<div class="card"><div class="label">Invested amount</div><div class="value" id="portfolio-cost">—</div><div class="sub">Cost basis not supplied in holding statement</div></div>
+<div class="card"><div class="label">Unrealised P&amp;L</div><div class="value" id="portfolio-pnl">—</div><div class="sub" id="portfolio-pnl-note">Awaiting cost basis</div></div>
+<div class="card"><div class="label">Data completeness</div><div class="value" id="portfolio-completeness">—</div><div class="sub" id="portfolio-completeness-note">Awaiting portfolio import</div></div>
 <div class="card wide"><div class="section-head"><h2>Portfolio value trend</h2><span>Illustrative series · 6 months</span></div><div class="chart-wrap"><svg viewBox="0 0 620 190" role="img" aria-label="Illustrative rising portfolio trend"><defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#76a9fa" stop-opacity=".25"/><stop offset="1" stop-color="#76a9fa" stop-opacity="0"/></linearGradient></defs><g stroke="#26364d" stroke-width="1"><path d="M35 25H610M35 70H610M35 115H610M35 160H610"/></g><path d="M35 145 L90 132 L145 139 L200 111 L255 119 L310 92 L365 103 L420 68 L475 77 L530 49 L585 30 L585 160 L35 160Z" fill="url(#area)"/><path d="M35 145 L90 132 L145 139 L200 111 L255 119 L310 92 L365 103 L420 68 L475 77 L530 49 L585 30" fill="none" stroke="#76a9fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#91a2b9" font-size="10"><text x="35" y="181">Jul</text><text x="145" y="181">Aug</text><text x="255" y="181">Sep</text><text x="365" y="181">Oct</text><text x="475" y="181">Nov</text><text x="575" y="181">Dec</text></g></svg></div></div>
 <div class="card"><div class="section-head"><h2>Asset allocation</h2><span>Sample</span></div><div class="allocation"><svg class="ring" viewBox="0 0 120 120" role="img" aria-label="Illustrative asset allocation"><circle cx="60" cy="60" r="43" fill="none" stroke="#26364d" stroke-width="13"/><circle cx="60" cy="60" r="43" fill="none" stroke="#76a9fa" stroke-width="13" stroke-dasharray="151 270" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="43" fill="none" stroke="#37c995" stroke-width="13" stroke-dasharray="76 270" stroke-dashoffset="-151" transform="rotate(-90 60 60)"/><text x="60" y="57">100%</text><text x="60" y="71">sample</text></svg><div class="alloc-lines"><div class="alloc-row"><span>Equity</span><b>56%</b></div><div class="alloc-row"><span>ETFs</span><b>28%</b></div><div class="alloc-row"><span>Other</span><b>16%</b></div></div></div></div>
 <div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a></p><div class="table-wrap"><table class="table"><thead><tr><th>Instrument</th><th>ISIN</th><th class="right">Qty</th><th class="right">Last close</th><th class="right">Market value</th></tr></thead><tbody id="holdings-rows"><tr><td colspan="5" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
@@ -43,9 +43,9 @@
 </div>
 <script>
 const isProduction=location.hostname==='trading.vtrrk.in';
-document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · SAMPLE DATA';
+document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · PORTFOLIO SNAPSHOT';
 document.getElementById('component-build-label').textContent=isProduction?'Production deployment':'Preview deployment';
-document.getElementById('environment-notice').textContent=(isProduction?'Production environment. ':'Preview environment. ')+'All displayed portfolio and market figures are illustrative sample values. No personal holdings, live market feed, broker account, or order execution is connected.';
+document.getElementById('environment-notice').textContent=(isProduction?'Production environment. ':'Preview environment. ')+'Portfolio value and holdings reflect the latest reconciled HDFC statement when available. Cost basis, price history and asset allocation remain unavailable or illustrative until their data sources are connected. No live orders are enabled.';
 const tabs=[...document.querySelectorAll('.tab')];
 tabs.forEach(btn=>btn.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===btn));['investment','trading','system'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.view));}));
 const setApiStatus=(id,ledId,message,ok)=>{document.getElementById(id).textContent=message;document.getElementById(ledId).classList.toggle('ok',Boolean(ok));};
@@ -139,14 +139,21 @@ async function refreshInvestmentPortfolio(){
   if(response.status===401||response.status===403){message.textContent='Sign in through Cloudflare Access to view your private holdings.';return;}
   if(!response.ok)throw new Error('Portfolio service unavailable ('+response.status+')');
   const data=await response.json();
-  if(data.status==='empty'){message.textContent='No holdings imported yet. Portfolio values remain illustrative.';return;}
+  if(data.status==='empty'){message.textContent='No holdings imported yet.';document.getElementById('portfolio-value').textContent='—';document.getElementById('portfolio-value-note').textContent='Awaiting verified statement';document.getElementById('portfolio-completeness').textContent='—';return;}
   if(data.status==='unavailable')throw new Error(data.message||'Portfolio data unavailable');
   asof.textContent='Statement date · '+data.snapshot.valuationDate;
+  document.getElementById('portfolio-value').textContent=money(data.snapshot.equityValue);
+  document.getElementById('portfolio-value-note').textContent='HDFC SKY statement value · '+data.positionCount+' holdings';
+  document.getElementById('portfolio-cost').textContent='—';
+  document.getElementById('portfolio-pnl').textContent='—';
+  document.getElementById('portfolio-pnl-note').textContent='Not calculated · statement does not provide cost basis';
+  document.getElementById('portfolio-completeness').textContent=data.complete?'100%':'Review';
+  document.getElementById('portfolio-completeness-note').textContent=data.positionCount+' of '+data.positionCount+' rows imported · '+(data.complete?'statement reconciled':'exceptions need review');
   message.textContent=(data.complete?'Statement snapshot reconciled':'Incomplete snapshot · review required')+' · '+data.positionCount+' positions · source '+data.snapshot.source;
   rows.innerHTML='';
   for(const item of data.positions){
    const tr=document.createElement('tr');
-   const cells=[item.symbol||'Unresolved instrument',item.isin||'—',Number(item.quantity).toLocaleString('en-IN'),money(item.closePrice),money(item.marketValue)];
+   const cells=[item.instrumentName||item.symbol||'Unresolved instrument',item.isin||'—',Number(item.quantity).toLocaleString('en-IN'),money(item.closePrice),money(item.marketValue)];
    for(let i=0;i<cells.length;i++){const td=document.createElement('td');td.textContent=cells[i];if(i>1)td.className='right';tr.appendChild(td);}
    rows.appendChild(tr);
   }

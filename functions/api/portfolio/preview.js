@@ -47,6 +47,7 @@ export async function onRequestPost({ request, data }) {
     sourceSha256,
     positions: parsed.positions.map((position) => ({
       isin: position.isin,
+      instrumentName: position.instrument_name,
       quantity: position.quantity_current,
       closingPrice: position.closing_price_inr,
       marketValue: position.market_value_inr

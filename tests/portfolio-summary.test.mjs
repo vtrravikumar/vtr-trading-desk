@@ -36,7 +36,7 @@ test("portfolio summary returns stored holdings and completeness metadata", asyn
     total_equity_value: 1000, completeness_status: "complete", exception_count: 0, source: "hdfc_sky"
   };
   const rows = [{
-    position_id: "p1", isin: "INE263A01024", symbol: "BEL", quantity: 2,
+    position_id: "p1", isin: "INE263A01024", symbol: "BEL", instrument_name: "BHARAT ELECTRONICS", quantity: 2,
     average_cost: null, closing_price: 500, market_value: 1000,
     valuation_status: "valued", asset_class: "unclassified", sector: null,
     owner_classification: "unclassified"
@@ -48,5 +48,6 @@ test("portfolio summary returns stored holdings and completeness metadata", asyn
   assert.equal(body.complete, true);
   assert.equal(body.positionCount, 1);
   assert.equal(body.positions[0].isin, "INE263A01024");
+  assert.equal(body.positions[0].instrumentName, "BHARAT ELECTRONICS");
   assert.equal(body.positions[0].marketValue, 1000);
 });

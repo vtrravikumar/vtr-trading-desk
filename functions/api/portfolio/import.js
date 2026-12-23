@@ -27,7 +27,9 @@ export async function onRequestPost({ request, env, data }) {
   const file = form.get("statement");
   if (!file || typeof file.arrayBuffer !== "function" || typeof file.name !== "string") return jsonError("statement_pdf_required", 400);
   if (file.size < 8 || file.size > MAX_PDF_BYTES) return jsonError("invalid_pdf_size", 413);
-  if (form.getAll("statement").length !== 1 || [...form.keys()].some((key) => key !== "statement")) return jsonError("unexpected_upload_fields", 400);
+  if (form.getAll("statement").length !== 1 || [...form.keys()].some((key) => !["statement", "expectedSha256"].includes(key))) return jsonError("unexpected_upload_fields", 400);
+  const expectedSha256 = form.get("expectedSha256");
+  if (typeof expectedSha256 !== "string" || !/^[a-f0-9]{64}$/.test(expectedSha256)) return jsonError("review_digest_required", 400);
   let bytes;
   try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return jsonError("pdf_read_failed", 400); }
   if (bytes.length !== file.size || new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return jsonError("invalid_pdf", 422);
@@ -36,6 +38,7 @@ export async function onRequestPost({ request, env, data }) {
     const hash = await crypto.subtle.digest("SHA-256", bytes);
     digest = [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   } catch { return jsonError("source_digest_failed", 503); }
+  if (digest !== expectedSha256) return jsonError("reviewed_pdf_digest_mismatch", 409);
   let parsed;
   try { parsed = await extractHdfcStatement(bytes); }
   catch (error) {
@@ -49,8 +52,20 @@ export async function onRequestPost({ request, env, data }) {
     return jsonError("statement_reconciliation_failed", 422);
   }
   const db = env.TRADING_DB, now = new Date().toISOString();
-  const importId = crypto.randomUUID(), snapshotId = crypto.randomUUID();
   const reported = parsed.reported_total_value_inr;
+  const existing = await db.prepare("SELECT import_id FROM portfolio_imports WHERE source = ? AND source_sha256 = ?").bind(REQUIRED_SOURCE, digest).first();
+  if (existing?.import_id) {
+    const snapshot = await db.prepare("SELECT snapshot_id FROM portfolio_snapshots WHERE source_reference = ?").bind(existing.import_id).first();
+    if (!snapshot?.snapshot_id) return jsonError("existing_import_snapshot_missing", 409);
+    const enrich = parsed.positions.map((position) => db.prepare("UPDATE portfolio_positions SET instrument_name = ? WHERE snapshot_id = ? AND isin = ?").bind(position.instrument_name, snapshot.snapshot_id, position.isin));
+    try {
+      await db.batch(enrich);
+      return Response.json({ status: "enriched", importId: existing.import_id, snapshotId: snapshot.snapshot_id,
+        statementDate: parsed.valuation_date, holdingCount: parsed.positions.length, statementValue: reported,
+        sourceSha256: digest, reconciliation: "matched" });
+    } catch { return jsonError("portfolio_enrichment_failed", 503); }
+  }
+  const importId = crypto.randomUUID(), snapshotId = crypto.randomUUID();
   const statements = [
     db.prepare(`INSERT INTO portfolio_imports
       (import_id, source, statement_date, source_sha256, source_filename,
@@ -67,10 +82,10 @@ export async function onRequestPost({ request, env, data }) {
   ];
   for (const position of parsed.positions) {
     statements.push(db.prepare(`INSERT INTO portfolio_positions
-      (position_id, snapshot_id, isin, symbol, quantity, average_cost,
+      (position_id, snapshot_id, isin, symbol, instrument_name, quantity, average_cost,
        closing_price, market_value, valuation_status, asset_class, owner_classification)
-      VALUES (?, ?, ?, NULL, ?, NULL, ?, ?, 'valued', 'unclassified', 'unclassified')`)
-      .bind(crypto.randomUUID(), snapshotId, position.isin, position.quantity_current,
+      VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, ?, 'valued', 'unclassified', 'unclassified')`)
+      .bind(crypto.randomUUID(), snapshotId, position.isin, position.instrument_name, position.quantity_current,
         position.closing_price_inr, position.market_value_inr));
   }
   try {

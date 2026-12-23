@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { onRequestPost } from "../functions/api/portfolio/import.js";
 import { parseHdfcText, StatementParseError } from "../functions/api/portfolio/hdfc-parser.js";
 const statementText = [
@@ -10,12 +11,13 @@ const statementText = [
 ].join("\n");
 function fakeDb() {
   const batches = [];
-  return { batches, prepare(sql) { return { sql, values: [], bind(...values) { this.values = values; return this; } }; },
+  return { batches, prepare(sql) { return { sql, values: [], bind(...values) { this.values = values; return this; }, async first() { return null; } }; },
     async batch(statements) { batches.push(statements); return statements.map(() => ({ success: true })); } };
 }
 function upload(bytes, origin = "https://preview.example") {
   const form = new FormData();
   form.append("statement", new File([bytes], "holdings.pdf", { type: "application/pdf" }));
+  form.append("expectedSha256", createHash("sha256").update(bytes).digest("hex"));
   return new Request("https://preview.example/api/portfolio/import", { method: "POST", headers: { Origin: origin }, body: form });
 }
 const fakePdf = () => new TextEncoder().encode("%PDF-1.7\nnot-a-real-pdf");
@@ -52,7 +54,7 @@ test("HDFC text parser reconciles statement and returns privacy-minimised holdin
   assert.equal(result.positions.length, 2);
   assert.equal(result.reported_total_value_inr, 23950.2);
   assert.equal(result.positions[1].quantity_current, 55);
-  assert.equal("instrument_name_raw" in result.positions[0], false);
+  assert.equal(result.positions[0].instrument_name, "AEQUS LIMITED");
 });
 test("HDFC parser rejects mismatched totals, duplicate ISINs and malformed dates", () => {
   assert.throws(() => parseHdfcText(statementText.replace("23950.20", "99999.00")), StatementParseError);
@@ -86,7 +88,9 @@ test("PDF import rejects cross-origin requests without database writes", async (
 });
 test("PDF import rejects non-PDF uploads and never persists them", async () => {
   const db = fakeDb(), form = new FormData();
-  form.append("statement", new File(["not a pdf"], "holdings.pdf", { type: "application/pdf" }));
+  const invalidBytes = new TextEncoder().encode("not a pdf");
+  form.append("statement", new File([invalidBytes], "holdings.pdf", { type: "application/pdf" }));
+  form.append("expectedSha256", createHash("sha256").update(invalidBytes).digest("hex"));
   const request = new Request("https://preview.example/api/portfolio/import", {
     method: "POST", headers: { Origin: "https://preview.example" }, body: form });
   const response = await onRequestPost({ request, env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
@@ -99,4 +103,20 @@ test("PDF import rejects legacy browser-supplied JSON", async () => {
     method: "POST", headers: { Origin: "https://preview.example", "Content-Type": "application/json" }, body: "{}" });
   const response = await onRequestPost({ request, env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
   assert.equal(response.status, 415); assert.equal(db.batches.length, 0);
+});
+
+test("PDF import rejects a digest different from the reviewed preview before any database write", async () => {
+  const db = fakeDb();
+  const form = new FormData();
+  const bytes = makePdf(statementText.split("\\n"));
+  form.append("statement", new File([bytes], "holdings.pdf", { type: "application/pdf" }));
+  form.append("expectedSha256", "0".repeat(64));
+  const request = new Request("https://preview.example/api/portfolio/import", {
+    method: "POST", headers: { Origin: "https://preview.example" }, body: form
+  });
+  const response = await onRequestPost({ request, env: { TRADING_DB: db },
+    data: { identity: { email: "owner@example.test" } } });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "reviewed_pdf_digest_mismatch");
+  assert.equal(db.batches.length, 0);
 });
