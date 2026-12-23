@@ -51,3 +51,92 @@ test("portfolio summary returns stored holdings and completeness metadata", asyn
   assert.equal(body.positions[0].instrumentName, "BHARAT ELECTRONICS");
   assert.equal(body.positions[0].marketValue, 1000);
 });
+
+function portfolioSnapshot(overrides = {}) {
+  return {
+    snapshot_id: "s1", valuation_date: "2026-12-23", captured_at: "2026-12-23T10:00:00Z",
+    total_equity_value: 3000, completeness_status: "complete", exception_count: 0, source: "hdfc_sky",
+    ...overrides
+  };
+}
+
+function position(overrides = {}) {
+  return {
+    position_id: "p1", isin: "INE263A01024", symbol: "BEL", instrument_name: "BHARAT ELECTRONICS",
+    quantity: 2, average_cost: null, imported_average_cost: null, imported_invested_value: null,
+    cost_basis_confidence: null, cost_basis_provenance: null,
+    closing_price: 600, market_value: 1200, valuation_status: "valued",
+    asset_class: "equity", sector: "Industrials", owner_classification: "core",
+    ...overrides
+  };
+}
+
+async function readSummary(snapshot, rows) {
+  const response = await onRequestGet({
+    env: { TRADING_DB: makeDb(snapshot, rows) },
+    data: { identity: { email: "owner@example.test" } }
+  });
+  return { response, body: await response.json() };
+}
+
+test("portfolio summary calculates imported cost basis and P&L without rounding source values", async () => {
+  const { response, body } = await readSummary(portfolioSnapshot(), [
+    position({ imported_average_cost: 500, imported_invested_value: 1000,
+      cost_basis_confidence: "unverified", cost_basis_provenance: "provider_ai_analysis" })
+  ]);
+  assert.equal(response.status, 200);
+  assert.equal(body.costBasis.matchedPositions, 1);
+  assert.equal(body.costBasis.coveragePercent, 100);
+  assert.equal(body.costBasis.investedValue, 1000);
+  assert.equal(body.costBasis.marketValue, 1200);
+  assert.equal(body.costBasis.pnl, 200);
+  assert.equal(body.costBasis.pnlPercent, 20);
+  assert.equal(body.costBasis.confidence, "unverified");
+  assert.equal(body.positions[0].averageCost, 500);
+  assert.equal(body.positions[0].costBasisProvenance, "provider_ai_analysis");
+});
+
+test("portfolio summary uses statement cost basis when no imported observation exists", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [
+    position({ average_cost: 450 })
+  ]);
+  assert.equal(body.positions[0].averageCost, 450);
+  assert.equal(body.positions[0].investedValue, 900);
+  assert.equal(body.positions[0].pnl, 300);
+  assert.equal(body.positions[0].costBasisConfidence, "statement");
+  assert.equal(body.costBasis.confidence, "statement");
+});
+
+test("portfolio summary does not claim statement confidence when cost basis is absent", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [position()]);
+  assert.equal(body.costBasis.matchedPositions, 0);
+  assert.equal(body.costBasis.investedValue, null);
+  assert.equal(body.costBasis.pnl, null);
+  assert.equal(body.costBasis.confidence, null);
+  assert.equal(body.positions[0].pnl, null);
+});
+
+test("portfolio summary excludes positions with missing market value from P&L coverage", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [
+    position({ imported_average_cost: 500, imported_invested_value: 1000,
+      cost_basis_confidence: "unverified", market_value: null, closing_price: null }),
+    position({ position_id: "p2", isin: "INE020B01018", symbol: "RECLTD",
+      imported_average_cost: 200, imported_invested_value: 400,
+      cost_basis_confidence: "unverified", market_value: 500 })
+  ]);
+  assert.equal(body.positionCount, 2);
+  assert.equal(body.costBasis.matchedPositions, 1);
+  assert.equal(body.costBasis.coveragePercent, 50);
+  assert.equal(body.costBasis.investedValue, 400);
+  assert.equal(body.costBasis.marketValue, 500);
+  assert.equal(body.costBasis.pnl, 100);
+});
+
+test("portfolio summary preserves incomplete snapshot and exception count", async () => {
+  const { body } = await readSummary(portfolioSnapshot({
+    completeness_status: "incomplete", exception_count: 2
+  }), [position({ market_value: null })]);
+  assert.equal(body.complete, false);
+  assert.equal(body.status, "incomplete");
+  assert.equal(body.snapshot.exceptionCount, 2);
+});
