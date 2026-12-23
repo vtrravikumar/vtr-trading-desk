@@ -7,7 +7,7 @@ test("parses valid HDFC SKY AI analysis rows and normalises symbols",()=>{
  assert.equal(rows.length,1);assert.equal(rows[0].symbol,"STUDDS");assert.equal(rows[0].isin,"INE00Q601028");assert.equal(rows[0].quantity,100);assert.equal(rows[0].average_buy_price,487.02);
 });
 test("flags duplicate symbols instead of silently choosing one",()=>{
- const rows=parsePortfolioCsv(header+"\nBEL,INE263A01024,10,100,110,1100,100,10\nBEL,10,100,110,1100,100,10");
+ const rows=parsePortfolioCsv(header+"\nBEL,INE263A01024,10,100,110,1100,100,10\nBEL,INE263A01024,10,100,110,1100,100,10");
  assert.deepEqual(rows.map(x=>x.status),["duplicate","duplicate"]);
 });
 test("rejects missing columns, malformed numeric values and invalid row shape",()=>{
