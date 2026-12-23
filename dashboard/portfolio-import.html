@@ -58,6 +58,7 @@ async function confirmImport(){
   const body=new FormData();body.append('statement',reviewedFile);
   const response=await fetch('/api/portfolio/import',{method:'POST',body,cache:'no-store'});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Import failed');
+  if(data.sourceSha256!==previewDigest)throw new Error('The imported PDF did not match the reviewed preview.');
   document.getElementById('confirm-status').textContent='Imported successfully · '+data.holdingCount+' holdings · '+data.statementDate;
   document.getElementById('confirm-status').className='success';
   confirmButton.textContent='Imported';reviewedFile=null;
