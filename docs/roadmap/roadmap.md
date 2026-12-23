@@ -4,7 +4,7 @@
 **Production baseline:** `0.1.0`  
 **Target:** v1.0.0 self-consumption release on 2027-01-01; production-readiness target 2026-12-31.
 
-The dated, acceptance-gated execution plan is [V1.0 Self-Consumption Delivery Plan](v1.0-self-consumption-plan.md). It records the product direction, milestones TD-023 through TD-030, release gates and AI Copilot scope. This is an aggressive target, not permission to waive safety, data-rights, testing or operational requirements.
+The dated, acceptance-gated execution plan is [V1.0 Self-Consumption Delivery Plan](v1.0-self-consumption-plan.md). It records the product direction, milestones REL-023 through REL-030, release gates and AI Copilot scope. This is an aggressive target, not permission to waive safety, data-rights, testing or operational requirements.
 
 ## Milestone map
 
@@ -27,11 +27,11 @@ The dated, acceptance-gated execution plan is [V1.0 Self-Consumption Delivery Pl
 
 ## Immediate delivery focus
 
-1. TD-023 — align System Health and project documentation with verified Preview reality.
-2. TD-024 — independently validate portfolio arithmetic, coverage, provenance and regression behaviour.
-3. TD-025/026 — decide and implement permitted daily market-data ingestion; do not claim automatic refresh before it is operating.
-4. TD-027/028 — complete backtest/RiskWall audit and decide whether paper runtime can safely be included in v1.0.
-5. TD-029/030 — security, recovery, release candidate and owner acceptance.
+1. REL-023 — align System Health and project documentation with verified Preview reality.
+2. REL-024 — independently validate portfolio arithmetic, coverage, provenance and regression behaviour.
+3. REL-025/026 — decide and implement permitted daily market-data ingestion; do not claim automatic refresh before it is operating.
+4. REL-027/028 — complete backtest/RiskWall audit and decide whether paper runtime can safely be included in v1.0.
+5. REL-029/030 — security, recovery, release candidate and owner acceptance.
 
 ## Phase gates
 

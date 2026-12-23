@@ -70,7 +70,8 @@ export async function onRequestGet({ env, data }) {
         marketValue: marketValueWithCostBasis,
         pnl,
         pnlPercent: investedValue == null || investedValue === 0 ? null : pnl / investedValue * 100,
-        confidence: costedPositions.some((position) => position.costBasisConfidence === "unverified") ? "unverified" : "statement"
+        confidence: costedPositions.length === 0 ? null :
+          (costedPositions.some((position) => position.costBasisConfidence === "unverified") ? "unverified" : "statement")
       },
       positionCount: positions.length, positions
     });
