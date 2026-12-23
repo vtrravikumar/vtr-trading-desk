@@ -24,7 +24,7 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-009A | Replace Investment Desk sample dashboard values | Blocked on TD-008/009 | Show actual holding quantities, latest official close, current value, invested value/P&L only where cost basis is independently reconciled, daily change where valid, portfolio allocation and exceptions; display exact as-of timestamp and source; remove sample values |
 | TD-009B | Provider permission and intraday quote decision | Gated | Keep EOD official NSE valuation as baseline; verify current data rights and account/API entitlements before any automated provider feed or intraday quote integration; read-only scope only; no order permissions |
 
-| TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture decision documented; implementation in progress | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
+| TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture documented; TD-019 schema foundation merged to Preview | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
 
 ## P1 — Data and risk foundations
 
@@ -43,13 +43,13 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 | ID | Work item | Status | Acceptance criteria / notes |
 |---|---|---|---|
-| TD-020 | Provider-neutral Model Gateway | Not started | Explicit providers, routing, timeout, cost, privacy and fallback policies; no LLM in deterministic risk path |
-| TD-021 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
-| TD-022 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
-| TD-023 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
-| TD-024 | Paper execution adapter and order lifecycle | Deferred until Investment Desk valuation is accepted | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
-| TD-025 | Separate Swing/Positional paper ledgers | D1 schema, account initialisation API and dashboard integration merged; Preview migration and two-account initialisation verified | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
-| TD-026 | Kill switch, alerts and incident runbooks | Versioned pause/kill-switch API and Preview dashboard bootstrap merged; Preview D1 migration verified; operational alerting pending | Tested safe pause, stale-data handling, restart and operator notification |
+| TD-019 | Provenance-aware cost-basis observations | Schema merged to Preview; migration 0005 applied to Preview D1 | Immutable source artifacts, unverified AI cost-basis observations and separate provider value observations; CSV workflow is TD-020. |\n| TD-020 | HDFC SKY AI CSV reconciliation | Implementation in progress on Preview branch | Strict CSV parsing, non-persisting preview, exact symbol/quantity matching, exception reporting and explicit confirmation; never overwrite statement/NSE observations. |\n| TD-021 | Provider-neutral Model Gateway | Not started | Explicit providers, routing, timeout, cost, privacy and fallback policies; no LLM in deterministic risk path |
+| TD-022 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
+| TD-023 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
+| TD-024 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
+| TD-025 | Paper execution adapter and order lifecycle | Deferred until Investment Desk valuation is accepted | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
+| TD-026 | Separate Swing/Positional paper ledgers | D1 schema, account initialisation API and dashboard integration merged; Preview migration and two-account initialisation verified | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
+| TD-027 | Kill switch, alerts and incident runbooks | Versioned pause/kill-switch API and Preview dashboard bootstrap merged; Preview D1 migration verified; operational alerting pending | Tested safe pause, stale-data handling, restart and operator notification |
 
 ## P3 — Evidence, operations and later scope
 
