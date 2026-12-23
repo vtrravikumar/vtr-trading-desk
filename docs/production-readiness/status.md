@@ -57,8 +57,11 @@ There is no connected production market-data provider, no paper order-execution 
 - Test fixture isolation defect fixed; no production changes.
 - Owner applied migration `0003_investment_desk_valuation.sql` to `vtr-trading-preview` in eight SQL batches on 2026-12-23. Owner screenshot verified the four tables and eight append-only triggers; the missing price lookup index was subsequently created and verified. Production D1 was not touched.
 - Preview D1 now has the schema foundation for immutable HDFC imports, NSE price observations, valuation runs and per-position valuation lines. No personal holdings have been imported yet.
-- The existing `/api/portfolio/import` JSON endpoint remains a validation prototype: it accepts browser-supplied parsed rows and a claimed digest. It must not be used for a real statement. A trusted raw-PDF upload, server-side SHA-256 calculation and trusted PDF extraction/parser path are required before import.
-- Next: complete trusted PDF ingestion and connect canonical ISIN-to-NSE instrument mapping, then import/reconcile the owner's statement and proceed to permitted NSE EOD price ingestion.
+- PR #42 merged into `preview` as `fea5c2b18516ab138def4021e31b6902603aa492`: `/api/portfolio/import` now accepts an authenticated multipart PDF upload, calculates SHA-256 from the received bytes, extracts text server-side with PDF.js, validates statement date/unique ISINs/quantity buckets/position values/statement total, and persists the reconciled snapshot and positions atomically.
+- The legacy browser-supplied JSON import path is rejected. PDF bytes and client/account identifiers are not persisted; position records retain only the fields needed for valuation.
+- Contract Tests passed on the merged implementation, including a generated real-PDF extraction/import integration test, parser reconciliation tests and negative authentication/origin/invalid-PDF/legacy-JSON cases. GitHub Actions run: https://github.com/vtrravikumar/vtr-trading-desk/actions/runs/51304557967.
+- The real 19-holding 18-Dec-2026 owner statement has not yet been imported. The upload UI and owner review/confirmation workflow are still outstanding; parser acceptance on synthetic PDFs is not proof that the owner's exact statement layout has been accepted.
+- Next: build the owner-only Preview upload/review UI, test against the actual HDFC statement without storing the PDF in GitHub, then connect canonical ISIN-to-NSE instrument mapping and permitted official EOD price ingestion.
 
 ### In progress
 
@@ -148,3 +151,11 @@ Migration `0002_paper_trading_foundation.sql` defines isolated Swing/Positional 
 ### Investment Desk-first priority (2026-12-22)
 
 The owner requested that the Investment Desk be connected to latest available official NSE stock values before paper-trading work proceeds. The latest available HDFC SKY Demat Holding Statement in the project is dated 18-Dec-2026 and contains 19 holdings with a reported value of ₹2,56,526.04. This is a historical statement valuation, not a current 22-Dec valuation and not a cost-basis statement. The parser foundation exists; secure Preview import, reconciliation, permitted NSE EOD price ingestion and dashboard replacement of sample values are now the P0 critical path. NSE data use must remain within permitted Investment Desk valuation scope; no automated scraping or prohibited simulation use.
+
+
+### Trusted HDFC PDF ingestion (TD-008 / PR #42)
+
+- Merged into `preview` as `fea5c2b18516ab138def4021e31b6902603aa492`; `main` and Production D1 remain unchanged.
+- The server now owns PDF intake, SHA-256 provenance, PDF.js text extraction and statement reconciliation. The old JSON endpoint accepting browser-supplied parsed positions and digest is no longer accepted.
+- CI run #178 (push) passed on the final branch head, including the Python contract suite and Node Pages Function suite with an end-to-end generated PDF fixture.
+- No actual owner statement has been imported yet. Upload/review UI, exact-statement compatibility validation and the NSE ISIN/price workflow remain open.
