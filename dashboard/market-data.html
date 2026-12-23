@@ -21,7 +21,14 @@
 <div class="row"><span id="status" class="muted" aria-live="polite">No file selected. No database changes will be made.</span><button id="preview" type="button">Preview reconciliation</button></div></section>
 <section id="review" class="card hidden"><div class="row"><h2>2. Reconciliation results</h2><span id="summary"></span></div><div class="metrics"><div class="metric"><span class="muted">Price session</span><b id="date">—</b></div><div class="metric"><span class="muted">Matched</span><b id="matched">—</b></div><div class="metric"><span class="muted">Exceptions</span><b id="exceptions">—</b></div><div class="metric"><span class="muted">Portfolio snapshot</span><b id="snapshot">—</b></div></div><p class="muted" id="fingerprint" style="margin-top:14px;overflow-wrap:anywhere"></p>
 <div class="filters" role="group" aria-label="Filter reconciliation rows"><button type="button" data-filter="all" aria-pressed="true">All <span id="allCount">0</span></button><button type="button" data-filter="matched" aria-pressed="false">Matched <span id="matchedCount">0</span></button><button type="button" data-filter="exceptions" aria-pressed="false">Exceptions <span id="exceptionCount">0</span></button><span id="visibleCount" class="muted" style="align-self:center;margin-left:6px"></span></div><div class="table-wrap"><table><thead><tr><th>Instrument / Symbol</th><th>ISIN</th><th>Series</th><th>Trade date</th><th class="right">NSE close</th><th class="right">Previous close</th><th>Reconciliation</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="notice">No prices have been persisted and no holding values have been recalculated. The next step will add a separate owner-confirmed import and immutable valuation workflow after parser and data-quality checks are complete.</p></section>
+<div id="confirmImport" class="notice hidden">
+ <strong>Owner confirmation required</strong>
+ <p id="importSummary" class="muted">Review all matched holdings before saving.</p>
+ <label><input id="confirmReviewed" type="checkbox" style="display:inline;margin-right:8px">I reviewed the matched holdings and confirm importing these NSE EOD prices into Preview.</label>
+ <button id="importPrices" type="button" disabled>Confirm and save EOD prices</button>
+ <p class="muted">This writes immutable price observations and a valuation to Preview D1 only. It does not overwrite HDFC statement or cost-basis records.</p>
+</div>
+<p class="notice">Preview does not save prices. Saving is a separate owner-confirmed action available only after all portfolio holdings reconcile unambiguously.</p></section>
 </main><script>
 const file=document.getElementById('csv'),filename=document.getElementById('sourceFilename'),button=document.getElementById('preview');
 const downloadDate=document.getElementById('downloadDate'),downloadLink=document.getElementById('downloadLink');
@@ -44,7 +51,7 @@ file.addEventListener('change',()=>{
 });
 refreshDownloadLink();
 const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-let currentFilter='all',reconciliationRows=[];
+let currentFilter='all',reconciliationRows=[],latestPreview=null;
 function applyFilter(){
  const visible=reconciliationRows.filter(row=>currentFilter==='all'||(currentFilter==='matched'?row.status==='matched':row.status!=='matched'));
  document.querySelectorAll('[data-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.filter===currentFilter)));
@@ -52,6 +59,24 @@ function applyFilter(){
  document.getElementById('visibleCount').textContent='Showing '+visible.length+' of '+reconciliationRows.length+' rows';
 }
 document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;applyFilter();}));
+document.getElementById('confirmReviewed').addEventListener('change',event=>{
+ document.getElementById('importPrices').disabled=!event.target.checked;
+});
+document.getElementById('importPrices').addEventListener('click',async()=>{
+ if(!latestPreview||!document.getElementById('confirmReviewed').checked)return;
+ const selected=file.files[0];if(!selected){document.getElementById('status').textContent='Please reselect the original CSV before confirming.';return;}
+ const saveButton=document.getElementById('importPrices');saveButton.disabled=true;saveButton.textContent='Saving verified prices…';
+ try{
+  const body=new FormData();body.append('csv',selected);body.append('sourceFilename',latestPreview.sourceFilename);
+  body.append('confirm','yes');body.append('expectedSha256',latestPreview.sourceSha256);
+  body.append('snapshotId',latestPreview.snapshotId);body.append('priceDate',latestPreview.priceDate);
+  const response=await fetch('/api/market-data/nse-eod-import',{method:'POST',body,cache:'no-store'});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'EOD import failed');
+  document.getElementById('status').textContent='Saved '+result.pricedPositions+' EOD prices for '+result.priceDate+'. Preview D1 valuation created; no HDFC statement values were overwritten.';
+  document.getElementById('confirmImport').classList.add('hidden');
+ }catch(error){document.getElementById('status').textContent='Could not save EOD prices: '+error.message;saveButton.disabled=false;}
+ finally{saveButton.textContent='Confirm and save EOD prices';}
+});
 button.addEventListener('click',async()=>{
  const selected=file.files[0],sourceFilename=filename.value.trim();
  if(!selected){document.getElementById('status').textContent='Select the extracted CSV first.';return;}
@@ -69,6 +94,19 @@ button.addEventListener('click',async()=>{
   document.getElementById('summary').textContent=data.exceptions?'Review exceptions':'ISIN matches found';
   document.getElementById('summary').className=data.exceptions?'bad':'good';
   document.getElementById('fingerprint').textContent='Source: '+data.sourceFilename+' · SHA-256: '+data.sourceSha256;
+  reconciliationRows=data.rows;latestPreview={snapshotId:data.snapshotId,priceDate:data.priceDate,sourceSha256:data.sourceSha256,sourceFilename:data.sourceFilename};
+  currentFilter='all';
+  document.getElementById('allCount').textContent=data.rows.length;
+  document.getElementById('matchedCount').textContent=data.matched;
+  document.getElementById('exceptionCount').textContent=data.exceptions;
+  document.getElementById('confirmReviewed').checked=false;
+  const confirmBox=document.getElementById('confirmImport');
+  const importReady=data.matched===19 && data.exceptions>=0 && data.rows.filter(row=>row.status==='matched').length===19;
+  confirmBox.classList.toggle('hidden',!importReady);
+  document.getElementById('importSummary').textContent=importReady
+    ? '19 holdings matched. '+data.exceptions.toLocaleString('en-IN')+' non-portfolio/exception rows will be excluded. File SHA-256: '+data.sourceSha256
+    : 'Import disabled: all 19 portfolio holdings must have one unambiguous exact-ISIN match.';
+  document.getElementById('importPrices').disabled=true;
   const tbody=document.getElementById('rows');tbody.replaceChildren();
   for(const row of data.rows){
    const tr=document.createElement('tr');tr.dataset.status=row.status;
