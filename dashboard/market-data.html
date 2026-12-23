@@ -105,7 +105,7 @@ button.addEventListener('click',async()=>{
   confirmBox.classList.toggle('hidden',!importReady);
   document.getElementById('importSummary').textContent=importReady
     ? data.matched+' of '+data.portfolioPositionCount+' holdings matched. '+data.exceptions.toLocaleString('en-IN')+' non-portfolio/exception rows will be excluded. File SHA-256: '+data.sourceSha256
-    : 'Import disabled: all 19 portfolio holdings must have one unambiguous exact-ISIN match.';
+    : 'Import disabled: every portfolio holding must have one unambiguous exact-ISIN match.';
   document.getElementById('importPrices').disabled=true;
   const tbody=document.getElementById('rows');tbody.replaceChildren();
   for(const row of data.rows){
