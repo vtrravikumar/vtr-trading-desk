@@ -88,3 +88,9 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 - PR #43 merged: generic stored filename; no user-supplied PDF filename is retained.
 - PR #44 merged: non-persisting authenticated PDF preview endpoint, owner review page linked from the dashboard, explicit confirmation workflow, preview/import SHA-256 comparison, and server-side Production-host import prohibition.
 - CI passed on the final PR #44 head. Actual statement upload, deployed Preview verification and owner review remain pending. No personal holdings have been imported.
+
+
+### TD-010 update — 2026-12-23
+
+- PR #46 merged into Preview: use `pdfjs-serverless@1.2.3` instead of browser-oriented `pdfjs-dist` to address the Cloudflare Worker `DOMMatrix` runtime failure.
+- GitHub contract tests passed. Cloudflare Preview deployment retry remains the required acceptance check; actual statement import is still pending.
