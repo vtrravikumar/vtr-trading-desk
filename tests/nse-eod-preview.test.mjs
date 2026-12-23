@@ -14,7 +14,7 @@ function db() { return { prepare(sql) { return { bind(...args){this.args=args;re
 test("NSE EOD preview matches by exact ISIN and never persists prices",async()=>{
  const response=await onRequestPost({request:request(),env:{TRADING_DB:db()},data:{identity:{email:"owner@example.test"}}});
  const body=await response.json();assert.equal(response.status,200);assert.equal(body.status,"preview_only");
- assert.equal(body.matched,1);assert.equal(body.exceptions,1);assert.equal(body.rows[0].status,"matched");
+ assert.equal(body.matched,1);assert.equal(body.exceptions,1);assert.equal(body.portfolioPositionCount,1);assert.equal(body.rows[0].status,"matched");
  assert.equal(body.rows[1].status,"not_in_portfolio");assert.match(body.sourceSha256,/^[a-f0-9]{64}$/);
 });
 test("NSE EOD preview rejects unauthenticated and cross-origin requests",async()=>{
