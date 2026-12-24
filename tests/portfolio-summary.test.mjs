@@ -140,3 +140,66 @@ test("portfolio summary preserves incomplete snapshot and exception count", asyn
   assert.equal(body.status, "incomplete");
   assert.equal(body.snapshot.exceptionCount, 2);
 });
+
+
+function makeValuationDb(snapshot, rows, valuation, lines) {
+  return {
+    prepare(sql) {
+      return {
+        sql,
+        bind(value) { this.value = value; return this; },
+        async first() {
+          return sql.includes("FROM portfolio_valuations") ? valuation : snapshot;
+        },
+        async all() {
+          return sql.includes("FROM portfolio_valuation_lines") ? { results: lines } : { results: rows };
+        }
+      };
+    }
+  };
+}
+
+test("portfolio summary uses latest persisted EOD valuation instead of statement snapshot prices", async () => {
+  const snapshot = portfolioSnapshot({ total_equity_value: 999 });
+  const rows = [position({ closing_price: 500, market_value: 1000,
+    imported_average_cost: 400, imported_invested_value: 800, cost_basis_confidence: "unverified" })];
+  const valuation = {
+    valuation_id: "v1", import_id: "i1", valuation_date: "2026-12-23",
+    calculated_at: "2026-12-23T12:00:00Z", total_market_value: 1200,
+    valued_position_count: 1, unresolved_position_count: 0,
+    completeness_status: "complete", price_source: "nse_udiff_final_bhavcopy"
+  };
+  const lines = [{ position_id: "p1", isin: "INE263A01024", quantity: 2,
+    close_price: 600, price_date: "2026-12-23", market_value: 1200, status: "valued" }];
+  const response = await onRequestGet({
+    env: { TRADING_DB: makeValuationDb(snapshot, rows, valuation, lines) },
+    data: { identity: { email: "owner@example.test" } }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.valuation.totalMarketValue, 1200);
+  assert.equal(body.valuation.source, "nse_udiff_final_bhavcopy");
+  assert.equal(body.positions[0].closePrice, 600);
+  assert.equal(body.positions[0].marketValue, 1200);
+  assert.equal(body.positions[0].pnl, 400);
+  assert.equal(body.positions[0].priceDate, "2026-12-23");
+  assert.equal(body.costBasis.confidence, "unverified");
+});
+
+test("portfolio summary does not fall back to stale statement prices when an EOD valuation line is missing", async () => {
+  const valuation = {
+    valuation_id: "v2", import_id: "i1", valuation_date: "2026-12-23",
+    calculated_at: "2026-12-23T12:00:00Z", total_market_value: null,
+    valued_position_count: 0, unresolved_position_count: 1,
+    completeness_status: "incomplete", price_source: "nse_udiff_final_bhavcopy"
+  };
+  const response = await onRequestGet({
+    env: { TRADING_DB: makeValuationDb(portfolioSnapshot(), [position()], valuation, []) },
+    data: { identity: { email: "owner@example.test" } }
+  });
+  const body = await response.json();
+  assert.equal(body.valuation.status, "incomplete");
+  assert.equal(body.positions[0].closePrice, null);
+  assert.equal(body.positions[0].marketValue, null);
+  assert.equal(body.positions[0].pnl, null);
+});
