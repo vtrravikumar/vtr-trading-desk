@@ -52,9 +52,11 @@ export async function onRequestGet({ env, data }) {
       const investedValue = row.imported_invested_value ??
         (averageCost == null ? null : Number(row.quantity) * Number(averageCost));
       const eodLine = valuationByPosition.get(row.position_id);
-      const closePrice = eodLine?.close_price ?? row.closing_price ?? null;
-      const marketValue = eodLine
-        ? (eodLine.market_value == null ? null : Number(eodLine.market_value))
+      const closePrice = valuation
+        ? (eodLine?.close_price == null ? null : Number(eodLine.close_price))
+        : (row.closing_price == null ? null : Number(row.closing_price));
+      const marketValue = valuation
+        ? (eodLine?.market_value == null ? null : Number(eodLine.market_value))
         : (row.market_value == null ? null : Number(row.market_value));
       const pnl = investedValue == null || marketValue == null ? null : marketValue - Number(investedValue);
       const pnlPercent = pnl == null || Number(investedValue) === 0 ? null : pnl / Number(investedValue) * 100;
@@ -63,7 +65,7 @@ export async function onRequestGet({ env, data }) {
         quantity: row.quantity, averageCost, investedValue,
         closePrice, marketValue, pnl, pnlPercent,
         priceDate: eodLine?.price_date || null,
-        priceSource: eodLine ? valuation.price_source : "statement_snapshot",
+        priceSource: valuation ? valuation.price_source : "statement_snapshot",
         costBasisConfidence: row.cost_basis_confidence || (row.average_cost == null ? null : "statement"),
         costBasisProvenance: row.cost_basis_provenance || (row.average_cost == null ? null : "statement"),
         valuationStatus: row.valuation_status, assetClass: row.asset_class,
