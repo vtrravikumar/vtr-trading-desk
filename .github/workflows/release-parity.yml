@@ -34,7 +34,7 @@ jobs:
           {
             echo "## Preview / Production release parity"
             echo
-            echo "- Common base: `$base`"
+            echo "- Common base: $base"
             echo "- Commits only in Preview: **$preview_only**"
             echo "- Commits only in Production: **$main_only**"
             echo "- Informational threshold: $limit non-documentation commits"
