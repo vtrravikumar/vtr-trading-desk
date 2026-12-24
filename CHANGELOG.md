@@ -6,6 +6,7 @@ All notable project releases are documented here. Versions follow Semantic Versi
 
 ### Added
 - REL-039: Document a focused Preview/Production release sequence, branch divergence policy, deployment verification steps and migration safety gates (draft PR #112).
+- REL-040: Add an informational main/preview divergence monitor (PR #114) and repair Production Python source/config path triggers for Contract Tests (PR #115). Both are open and unmerged.
 
 ### Security (pending Preview PR #113)
 - Require an explicit Preview environment binding for persisted statement and AI-analysis CSV portfolio imports; add regression coverage for production, missing and unknown environment values.
