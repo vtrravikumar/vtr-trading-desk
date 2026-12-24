@@ -318,11 +318,11 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - Independent read-only Preview D1 verification confirmed 19 `portfolio_price_observations` rows for 2026-12-24 with source `nse_udiff_final_bhavcopy`; 2,814 `nse_market_eod_prices` rows across 2,814 unique ISINs; one `complete` valuation for the session with 19 valued positions, zero unresolved positions and total market value ₹2,54,327.23; and 19 valuation lines.
 - Independent read-only Production D1 verification confirmed zero 2026-12-24 portfolio price observations, zero market-wide NSE EOD rows and zero valuation records. Production remains isolated and unchanged by this Preview import.
 - This proves the owner-confirmed manual EOD workflow and Preview persistence for the tested session. It does not establish unattended NSE retrieval, data-use permission for automated retrieval, Production import readiness, or the broader Trading Desk/paper-trading readiness.
-- Production promotion remains blocked pending the authenticated Production read-only API smoke test, Access audience behaviour check, backup artifact verification and isolated restore rehearsal, and a reviewed file-by-file release scope.
+- Production promotion remains gated on Access audience behaviour verification and a reviewed file-by-file release scope. Backup configuration and restore rehearsal were explicitly deferred by owner on 2026-12-24: backup is not configured; skip restore work for now, retain it in the backlog, and continue. Backup/recovery is not a current Production promotion blocker.
 - Current GitHub comparison (`main` → `preview`) reports Preview 8 commits ahead and 1 behind, with 17 changed paths. The delta includes environment-specific UI/build/config changes and the separate Preview Upstox quote endpoint; do not merge branches wholesale. Review exact file semantics and keep Upstox out of the EOD promotion.
 - No Production deployment, D1 write/migration, secret change or feature-flag change was performed in this pass. Upstox integration remains deferred until Production integrity sign-off; any later intraday observations must remain separate from official NSE EOD closes.
 
-**Next:** update the release checklist evidence, complete Production read-only smoke/recovery checks, and prepare a narrowly scoped Production promotion proposal. Do not enable `ENABLE_PRODUCTION_NSE_EOD_IMPORT` without a separate explicit owner approval.
+**Next:** update the release checklist evidence, complete the Access audience behaviour check, and prepare a narrowly scoped Production promotion proposal. Do not enable `ENABLE_PRODUCTION_NSE_EOD_IMPORT` without a separate explicit owner approval.
 
 
 ### Authenticated Production System Health smoke test — 2026-12-25
@@ -333,4 +333,9 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - Last checked: `25/12/2026, 00:01:23` (as displayed in the screenshot).
 - The page explicitly describes the check as a deployed Pages Function and authenticated portfolio endpoint check that does not change portfolio data.
 
-This closes the authenticated Production read-only API smoke-test gate for the observed deployment. It does not verify the Cloudflare Access audience configuration independently, prove backup recoverability, or authorize Production NSE import. The Production dashboard still reports market data provider not connected/no auto refresh; automated daily refresh remains inactive. Production promotion remains gated on Access audience behaviour verification, backup artifact verification and an isolated restore rehearsal, and focused release-diff review.
+This closes the authenticated Production read-only API smoke-test gate for the observed deployment. It does not verify the Cloudflare Access audience configuration independently or authorize Production NSE import. Backup/recovery remains explicitly deferred by owner (2026-12-24), is a backlog item, and is not a current blocker. The Production dashboard still reports market data provider not connected/no auto refresh; automated daily refresh remains inactive. Production promotion remains gated on Access audience behaviour verification and focused release-diff review. Backup configuration and restore rehearsal are explicitly deferred to the backlog and are not current blockers.
+
+
+### Owner decision — backup/recovery deferred (2026-12-24)
+
+Owner explicitly confirmed that backup is not configured and directed: skip backup restore for now, keep it in the backlog, revisit later, and continue moving. Therefore backup configuration and restore rehearsal are **deferred backlog work, not Production-readiness blockers**. Do not schedule or perform restore work unless the owner reopens this item. This decision supersedes any checklist/status wording that treats backup verification or restore rehearsal as a release gate.
