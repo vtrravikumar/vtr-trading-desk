@@ -9,7 +9,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--panel2:#162338;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--green:#37c995;--red:#f07878;--blue:#76a9fa;--amber:#e8b65c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}button{font:inherit}.shell{max-width:1600px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border-radius:11px;background:#203c62;display:grid;place-items:center;color:#9bc4ff;font-weight:800}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.status{border:1px solid #66552f;color:#f0c879;background:#332b1b;border-radius:30px;padding:7px 12px;font-size:12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px}.tab{border:0;background:transparent;color:var(--muted);padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent}.tab.active{color:#fff;border-color:var(--blue)}.desk-note{color:var(--muted);font-size:12px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}.label{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:650;letter-spacing:-.5px;margin:4px 0 2px}.sub{font-size:12px;color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.section{margin-top:18px}.section-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.section-head h2{font-size:15px;margin:0}.section-head span{color:var(--muted);font-size:12px}.wide{grid-column:span 2}.half{grid-column:span 2}.chart-wrap{height:205px;margin-top:12px}.chart-wrap svg{width:100%;height:100%;overflow:visible}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.allocation{display:flex;align-items:center;gap:16px}.ring{width:112px;height:112px;flex:none}.ring text{fill:var(--text);font-size:11px;text-anchor:middle}.alloc-lines{flex:1}.alloc-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}.alloc-row:last-child{border:0}.pill{font-size:10px;border-radius:20px;padding:3px 7px;background:#26364d;color:#b9c8dc}.table{width:100%;border-collapse:collapse;font-size:12px}.table th{text-align:left;color:var(--muted);font-weight:500;padding:7px 6px;border-bottom:1px solid var(--line)}.sort-button{border:0;background:transparent;color:inherit;font:inherit;padding:2px 0;cursor:pointer;white-space:nowrap}.sort-button:hover,.sort-button:focus-visible{color:var(--blue);outline:none}.sort-arrow{display:inline-block;min-width:10px;margin-left:3px;color:var(--blue)}.table td{padding:8px 6px;border-bottom:1px solid #1d2a3d}.table tr:last-child td{border:0}.right{text-align:right}.status-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.status-row:last-child{border:0}.status-left{display:flex;align-items:center;gap:9px}.led{width:7px;height:7px;border-radius:50%;background:var(--amber)}.led.ok{background:var(--green)}.notice{margin-top:18px;padding:12px 14px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:10px;font-size:12px}.footer{color:#71829a;font-size:11px;margin-top:20px;display:flex;justify-content:space-between;gap:12px}.hidden{display:none}
 .eod-marquee{margin:0 0 10px;background:#101b2b;border:1px solid #263b56;border-radius:13px;overflow:hidden}
-.eod-marquee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #26364d}
+.eod-marquee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #26364d;flex-wrap:wrap}.eod-marquee-controls{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}.eod-speed-slider{width:112px;accent-color:var(--blue);cursor:pointer}.eod-speed-value{min-width:48px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}.eod-marquee-hint{font-size:10px;color:var(--muted)}
 .eod-marquee-title{font-weight:700}.eod-marquee-meta{font-size:11px;color:var(--muted)}
 .eod-marquee-track{display:flex;overflow:hidden;white-space:nowrap}
 .eod-marquee-items{display:flex;align-items:center;flex:none;min-width:max-content;animation:eod-scroll 3600s linear infinite;will-change:transform}
@@ -32,7 +32,7 @@
 <section id="investment">
 <p class="desk-note">Long-term portfolio oversight · Read-only · HDFC statement values with separately sourced cost-basis observations and explicit confidence labels.</p>
 <div class="eod-marquee" id="eod-marquee" aria-label="Verified NSE equity end-of-day market prices">
- <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><span class="eod-marquee-hint">Hover to pause</span></div>
+ <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><div class="eod-marquee-controls"><label for="eod-speed-slider">Speed</label><span>Slow</span><input id="eod-speed-slider" class="eod-speed-slider" type="range" min="8" max="72" step="2" value="18" aria-label="Ticker speed from slow to fast"><span>Fast</span><output id="eod-speed-value" class="eod-speed-value" for="eod-speed-slider">18 px/s</output></div><span class="eod-marquee-hint">Hover to pause</span></div>
  <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div></div></div>
 </div>
 <div class="grid">
@@ -252,6 +252,16 @@ async function refreshInvestmentPortfolio(){
  }catch(error){message.textContent=error.message;}
 }
 refreshInvestmentPortfolio();
+const eodSpeedSlider=document.getElementById('eod-speed-slider');
+const eodSpeedValue=document.getElementById('eod-speed-value');
+let eodMarqueeCycleWidth=0;
+function applyEodMarqueeSpeed(){
+ const speed=Math.max(8,Math.min(72,Number(eodSpeedSlider.value)||18));
+ eodSpeedValue.textContent=speed+' px/s';
+ const track=document.getElementById('eod-marquee-items');
+ if(eodMarqueeCycleWidth>0)track.style.animationDuration=Math.max(45,eodMarqueeCycleWidth/speed)+'s';
+}
+eodSpeedSlider.addEventListener('input',applyEodMarqueeSpeed);
 async function refreshEodMarquee(){
  const meta=document.getElementById('eod-marquee-meta'),track=document.getElementById('eod-marquee-items');
  try{
@@ -281,9 +291,8 @@ async function refreshEodMarquee(){
    // The animation moves the duplicated track by exactly half its width.
    // Set duration on the animated element itself so the CSS always receives it.
    requestAnimationFrame(()=>{
-    const cycleWidth=track.scrollWidth/2;
-    const pixelsPerSecond=18;
-    track.style.animationDuration=Math.max(120,cycleWidth/pixelsPerSecond)+'s';
+    eodMarqueeCycleWidth=track.scrollWidth/2;
+    applyEodMarqueeSpeed();
    });
   }
  }catch(error){meta.textContent='NSE EOD ticker unavailable';}
