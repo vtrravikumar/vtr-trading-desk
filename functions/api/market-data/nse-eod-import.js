@@ -13,14 +13,14 @@ function parse(text,filename){
   const cells=lines[i].split(","),v=k=>(cells[ix[k]]||"").trim().replace(/^"|"$/g,"");
   if(v("Sgmt")!=="CM"||v("Src")!=="NSE")continue;
   const isin=v("ISIN").toUpperCase();if(!isin)continue;if(!/^[A-Z]{2}[A-Z0-9]{10}$/.test(isin))throw new Error("invalid_isin");
-  if(seen.has(isin))dupes.add(isin);seen.add(isin);
+  const duplicateKey=isin+":"+v("SctySrs").toUpperCase();if(seen.has(duplicateKey))dupes.add(duplicateKey);seen.add(duplicateKey);
   const date=v("TradDt"),close=Number(v("ClsPric")),prevRaw=v("PrvsClsgPric"),prev=prevRaw?Number(prevRaw):null,volume=Number(v("TtlTradgVol"));
   if(date!==fileDate)throw new Error("trade_date_mismatch");
   if(!v("TckrSymb")||!v("SctySrs")||!Number.isFinite(close)||close<=0||(prev!==null&&(!Number.isFinite(prev)||prev<=0))||!Number.isSafeInteger(volume)||volume<0)throw new Error("invalid_market_record");
   rows.push({isin,symbol:v("TckrSymb").toUpperCase(),series:v("SctySrs").toUpperCase(),date,close,previous:prev,volume});
  }
  if(!rows.length)throw new Error("no_nse_cash_records");
- for(const row of rows)row.duplicate=dupes.has(row.isin);
+ for(const row of rows)row.duplicate=dupes.has(row.isin+":"+row.series);
  return rows;
 }
 export async function onRequestPost({request,env,data}){
