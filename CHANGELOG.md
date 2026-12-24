@@ -66,4 +66,4 @@ First versioned baseline.
 - Merged #113 to Preview: fail-closed environment guard for persisted portfolio imports.
 - Merged #116 to Preview: concise AI-derived cost-basis wording; internal provenance remains unchanged.
 - Merged #117 to Preview: informational branch divergence monitor.
-- PR #118 is pending: strict Preview-only guards for NSE EOD import and paper account/control mutations, with environment-boundary regression tests.
+- PR #118 merged: strict Preview-only guards for NSE EOD import and paper account/control mutations, with environment-boundary regression tests.
