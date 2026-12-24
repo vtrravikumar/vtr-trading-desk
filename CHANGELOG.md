@@ -58,3 +58,12 @@ First versioned baseline.
 - The SHA is supplied at runtime by Cloudflare Pages (`CF_PAGES_COMMIT_SHA`); it is never hard-coded to a branch's latest or a future commit.
 - Format: `PREVIEW · v1.0.0 · <short-commit-sha>` or `PRODUCTION · v1.0.0 · <short-commit-sha>`.
 - Preview and Production may show different SHAs. The displayed SHA must identify the exact source commit used by that environment's deployed Pages build.
+
+
+### Release gate work — 2026-12-24
+- Merged #110 to Production: aligned holdings table and accessible ISIN labels.
+- Merged #115 to Production: corrected Python contract-test workflow path filters.
+- Merged #113 to Preview: fail-closed environment guard for persisted portfolio imports.
+- Merged #116 to Preview: concise AI-derived cost-basis wording; internal provenance remains unchanged.
+- Merged #117 to Preview: informational branch divergence monitor.
+- PR #118 is pending: strict Preview-only guards for NSE EOD import and paper account/control mutations, with environment-boundary regression tests.
