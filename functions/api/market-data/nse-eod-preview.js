@@ -53,7 +53,6 @@ function parseCsv(text, sourceFilename) {
 export async function onRequestPost({ request, env, data }) {
   if (!["preview", "production"].includes(env.APP_ENV)) return error("unsupported_environment", 403);
   if (!data?.identity?.email || String(data.identity.email).toLowerCase() !== String(env.OWNER_EMAIL || "").toLowerCase()) return error("owner_authentication_required", 403);
-  if (!data?.identity?.email) return error("authentication_required", 401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return error("same_origin_required", 403);
   if (!env.TRADING_DB) return error("database_unavailable", 503);
   if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("multipart/form-data;")) return error("multipart_csv_required", 415);
