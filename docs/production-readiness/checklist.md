@@ -207,7 +207,7 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [x] Preview portfolio PDF and AI CSV imports require exact Preview environment (PR #113 merged).
 - [x] Preview cost-basis wording is concise while internal provenance/confidence remains unchanged (PR #116 merged).
 - [x] Informational branch divergence monitor added (PR #117 merged).
-- [ ] Require exact Preview environment for all remaining state-changing APIs (PR #118; CI rerun pending).
+- [ ] Require exact Preview environment for all remaining state-changing APIs (PR #118 merged).
 - [ ] Verify Preview deployments for `a450e8c0` and `9fde763c` complete successfully and perform authenticated browser smoke tests.
 - [ ] Reconcile Preview D1 schema and migration ledger without writing to either database until separately approved.
 - [ ] Reduce the 279/59 branch divergence through reviewed, focused promotions; no whole-branch merge.
