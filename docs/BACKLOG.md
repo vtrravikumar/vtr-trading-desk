@@ -7,6 +7,8 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 ## P0 — Next / critical path
 
+- **REL-039 — Preview/Production parity and release discipline (in progress):** Use focused Preview-first changes, report branch divergence, and promote only validated code through small Production PRs. PR #112 documents the staged sequence; PR #113 tests explicit Preview-only guards for persisted portfolio imports. Remaining blockers: Preview D1 migration ledger reconciliation, manual UI acceptance behind Cloudflare Access, review of paper/market-data write APIs, and 276/57 branch divergence. Never copy Preview D1 data or merge the full Preview branch.
+
 - **REL-038 — NSE Bhavcopy series-aware reconciliation (in progress):** Scope duplicate detection by ISIN + series, surface cross-series ISIN ambiguity explicitly, and prevent a same-ISIN EQ/BE pair from being misrepresented as two independently matched portfolio instruments.
 
 - **REL-037 — Market-wide NSE EOD marquee (merged to Preview; first full-market import validation pending):** Store all unique NSE CM `EQ` rows separately from portfolio valuations; display all NSE-listed equity symbols with close/change and highlight owned holdings; apply Preview migration 0006 and verify full-market import.
