@@ -7,7 +7,7 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 ## P0 — Next / critical path
 
-- **REL-039 — Preview/Production parity and release discipline (in progress):** Use focused Preview-first changes, report branch divergence, and promote only validated code through small Production PRs. PR #112 documents the staged sequence; PR #113 tests explicit Preview-only guards for persisted portfolio imports. Remaining blockers: Preview D1 migration ledger reconciliation, manual UI acceptance behind Cloudflare Access, review of paper/market-data write APIs, and 276/57 branch divergence. Never copy Preview D1 data or merge the full Preview branch.
+- **REL-039 — Preview/Production parity and release discipline (in progress):** Use focused Preview-first changes, report branch divergence, and promote only validated code through small Production PRs. PR #112 documents the staged sequence; PR #113 tests explicit Preview-only guards for persisted portfolio imports; PR #114 reports divergence; PR #115 repairs Production Python test triggers. Their current Contract Tests pass. Remaining blockers: Preview D1 migration ledger reconciliation, Access-restricted PR branch visual review, review of paper/market-data write APIs, and the 276/57 branch divergence. Never copy Preview D1 data or merge the full Preview branch.
 
 - **REL-038 — NSE Bhavcopy series-aware reconciliation (in progress):** Scope duplicate detection by ISIN + series, surface cross-series ISIN ambiguity explicitly, and prevent a same-ISIN EQ/BE pair from being misrepresented as two independently matched portfolio instruments.
 
