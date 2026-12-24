@@ -70,9 +70,36 @@ export async function onRequestGet({ env, data }) {
         costBasisConfidence: row.cost_basis_confidence || (row.average_cost == null ? null : "statement"),
         costBasisProvenance: row.cost_basis_provenance || (row.average_cost == null ? null : "statement"),
         valuationStatus: row.valuation_status, assetClass: row.asset_class,
-        sector: row.sector, ownerClassification: row.owner_classification
+        sector: row.sector, sectorClassificationVersion: row.sector_classification_version, ownerClassification: row.owner_classification
       };
     });
+    const completeEod = Boolean(valuation && valuation.completeness_status === "complete" &&
+      Number(valuation.unresolved_position_count) === 0);
+    const portfolioTotal = completeEod ? Number(valuation.total_market_value) : null;
+    const allocationMap = new Map();
+    for (const position of positions) {
+      const amount = position.marketValue == null ? 0 : Number(position.marketValue);
+      const key = position.assetClass || "unclassified";
+      allocationMap.set(key, (allocationMap.get(key) || 0) + amount);
+    }
+    const assetAllocation = [...allocationMap.entries()].map(([assetClass, marketValue]) => ({
+      assetClass, marketValue,
+      percentage: portfolioTotal > 0 ? marketValue / portfolioTotal * 100 : null
+    })).sort((a, b) => b.marketValue - a.marketValue);
+    const sectorMap = new Map();
+    for (const position of positions) {
+      if (!position.sector || !position.marketValue || !position.sectorClassificationVersion) continue;
+      sectorMap.set(position.sector, (sectorMap.get(position.sector) || 0) + Number(position.marketValue));
+    }
+    const sectorExposure = [...sectorMap.entries()].map(([sector, marketValue]) => ({
+      sector, marketValue, percentage: portfolioTotal > 0 ? marketValue / portfolioTotal * 100 : null
+    })).sort((a, b) => b.marketValue - a.marketValue);
+    const singleNameExposure = positions.filter((position) => position.marketValue != null)
+      .map((position) => ({
+        name: position.symbol || position.instrumentName || position.isin,
+        isin: position.isin, marketValue: Number(position.marketValue),
+        percentage: portfolioTotal > 0 ? Number(position.marketValue) / portfolioTotal * 100 : null
+      })).sort((a, b) => b.marketValue - a.marketValue);
     const costedPositions = positions.filter((position) => position.investedValue != null && position.marketValue != null);
     const investedValue = costedPositions.length
       ? costedPositions.reduce((sum, position) => sum + Number(position.investedValue), 0) : null;
@@ -92,6 +119,16 @@ export async function onRequestGet({ env, data }) {
         unresolvedPositionCount: Number(valuation.unresolved_position_count),
         status: valuation.completeness_status, source: valuation.price_source
       } : null,
+      portfolioAnalytics: {
+        status: completeEod ? "complete" : "incomplete",
+        totalMarketValue: portfolioTotal,
+        assetAllocation,
+        sectorExposure,
+        singleNameExposure,
+        unclassifiedPositionCount: positions.filter((position) => !position.assetClass).length,
+        sectorUnclassifiedPositionCount: positions.filter((position) => !position.sector || !position.sectorClassificationVersion).length,
+        note: "ETF constituent look-through is not included; classifications without verified source/version remain unclassified."
+      },
       costBasis: {
         matchedPositions: costedPositions.length,
         coveragePercent: positions.length ? costedPositions.length / positions.length * 100 : 0,
