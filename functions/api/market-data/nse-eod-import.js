@@ -77,13 +77,16 @@ export async function onRequestPost({request,env,data}){
     .bind(valuationId,x.position.position_id,x.price.isin,Number(x.position.quantity),x.price.close,expectedDate,Number(x.position.quantity)*x.price.close,"valued"));
   }
  }
- // Insert only missing EQ ISINs so a partial earlier market write can be safely completed.
- for(let offset=0;offset<missingEquityRows.length;offset+=50){
-  const chunk=missingEquityRows.slice(offset,offset+50);
-  const values=chunk.map(()=>"(?,?,?,?,?,?,?,?,?,?,?,?)").join(",");
-  const bindings=chunk.flatMap(row=>[crypto.randomUUID(),expectedDate,row.isin,row.symbol,"EQ",row.close,row.previous,row.volume,"nse_udiff_final_bhavcopy",filename,actualSha,now]);
-  statements.push(db.prepare("INSERT INTO nse_market_eod_prices (market_price_id,price_date,isin,symbol,series,close_price,previous_close,traded_volume,source,source_filename,source_sha256,imported_at) VALUES "+values).bind(...bindings));
+ // Store market rows as JSON batches: one bound payload per 500 records keeps the
+ // complete Worker invocation well below D1's approximately 5,000-bindings limit.
+ for(let offset=0;offset<missingEquityRows.length;offset+=500){
+  const chunk=missingEquityRows.slice(offset,offset+500).map(row=>({
+   id:crypto.randomUUID(),date:expectedDate,isin:row.isin,symbol:row.symbol,series:"EQ",
+   close:row.close,previous:row.previous,volume:row.volume,source:"nse_udiff_final_bhavcopy",
+   filename,sha:actualSha,importedAt:now
+  }));
+  statements.push(db.prepare("INSERT INTO nse_market_eod_prices (market_price_id,price_date,isin,symbol,series,close_price,previous_close,traded_volume,source,source_filename,source_sha256,imported_at) SELECT json_extract(value,'$.id'),json_extract(value,'$.date'),json_extract(value,'$.isin'),json_extract(value,'$.symbol'),json_extract(value,'$.series'),json_extract(value,'$.close'),json_extract(value,'$.previous'),json_extract(value,'$.volume'),json_extract(value,'$.source'),json_extract(value,'$.filename'),json_extract(value,'$.sha'),json_extract(value,'$.importedAt') FROM json_each(?)").bind(JSON.stringify(chunk)));
  }
- try{if(statements.length)await db.batch(statements);}catch(e){console.error("EOD import batch failed",{type:e?.name||"Error"});return fail("eod_import_not_committed",409);}
+ try{if(statements.length)await db.batch(statements);}catch(e){console.error("EOD import batch failed",{type:e?.name||"Error",message:e?.message||"unknown"});return fail("eod_import_not_committed",409);}
  return Response.json({status:portfolioAlready?"market_backfilled":"imported",valuationId,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,marketRowsAdded:missingEquityRows.length,portfolioAlreadyImported:Boolean(portfolioAlready),marketAlreadyImported:missingEquityRows.length===0,duplicateEquityRows:rows.filter(row=>row.series==="EQ"&&row.duplicate).length,totalMarketValue:portfolioAlready?undefined:total,importedAt:now});
 }
