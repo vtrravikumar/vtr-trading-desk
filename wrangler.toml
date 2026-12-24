@@ -15,6 +15,7 @@ preview_database_id = "7ee5a7f0-15f8-4cc4-a0a8-c80328d92012"
 # Hosted Pages preview uses a named Wrangler environment.
 [env.preview]
 [env.preview.vars]
+APP_ENV = "preview"
 CF_ACCESS_TEAM_DOMAIN = "vtr-trading-desk-pages.cloudflareaccess.com"
 OWNER_EMAIL = "vtrravikumar@gmail.com"
 
