@@ -27,3 +27,24 @@ Do not commit real statements, extracted account identifiers, real holdings or d
 Install pdfplumber in addition to development dependencies. Call parse_hdfc_holding_statement_pdf(pdf_bytes) from an explicit file-upload workflow, or parse_holding_statement_text(text) for deterministic tests.
 
 This is a format-specific first adapter, not a universal HDFC export parser. Layout changes must fail safely and be covered by synthetic fixtures.
+
+## Production ingestion boundary — required before enabling real imports
+
+The current Preview JSON endpoint is a validation prototype, **not an approved real-statement ingestion path**. It accepts client-supplied parsed rows, source filename and SHA-256 digest; it cannot prove that those rows or digest came from the PDF. Owner authentication and arithmetic reconciliation do not establish document provenance.
+
+The production-safe workflow must:
+
+1. Accept the original PDF as the upload payload over the authenticated same-origin endpoint (not a client-supplied digest alone).
+2. Calculate SHA-256 from the received PDF bytes on the trusted side.
+3. Extract the PDF text and run the HDFC parser against those extracted bytes in a trusted execution context. Do not accept browser-supplied parsed rows as authoritative.
+4. Show a privacy-minimised preview (ISIN, instrument label, quantity buckets, statement price/value) and require explicit owner confirmation before persistence.
+5. Persist only the derived holdings, source digest, statement date, parser version, import actor and reconciliation evidence. Do not retain the PDF unless a separate retention decision is made.
+6. Keep statement valuation distinct from the latest permitted NSE EOD valuation. A statement's own closing prices must never be presented as current NSE prices.
+7. Fail closed on unsupported PDF layouts, duplicate/missing rows, unrecognised instruments or any reconciliation exception.
+
+### Implementation status
+
+- The existing /api/portfolio/import JSON endpoint is a Preview-only prototype and must not be used for a real owner statement.
+- The Python parser exists and has synthetic tests, but is not yet connected to a trusted upload/extraction runtime.
+- No real holdings have been imported and no personal statement PDF is stored in GitHub.
+- Before choosing a PDF extraction runtime, test compatibility and resource limits in Cloudflare Workers/Pages Functions. If a trusted in-Worker parser is not viable, use a separately secured server-side parsing service rather than weakening provenance checks.

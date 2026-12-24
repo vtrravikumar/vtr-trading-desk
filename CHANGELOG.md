@@ -2,23 +2,37 @@
 
 All notable project releases are documented here. Versions follow Semantic Versioning (SemVer).
 
-## [Investment Desk 1.0] - 2026-12-24 — Production release
+## [Unreleased]
+
+### Fixed
+- REL-038: Scope NSE Bhavcopy duplicate detection to ISIN + series and flag an ISIN appearing in multiple series as ambiguous during portfolio reconciliation.
 
 ### Added
-- Authenticated, read-only Investment Desk portfolio summary with valuation completeness, cost-basis provenance, P&L, allocation and concentration views.
-- HDFC Sky PDF statement preview and import endpoints with source fingerprint and reconciliation checks. Production writes remain disabled.
-- AI-generated HDFC cost-basis CSV preview and reconciliation; observations remain explicitly unverified and Production writes remain disabled.
-- Instrument names and append-only source/cost-basis evidence migrations (0003–0005).
-- Read-only EOD marquee API; no automated NSE ingestion or market-data provider is enabled in this release.
+- REL-037: Add a separate append-only store for all unique NSE CM equity (`EQ`) EOD prices and expand Investment Desk marquee to the market-wide equity universe, highlighting owned holdings. The data remains manually imported and owner-confirmed; no automatic feed or non-EQ instruments are included.
 
-### Safety and deployment
-- Production dashboard hides Preview-only statement, AI CSV and market-data workflows.
-- Paper trading controls are not activated in Production.
-- Existing Production D1 data is preserved; no personal holdings were imported or modified.
-- Migration 0002–0005 files are included for repository/schema history; these migrations were already applied to Production D1 before this code release.
+### Fixed
+- TD-013 compute the HDFC PDF SHA-256 and capture byte length before PDF.js parsing, because the parser may transfer/detach the supplied buffer; add Preview API build identity and byte-count checks.
 
-### Not included
-- Automatic NSE data collection, Upstox integration, EOD price import, paper trading runtime, AI Copilot or live broker orders.
+### Fixed
+- TD-012 add browser/server PDF byte-length and SHA-256 cross-checks plus safe digest-prefix diagnostics for HDFC confirmation mismatches; retain server-side rejection before persistence.
+
+### Fixed
+- TD-011 replace illustrative headline portfolio totals with reconciled statement value; make cost basis and P&L explicitly unavailable until acquisition-cost data exists.
+- TD-011 validate the preview SHA-256 inside the import API before any database write, and enrich existing identical imports with broker instrument descriptions rather than duplicating them.
+
+### Added
+- TD-011 migration 0004 stores the instrument description printed on the HDFC statement separately from the NSE trading symbol.
+
+### Added
+- TD-008 authenticated server-side HDFC PDF upload, SHA-256 provenance, PDF.js extraction, reconciliation and privacy-minimised atomic import in Preview (PR #42).
+- TD-009 authenticated non-persisting HDFC PDF preview, owner review page, explicit import confirmation and dashboard entry point (PR #44).
+- TD-009a generated-PDF contract tests for preview reconciliation, privacy-minimised output, authentication/origin controls and Production import prohibition (PR #45).
+- TD-010 replace browser-oriented `pdfjs-dist` with pinned `pdfjs-serverless` 1.2.3 for Cloudflare Workers compatibility (PR #46).
+
+### Security
+- Removed trust in browser-supplied statement rows and source digest; legacy JSON import requests are rejected.
+- Replaced uploaded PDF filenames with a generic stored filename (PR #43).
+- Disabled portfolio imports at the server boundary on the Production hostname.
 
 ## [0.1.0] - 2026-12-21
 
@@ -44,3 +58,12 @@ First versioned baseline.
 - The SHA is supplied at runtime by Cloudflare Pages (`CF_PAGES_COMMIT_SHA`); it is never hard-coded to a branch's latest or a future commit.
 - Format: `PREVIEW · v1.0.0 · <short-commit-sha>` or `PRODUCTION · v1.0.0 · <short-commit-sha>`.
 - Preview and Production may show different SHAs. The displayed SHA must identify the exact source commit used by that environment's deployed Pages build.
+
+
+### Release gate work — 2026-12-24
+- Merged #110 to Production: aligned holdings table and accessible ISIN labels.
+- Merged #115 to Production: corrected Python contract-test workflow path filters.
+- Merged #113 to Preview: fail-closed environment guard for persisted portfolio imports.
+- Merged #116 to Preview: concise AI-derived cost-basis wording; internal provenance remains unchanged.
+- Merged #117 to Preview: informational branch divergence monitor.
+- PR #118 merged: strict Preview-only guards for NSE EOD import and paper account/control mutations, with environment-boundary regression tests.

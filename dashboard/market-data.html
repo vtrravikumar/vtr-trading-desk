@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><title>Market Data · VTR Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878;--amber:#e8b65c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1200px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}.muted{color:var(--muted)}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.metric{background:#162338;border-radius:9px;padding:13px}.metric b{display:block;font-size:20px;margin-top:5px}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin-top:14px}.good{color:var(--green)}.bad{color:var(--red)}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}input{display:block;margin-top:8px;max-width:100%;color:var(--text)}label{display:block;margin:12px 0}.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:720px;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right}.tag{border-radius:20px;padding:3px 8px;background:#26364d;font-size:11px}.tag.good{background:#17382f}.tag.bad{background:#43252a}.hidden{display:none}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}.filters button{background:#26364d;color:var(--text);padding:8px 13px}.filters button[aria-pressed="true"]{background:var(--blue);color:#081426}.filters button span{opacity:.8;font-weight:500;margin-left:4px}@media(max-width:700px){.shell{padding:16px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.row{align-items:flex-start}}
+</style>
+</head>
+<body><main class="shell">
+<header class="row"><div><h1>Market Data · NSE EOD preview</h1><div class="muted">Owner-only · Read-only review · Exact ISIN reconciliation</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
+<div class="notice">Preview only: this tool validates a manually downloaded NSE CM final UDiFF bhavcopy against the latest portfolio snapshot. It does not save prices, change portfolio values, or activate an automatic market feed. Production imports are disabled.</div>
+<section class="card"><h2>1. Download the NSE CM final Bhavcopy</h2><p class="muted">Choose the trading session date. The direct NSE archive link below is generated for that date. For weekends or market holidays, select the most recent completed trading session.</p>
+<label>Trading session date<input id="downloadDate" type="date" style="width:min(100%,240px)"></label>
+<p><a id="downloadLink" href="https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261223_F_0000.csv.zip" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">Download NSE CM final Bhavcopy ZIP ↗</a></p>
+<p class="muted">After downloading, extract the ZIP and select the CSV below. Keep the original ZIP filename for the field in the next step.</p></section>
+<section class="card"><h2>2. Preview the extracted NSE CSV</h2><p class="muted">The original ZIP filename is required so the API can validate its session date and final-file identity.</p>
+<label>Original ZIP filename<input id="sourceFilename" type="text" autocomplete="off" placeholder="BhavCopy_NSE_CM_0_0_0_20261222_F_0000.csv.zip" style="width:min(100%,560px)"></label>
+<label>Extracted CSV file<input id="csv" type="file" accept=".csv,text/csv"></label>
+<div class="row"><span id="status" class="muted" aria-live="polite">No file selected. No database changes will be made.</span><button id="preview" type="button">Preview reconciliation</button></div></section>
+<section id="review" class="card hidden"><div class="row"><h2>2. Reconciliation results</h2><span id="summary"></span></div><div class="metrics"><div class="metric"><span class="muted">Price session</span><b id="date">—</b></div><div class="metric"><span class="muted">Matched</span><b id="matched">—</b></div><div class="metric"><span class="muted">Exceptions</span><b id="exceptions">—</b></div><div class="metric"><span class="muted">Portfolio snapshot</span><b id="snapshot">—</b></div></div><p class="muted" id="fingerprint" style="margin-top:14px;overflow-wrap:anywhere"></p>
+<div class="filters" role="group" aria-label="Filter reconciliation rows"><button type="button" data-filter="all" aria-pressed="true">All <span id="allCount">0</span></button><button type="button" data-filter="matched" aria-pressed="false">Matched <span id="matchedCount">0</span></button><button type="button" data-filter="exceptions" aria-pressed="false">Exceptions <span id="exceptionCount">0</span></button><span id="visibleCount" class="muted" style="align-self:center;margin-left:6px"></span></div><div class="table-wrap"><table><thead><tr><th>Instrument / Symbol</th><th>ISIN</th><th>Series</th><th>Trade date</th><th class="right">NSE close</th><th class="right">Previous close</th><th>Reconciliation</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="confirmImport" class="notice hidden">
+ <strong>Owner confirmation required</strong>
+ <p id="importSummary" class="muted">Review all matched holdings before saving.</p>
+ <label><input id="confirmReviewed" type="checkbox" style="display:inline;margin-right:8px">I reviewed the matched holdings and confirm importing these NSE EOD prices into Preview.</label>
+ <button id="importPrices" type="button" disabled>Confirm and save EOD prices</button>
+ <p id="importResult" class="muted" role="status" aria-live="polite" style="margin-top:12px;overflow-wrap:anywhere"></p>
+ <p class="muted">This writes immutable price observations and a valuation to Preview D1 only. It does not overwrite HDFC statement or cost-basis records.</p>
+</div>
+<p class="notice">The preview itself never writes to the database. After reviewing every matched holding, the owner-confirmed save records those portfolio prices and the full unique NSE EQ market for this session in Preview D1. Non-EQ instruments and duplicate-ISIN market rows are excluded from the market-wide ticker.</p></section>
+</main><script>
+const file=document.getElementById('csv'),filename=document.getElementById('sourceFilename'),button=document.getElementById('preview');
+const downloadDate=document.getElementById('downloadDate'),downloadLink=document.getElementById('downloadLink');
+const today=new Date();downloadDate.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+function refreshDownloadLink(){
+ const compact=downloadDate.value.replaceAll('-','');
+ const zipName='BhavCopy_NSE_CM_0_0_0_'+compact+'_F_0000.csv.zip';
+ downloadLink.href='https://nsearchives.nseindia.com/content/cm/'+zipName;
+ downloadLink.textContent='Download '+zipName+' ↗';
+ filename.value=zipName;
+}
+downloadDate.addEventListener('input',refreshDownloadLink);
+downloadDate.addEventListener('change',refreshDownloadLink);
+downloadLink.addEventListener('click',refreshDownloadLink);
+file.addEventListener('change',()=>{
+ const selected=file.files&&file.files[0];
+ document.getElementById('status').textContent=selected
+  ? 'Selected: '+selected.name+'. Ready to preview; no database changes will be made.'
+  : 'No file selected. No database changes will be made.';
+});
+refreshDownloadLink();
+const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+let currentFilter='all',reconciliationRows=[],latestPreview=null;
+function applyFilter(){
+ const visible=reconciliationRows.filter(row=>currentFilter==='all'||(currentFilter==='matched'?row.status==='matched':row.status!=='matched'));
+ document.querySelectorAll('[data-filter]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.filter===currentFilter)));
+ document.querySelectorAll('#rows tr').forEach((tr,index)=>{tr.hidden=!visible.includes(reconciliationRows[index]);});
+ document.getElementById('visibleCount').textContent='Showing '+visible.length+' of '+reconciliationRows.length+' rows';
+}
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{currentFilter=button.dataset.filter;applyFilter();}));
+document.getElementById('confirmReviewed').addEventListener('change',event=>{
+ document.getElementById('importPrices').disabled=!event.target.checked;
+});
+document.getElementById('importPrices').addEventListener('click',async()=>{
+ const resultBox=document.getElementById('importResult');
+ const saveButton=document.getElementById('importPrices');
+ if(!latestPreview||!document.getElementById('confirmReviewed').checked){
+  resultBox.textContent='Please complete the review checkbox before saving.';
+  resultBox.className='bad';return;
+ }
+ const selected=file.files&&file.files[0];
+ if(!selected){resultBox.textContent='Please reselect the original CSV before confirming.';resultBox.className='bad';return;}
+ saveButton.disabled=true;saveButton.textContent='Saving verified prices…';
+ resultBox.textContent='Sending confirmation to Preview and waiting for the database commit…';
+ resultBox.className='muted';
+ try{
+  const body=new FormData();body.append('csv',selected);body.append('sourceFilename',latestPreview.sourceFilename);
+  body.append('confirm','yes');body.append('expectedSha256',latestPreview.sourceSha256);
+  body.append('snapshotId',latestPreview.snapshotId);body.append('priceDate',latestPreview.priceDate);
+  const response=await fetch('/api/market-data/nse-eod-import',{method:'POST',body,cache:'no-store'});
+  let result;try{result=await response.json();}catch{throw new Error('Server returned a non-JSON response (HTTP '+response.status+').');}
+  if(!response.ok)throw new Error((result&&result.error)||('HTTP '+response.status));
+  resultBox.className='good';
+  if(result.status==='market_backfilled'){
+   resultBox.textContent='SUCCESS — Your 19 portfolio prices were already saved. Backfilled '+Number(result.marketRowsAdded).toLocaleString('en-IN')+' missing NSE EQ market rows ('+Number(result.marketEquityRows).toLocaleString('en-IN')+' total) for '+result.priceDate+'. No duplicate portfolio valuation was created. Open the Trading Desk to see the marquee.';
+  }else if(result.status==='already_imported'){
+   resultBox.textContent='ALREADY SAVED — Portfolio prices and all '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market rows for '+result.priceDate+' are already present. No duplicate records were created. Open the Trading Desk to see the marquee.';
+  }else{
+   resultBox.textContent='SUCCESS — Saved '+Number(result.pricedPositions).toLocaleString('en-IN')+' portfolio prices and '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. Preview D1 commit confirmed. Open the Trading Desk to see the refreshed marquee.';
+  }
+  document.getElementById('confirmReviewed').disabled=true;
+  saveButton.textContent='EOD prices saved';
+  const dashboardLink=document.createElement('a');dashboardLink.href='/';dashboardLink.textContent='Open refreshed Trading Desk →';dashboardLink.style.cssText='display:inline-block;margin-left:12px;color:var(--blue);font-weight:700';
+  resultBox.append(' ',dashboardLink);
+  resultBox.scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(error){
+  resultBox.className='bad';
+  resultBox.textContent='SAVE FAILED — '+(error&&error.message?error.message:'Unknown error')+'. No success was reported; check the issue before retrying.';
+  saveButton.disabled=false;saveButton.textContent='Retry save EOD prices';
+  resultBox.scrollIntoView({behavior:'smooth',block:'center'});
+ }
+});
+button.addEventListener('click',async()=>{
+ const selected=file.files[0],sourceFilename=filename.value.trim();
+ if(!selected){document.getElementById('status').textContent='Select the extracted CSV first.';return;}
+ if(!sourceFilename){document.getElementById('status').textContent='Enter the exact original NSE ZIP filename.';return;}
+ button.disabled=true;button.textContent='Validating…';document.getElementById('status').textContent='Uploading CSV for validation and ISIN matching…';
+ document.getElementById('review').classList.add('hidden');
+ try{
+  const body=new FormData();body.append('csv',selected);body.append('sourceFilename',sourceFilename);
+  const response=await fetch('/api/market-data/nse-eod-preview',{method:'POST',body,cache:'no-store'});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Preview failed');
+  document.getElementById('date').textContent=data.priceDate;
+  document.getElementById('matched').textContent=data.matched;
+  document.getElementById('exceptions').textContent=data.exceptions;
+  document.getElementById('snapshot').textContent=String(data.snapshotId).slice(0,8)+'…';
+  document.getElementById('summary').textContent=data.exceptions?'Review exceptions':'ISIN matches found';
+  document.getElementById('summary').className=data.exceptions?'bad':'good';
+  document.getElementById('fingerprint').textContent='Source: '+data.sourceFilename+' · SHA-256: '+data.sourceSha256;
+  reconciliationRows=data.rows;latestPreview={snapshotId:data.snapshotId,priceDate:data.priceDate,sourceSha256:data.sourceSha256,sourceFilename:data.sourceFilename};
+  currentFilter='all';
+  document.getElementById('allCount').textContent=data.rows.length;
+  document.getElementById('matchedCount').textContent=data.matched;
+  document.getElementById('exceptionCount').textContent=data.exceptions;
+  document.getElementById('confirmReviewed').checked=false;
+  const confirmBox=document.getElementById('confirmImport');
+  const importReady=data.matched===data.portfolioPositionCount && data.matched>0 && data.rows.filter(row=>row.status==='matched').length===data.portfolioPositionCount;
+  confirmBox.classList.toggle('hidden',!importReady);
+  document.getElementById('importSummary').textContent=importReady
+    ? data.matched+' of '+data.portfolioPositionCount+' holdings matched. '+data.exceptions.toLocaleString('en-IN')+' non-portfolio/exception rows will be excluded. File SHA-256: '+data.sourceSha256
+    : 'Import disabled: every portfolio holding must have one unambiguous exact-ISIN match.';
+  document.getElementById('importPrices').disabled=true;
+  const tbody=document.getElementById('rows');tbody.replaceChildren();
+  for(const row of data.rows){
+   const tr=document.createElement('tr');tr.dataset.status=row.status;
+   const values=[row.symbol||'—',row.isin||'—',row.series||'—',row.tradeDate||'—',money(row.closePrice),money(row.previousClose),row.status];
+   values.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===4||index===5)td.className='right';if(index===6){const tag=document.createElement('span');tag.className='tag '+(row.status==='matched'?'good':'bad');tag.textContent=value;td.replaceChildren(tag);}tr.append(td);});
+   tbody.append(tr);
+  }
+  applyFilter();
+  document.getElementById('review').classList.remove('hidden');
+  document.getElementById('status').textContent='Preview complete. No prices were saved and no portfolio values changed.';
+ }catch(error){document.getElementById('status').textContent='Could not preview file: '+error.message;}
+ finally{button.disabled=false;button.textContent='Preview reconciliation';}
+});
+</script></body></html>

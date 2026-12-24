@@ -1,62 +1,85 @@
 # VTR Trading Desk — Project Status
 
-**Last updated:** 2026-12-24  
-**Project baseline:** `0.1.0`  
-**Production feature release:** Investment Desk 1.0 (`REL-1.0`)  
-**Production branch:** `main`  
-**Development branch:** `preview`  
-**Release PR:** #89, merged; follow-up safety/CI PRs #90–#93 merged.
+**Last updated:** 2026-12-23  
+**Production application version:** 0.1.0  
+**Target release:** v1.0.0 for private self-consumption on 2027-01-01  
+**Engineering target:** Production-ready for limited self-consumption scope by 2026-12-31  
+**Production branch:** main  
+**Development branch:** preview  
+**Operating mode:** Read-only Investment Desk + Trading Desk research foundations; paper execution is not yet operational; no live trading.
+
+The dated execution plan is [V1.0 Self-Consumption Delivery Plan](roadmap/v1.0-self-consumption-plan.md). The canonical readiness tracker is [production-readiness/status.md](production-readiness/status.md), requirements are in [production-readiness/checklist.md](production-readiness/checklist.md), and the prioritised queue is [BACKLOG.md](BACKLOG.md).
 
 ## Executive summary
 
-The Investment Desk 1.0 foundation is deployed to Cloudflare Pages Production. It adds the authenticated, read-only portfolio view and the supporting HDFC statement and AI cost-basis reconciliation code. Production statement imports remain disabled; no personal portfolio data was copied as part of this code release.
+The Preview Investment Desk now displays the imported HDFC statement value and 19 reconciled holdings, with average cost, invested value, provisional unrealised P&L and P&L percentage derived from separately persisted AI cost-basis observations. Those observations are explicitly labelled unverified. The CSV import and dashboard read path are working in Preview; Production remains on version 0.1.0 and has not been changed.
 
-Production D1 is `vtr-trading-prod`; Preview D1 is `vtr-trading-preview`. The latest verified Preview deployment uses the Preview database and `APP_ENV=preview`. The latest Production deployment uses the Production database and `APP_ENV=production`.
+TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. TD-022 (PR #54) connected persisted cost-basis observations to the portfolio summary API and Investment Desk. Preview D1 retains the imported records; no CSV re-upload is required.
 
-## Deployed in Investment Desk 1.0
+## Verified delivery — 2026-12-23
 
-- Authenticated, read-only portfolio summary API and Investment Desk dashboard.
-- Portfolio valuation, P&L, allocation, concentration and cost-basis provenance views.
-- HDFC Sky PDF parsing and statement preview/import endpoints. Import is allowed only in explicit Preview environment.
-- AI-generated HDFC cost-basis CSV parsing and preview/import endpoints. Import is allowed only in explicit Preview environment; cost basis remains `unverified`.
-- Read-only EOD marquee endpoint; no automatic market-data provider or ingestion is active.
-- Explicit `APP_ENV` fail-closed guards for PDF and CSV imports. Unknown or missing environment values are denied.
-- Separate Wrangler and Cloudflare Pages D1 bindings for Preview and Production.
+- Preview D1 contains one AI CSV source artifact, 19 cost-basis observations and 19 provider-value observations for the latest 19-position HDFC snapshot.
+- TD-021 merged to Preview: exact ISIN + quantity reconciliation; no fuzzy or guessed instrument matching.
+- TD-022 merged to Preview: summary API reads latest per-position cost-basis observations and exposes average cost, invested value, P&L, P&L %, coverage and confidence.
+- Investment Desk displays ₹2,57,780.99 statement portfolio value, ₹2,67,914.90 imported invested value and -₹10,133.91 / -3.78% provisional unrealised P&L for the current snapshot. AI cost basis is unverified and these P&L figures are not broker-confirmed.
+- Preview dashboard screenshot confirms the new fields are visible. System Health status labels were corrected in Preview by PR #56 and the deployed screen is visible.
+- Preview-only changes. Production branch and Production D1 untouched.
 
-## Validation evidence
+## REL-037 — Market-wide NSE EOD marquee (merged to Preview)
 
-- GitHub Actions Contract Tests: **57 Python tests passed**.
-- Pages Function tests: **8 tests passed**, including regression tests that verify PDF and CSV imports reject `production` and missing `APP_ENV`.
-- Preview Pages deployment succeeded with `APP_ENV=preview` and D1 binding `vtr-trading-preview`.
-- Production Pages deployment succeeded with `APP_ENV=production` and D1 binding `vtr-trading-prod`.
-- Production D1 read-only verification: 0 portfolio snapshots, 0 portfolio positions, 0 statement imports and 0 paper accounts. Five migration records (0001–0005) are present.
+- Scope: all unique NSE CM cash-market equity rows with series `EQ`; ETFs, bonds, REITs and other series are excluded.
+- Owner-confirmed Bhavcopy import will append every valid unique EQ price to a separate `nse_market_eod_prices` table, while portfolio observations and valuation remain separate.
+- Investment Desk ticker will show all NSE EQ symbols, EOD close and day change; the user's own holdings are highlighted.
+- Source remains manually uploaded NSE CM final Bhavcopy; no automated download or redistribution.
+- PR #71 merged to Preview (merge commit `8f3703fe`). Contract Tests run #301 passed; Cloudflare Preview deployment succeeded. Migration 0006 was applied and verified in Preview D1; table and append-only triggers exist, with zero market rows pending the first owner-confirmed import. Production remains untouched.
 
-## Explicitly not included
+## Delivered foundations
 
-- Production statement import or portfolio-data transfer.
-- Automatic NSE website collection or automated Bhavcopy ingestion.
-- Upstox integration or any live market-data provider.
-- Paper trading runtime or activation of paper accounts.
-- Backtesting and RiskWall runtime promotion.
-- AI Copilot, broker integration and live trading.
+| Area | Current state | Evidence / notes |
+|---|---|---|
+| Project governance and versioning | Implemented baseline | Charter, mandates, decisions, VERSION and changelog |
+| Dashboard and access | Deployed | Separate Preview/Production and Cloudflare Access |
+| HDFC statement ingestion | Working in Preview | Server-side PDF extraction, reconciliation and explicit owner confirmation |
+| AI CSV reconciliation | Working in Preview | Exact ISIN + quantity matching; provenance `provider_ai_analysis`, confidence `unverified` |
+| Portfolio summary | Working in Preview | Reads persisted cost basis and calculates invested value and P&L |
+| Investment Desk | Working in Preview | Per-position average cost, invested value, market value, P&L and P&L % |
+| Strategy configuration | Foundation implemented | Versioned schema and persistent registry |
+| Market-data/indicator core | Implemented foundation | Deterministic daily bars, SMA, RSI and ATR; no provider connected |
+| Backtesting | Foundation implemented | Deterministic simulator and backtest RiskWall; validation/evidence gaps remain |
+| Paper accounts | Preview foundation verified | Two separate ₹1.25 lakh simulated accounts; no complete order runtime |
+| AI Copilot | Planned | Research framework documented; operational assistant not yet implemented |
 
-## Remaining work / gates
+## Outstanding critical path
 
-1. Owner smoke-test the authenticated Production UI/API in a browser session.
-2. If the Production portfolio is to be populated, perform a separately reviewed one-time opening-balance import. Do not replay the Preview opening import automatically.
-3. Keep statement and AI CSV import paths Preview-only until a deliberate Production data-import workflow is designed and approved.
-4. Continue the separate audit and readiness work for market data, backtesting, RiskWall and paper runtime.
+1. Independently validate portfolio arithmetic, API edge cases and regression behaviour (REL-024).
+2. Confirm market-data source rights and provider choice (REL-025).
+3. Implement permitted market-data ingestion or explicitly ship manual/imported mode (REL-026).
+4. Finish backtest audit and document unsupported execution assumptions.
+5. Decide whether full paper runtime can pass lifecycle, RiskWall, ledger and recovery tests by the deadline. If not, keep it disabled and out of the v1.0 operational claim.
+6. Complete Access/security review, D1 backup/restore rehearsal, rollback/runbooks and release acceptance.
 
-## Data and security boundaries
+## Operating boundaries
 
-- Production and Preview use distinct D1 databases.
-- Portfolio APIs require a cryptographically validated Cloudflare Access JWT and owner identity.
-- Origin headers are not authentication.
-- PDF and CSV imports are allowed only when server-side `APP_ENV` is exactly `preview`; missing/unknown values fail closed.
-- AI-derived cost basis remains `unverified` and is not represented as broker-confirmed cost basis.
-- EOD observations and statement values remain distinct. No market-data refresh is active.
-- No live order capability is included.
+- Preview is development; main is production. No Production promotion without explicit owner approval.
+- HDFC statement values are statement-backed; AI CSV cost-basis values remain unverified.
+- No market-data provider is currently connected; daily automated refresh is not yet active.
+- AI is advisory/research-only and cannot alter risk limits or execute orders.
+- No live broker integration, live order capability or live-trading authority.
+- Do not use NSE data for prohibited simulation/storage/redistribution. Source permissions must be verified first.
 
-## Release status
+## Update discipline
 
-Investment Desk 1.0 is deployed. This does not mean the entire Trading Desk platform is production-complete; paper trading, RiskWall runtime, automated market data and live broker connectivity remain outside this release.
+After each milestone, update this file, [the dated v1.0 plan](roadmap/v1.0-self-consumption-plan.md), [BACKLOG.md](BACKLOG.md), and the production-readiness tracker with PR/commit, tests and deployment evidence. Mark work complete only after verification. Keep Preview and Production release identity distinct.
+
+
+## Release gate update — 2026-12-24
+
+- Current branch heads: Production `b9422994`; Preview `9fde763c`. GitHub reports 279 commits unique to Preview and 59 unique to Production from common base `0ba0f35a`. The histories remain materially diverged; no whole-branch merge is approved.
+- Merged to Preview: PR #113 (exact Preview-only guards for PDF and AI CSV imports), PR #116 (concise AI-derived labels), and PR #117 (informational branch divergence monitor).
+- Merged to Production: PR #110 (eight-column holdings layout and ISIN accessibility) and PR #115 (Python contract-test path filters).
+- Cloudflare confirms Production deployment of `b9422994` succeeded. Preview deployments for `a450e8c0` and `9fde763c` were active at the latest check; verify completion before manual acceptance.
+- Independent code review found the NSE EOD import and paper account/control POST routes still lacked an exact Preview-only environment guard. PR #118 merged to Preview after its corrected Contract Tests passed; it adds `APP_ENV === "preview"` guards and regression coverage.
+- Preview D1 migration-ledger discrepancy remains unresolved. No migrations, D1 writes, portfolio imports, or data transfers were performed during this release-gate work.
+- Production remains read-only for personal portfolio data. No live trading, paper execution, or backtesting is enabled in Production.
+
+**Gate:** pause further feature work and Production feature promotion until PR #118 passes, Preview deployment and browser checks complete, and the Preview D1 migration history is independently reconciled under explicit approval.
