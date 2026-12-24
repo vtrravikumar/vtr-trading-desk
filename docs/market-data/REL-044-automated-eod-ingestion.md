@@ -42,6 +42,21 @@ Automated NSE Bhavcopy retrieval must use a documented, approved route. Do not b
 
 Upstox permission and credentials are a separate future gate for the optional intraday layer; they are not a prerequisite for REL-044's NSE EOD automation.
 
+## REL-044A source-permission findings (2026-12-24)
+
+Official NSE documentation was reviewed before implementing automated retrieval:
+
+- NSE's current Terms of Use (https://www.nseindia.in/static/nse-terms-of-use) prohibit systematic or automated data collection activities on or in relation to the NSE website. They also restrict copying, storing in an electronic retrieval system, and other uses of website content without prior written permission, except where content is expressly available for download and subject to the stated restrictions.
+- The same Terms of Use expressly state that website data/content must not be used for gaming, virtual trading or simulation activities.
+- NSE's Data Sharing & Usage Policy (https://www.nseindia.in/static/market-data/nse-data-policy) describes market-data access through subscriber agreements and imposes use, handling and redistribution restrictions.
+- The All Reports page makes the CM-UDiFF Common Bhavcopy Final ZIP available for manual download. Availability for manual download is not, by itself, evidence that unattended automated retrieval, persistent electronic storage, or use in a paper/simulation product is authorised.
+
+**Gate decision:** Direct automated retrieval from NSE website endpoints is blocked unless VTR obtains written permission that expressly covers the intended automated retrieval, private electronic storage, portfolio valuation, and paper-trading/simulation use. Do not infer permission from public file availability.
+
+**Required owner action:** Obtain written confirmation from NSE/NSE Data & Analytics for the exact intended use, or select a licensed market-data provider whose contract expressly permits the required EOD data use. Retain the response/agreement reference and scope in the project records. No external request has been sent on the owner's behalf.
+
+**Safe interim operation:** Continue owner-initiated manual download and upload only to the extent permitted by the applicable terms; do not automate the browser, scrape report endpoints, or schedule unattended requests. If the terms' simulation restriction applies to the intended use, obtain clarification/permission before using those data in the paper-trading feature as well.
+
 ## Proposed architecture
 
 1. **NSE EOD scheduler:** a dedicated Cloudflare Worker with a Cron Trigger, separate from the Pages dashboard. Run after the expected final Bhavcopy publication window and retry safely until the session's final file is available. Resolve actual Asia/Kolkata NSE trading-session dates; skip holidays/weekends.
