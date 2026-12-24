@@ -7,7 +7,7 @@
 
 ## Objective
 
-Remove the daily manual Bhavcopy download/upload step. After an approved source is available, Trading Desk should automatically ingest the latest completed NSE cash-equity EOD session, persist the complete EQ universe, refresh the owner's portfolio valuation, and expose freshness and failures clearly.
+Remove the daily manual Bhavcopy download/upload step while preserving NSE final Bhavcopy as the authoritative daily close source. Upstox may later provide intraday live/near-live prices as a separate, optional layer. The two sources coexist: EOD close remains the canonical official daily reference; intraday quotes are time-stamped current-market observations and never overwrite EOD history.
 
 ## Current verified baseline
 
@@ -18,29 +18,42 @@ Remove the daily manual Bhavcopy download/upload step. After an approved source 
 - The existing `GET /api/market-data/status` reports Upstox credential configuration only; it deliberately does not claim provider connectivity.
 - No approved automated source is currently connected.
 
-## Source and permission gate — mandatory
+## Agreed dual-source market-data model
 
-Automated ingestion must not scrape the NSE website or bypass source restrictions. The system must only fetch data through a documented, approved source route with permission for private retrieval, storage, portfolio valuation and the intended research/paper use.
+### 1. NSE final Bhavcopy — canonical daily EOD source
 
-Candidate route:
-- Upstox read-only Analytics Token and permitted historical candle/market-data endpoints, after account activation and verification of current account-level entitlements and terms.
+- Retrieve the official NSE CM UDiFF final Bhavcopy ZIP after NSE publishes it for the completed trading session, using an approved/authorised retrieval mechanism.
+- Extract and validate the CSV, then ingest the complete CM EQ universe.
+- The EOD close for each session is the canonical daily closing price and is stored as an immutable, source-attributed observation.
+- Until a newer session's final Bhavcopy is successfully ingested, the latest successful EOD close remains the trusted reference price. For example, on the morning of 24-Dec before 24-Dec final Bhavcopy is published, the latest canonical EOD reference is the 23-Dec close.
+- When the 24-Dec final file becomes available and passes validation, its close becomes the latest canonical EOD reference and remains so until the next session's final file is successfully ingested.
 
-Alternative:
-- An NSE-provided/licensed machine-readable data feed or another provider with explicit permission for the intended use.
+### 2. Upstox — optional intraday live-price layer
 
-Until one route is approved and credentials/entitlements are validated, automated fetching remains disabled. The current manual owner-supplied official Bhavcopy workflow remains available. Do not label the system automated or connected prematurely.
+- Upstox may be integrated later for read-only intraday quotes/market prices during the trading session, subject to account activation, entitlements and permitted private use.
+- Intraday observations are timestamped and stored separately from official EOD observations. They can drive a clearly labelled live/last-quote display and optional intraday mark-to-market.
+- Upstox intraday values must never overwrite, replace or masquerade as the official NSE EOD close.
+- At the start of a session, the dashboard can show the latest successful NSE EOD close until a valid Upstox quote arrives. During the session, show the latest valid Upstox quote with its observation time and an explicit **LIVE / INTRADAY** label. After market close, keep the last intraday quote labelled as such until the new NSE final Bhavcopy arrives; once ingested, promote the new official EOD close as the canonical daily reference.
+- If Upstox is unavailable or not configured, the product remains useful with the latest NSE EOD close and a visible as-of date. It must not invent a live price or imply intraday freshness.
+
+### 3. Retrieval permission and reliability gate
+
+Automated NSE Bhavcopy retrieval must use a documented, approved route. Do not build an unauthorised website scraper or bypass source restrictions. Confirm that the selected retrieval method and intended private retrieval/storage/valuation use are permitted. If direct automated retrieval is not approved, retain the owner-supplied official Bhavcopy upload as the fallback and report that automated retrieval is not enabled.
+
+Upstox permission and credentials are a separate future gate for the optional intraday layer; they are not a prerequisite for REL-044's NSE EOD automation.
 
 ## Proposed architecture
 
-1. **Scheduler:** a dedicated Cloudflare Worker with a Cron Trigger, separate from the Pages dashboard. Schedule after the NSE cash-market close and expected final-data publication window, using Asia/Kolkata session dates.
-2. **Provider adapter:** provider-neutral EOD interface. Provider-specific authentication and response parsing stay inside the adapter. Read-only credentials only; never request trading/order scopes.
-3. **Session/date resolver:** use an approved NSE trading-session calendar. Skip weekends/holidays; do not assume the previous calendar day was a trading session.
-4. **Fetch and validate:** retrieve the completed session's data; validate source identity, session date, schema, instrument identity, price fields, row counts, duplicates and completeness. Reject partial or stale datasets.
-5. **Canonical normalisation:** map instruments by ISIN; retain symbol, series, close, previous close, volume, provider/source, as-of date, retrieval timestamp and source fingerprint.
-6. **Idempotent persistence:** persist append-only market observations. A repeat of the same provider/source/date/fingerprint must be a no-op. A corrected dataset must be recorded as a new version with explicit correction provenance, never silently overwrite history.
-7. **Portfolio valuation:** independently reconcile all current holdings by exact ISIN. Create a valuation only when every required holding has one unambiguous valid price; otherwise persist/display a failure or incomplete state without presenting a false complete total.
-8. **Health and alerting:** expose last attempt, last successful session, source, retrieval time, row count, validation status, failure reason and stale status. A failed run must not advance the successful-data watermark.
-9. **Manual recovery:** retain the existing owner-confirmed upload path as a controlled fallback, using the same canonical validation and idempotency rules.
+1. **NSE EOD scheduler:** a dedicated Cloudflare Worker with a Cron Trigger, separate from the Pages dashboard. Run after the expected final Bhavcopy publication window and retry safely until the session's final file is available. Resolve actual Asia/Kolkata NSE trading-session dates; skip holidays/weekends.
+2. **NSE file retriever:** use the approved retrieval route, retain original filename, download timestamp and file fingerprint; enforce response size and timeout limits.
+3. **Parser and validator:** extract the CSV and validate filename/date, required UDiFF columns, CM segment, NSE source, ISIN format, series, positive prices, volumes, duplicate keys and expected dataset completeness. Reject partial, stale or malformed files.
+4. **Canonical EOD normalisation:** map by ISIN and retain symbol, series, close, previous close, volume, source, trading date, retrieval timestamp and source fingerprint.
+5. **Idempotent EOD persistence:** append immutable observations. Reprocessing the same source/date/fingerprint is a no-op. A corrected official file is recorded as a new revision with explicit correction provenance; never silently overwrite history.
+6. **Portfolio valuation:** independently reconcile current holdings by exact ISIN against the new EOD file. Create a complete valuation only when every required holding has one unambiguous valid price; otherwise show an incomplete/error state and retain the last known good valuation.
+7. **Optional Upstox intraday adapter (future sub-milestone):** fetch permitted read-only quotes, timestamp them, apply freshness limits and persist separately. Do not couple this to EOD file ingestion.
+8. **Price selection policy:** expose distinct fields/states for `official_eod_close` and `latest_intraday_quote`. The UI must display source, price date/time and label. EOD is the canonical daily reference; a fresh intraday quote may be used only in a separately labelled live display/mark.
+9. **Health and alerting:** expose last EOD attempt, last successful EOD session, file source/fingerprint, retrieval time, row count, validation status, retry/failure reason and stale status. Show Upstox connection/quote freshness independently.
+10. **Manual recovery:** retain the existing owner-confirmed upload path as a controlled fallback using the same validation, provenance and idempotency rules.
 
 ## Security and operational controls
 
@@ -62,7 +75,7 @@ Until one route is approved and credentials/entitlements are validated, automate
 - [ ] Re-running the same dataset is idempotent and creates no duplicate market rows or valuation.
 - [ ] Corrected/revised data is versioned and traceable.
 - [ ] Provider outage, delayed data, malformed response, missing instruments, duplicate ISIN/series, rate limit and partial response tests pass.
-- [ ] Dashboard/System Health shows last successful session, freshness, source and failure state.
+- [ ] Dashboard/System Health shows last successful EOD session, file provenance, freshness and failure state.\n- [ ] If Upstox is later enabled, intraday quotes are separately timestamped/labelled and cannot overwrite EOD observations.\n- [ ] With Upstox absent or unavailable, latest successful EOD close remains the trusted displayed reference.
 - [ ] Manual upload fallback remains operational.
 - [ ] Preview deployment and D1 validation completed; Production remains unchanged.
 
@@ -75,4 +88,4 @@ Until one route is approved and credentials/entitlements are validated, automate
 
 ## Current decision
 
-Do not build a live NSE scraper or enable a guessed provider endpoint. Begin with REL-044A. Once an approved provider route is available, continue the implementation without changing the user-facing manual workflow until automated runs pass the full acceptance suite.
+NSE final Bhavcopy is the primary and authoritative daily EOD source. Upstox is optional and complementary for intraday prices. Do not build an unauthorised NSE website scraper or enable a guessed endpoint. Begin with REL-044A to establish an approved automated file-retrieval route. The manual upload remains available until scheduled retrieval passes the full acceptance suite.
