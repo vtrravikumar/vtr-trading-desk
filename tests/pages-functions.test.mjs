@@ -44,7 +44,7 @@ test("non-API assets pass through without authentication", async () => {
 });
 
 test("portfolio endpoint fails closed when D1 is not bound", async () => {
-  const response = await onRequestGet({ env: {} });
+  const response = await onRequestGet({ env: {}, data: { identity: { email: 'owner@example.test' } } });
   assert.equal(response.status, 503);
   const body = await response.json();
   assert.equal(body.status, "not_configured");
@@ -53,7 +53,8 @@ test("portfolio endpoint fails closed when D1 is not bound", async () => {
 
 test("portfolio endpoint reports empty rather than inventing a snapshot", async () => {
   const response = await onRequestGet({
-    env: { TRADING_DB: { prepare: () => ({ first: async () => null }) } }
+    env: { TRADING_DB: { prepare: () => ({ first: async () => null }) } },
+    data: { identity: { email: 'owner@example.test' } }
   });
   assert.equal(response.status, 200);
   const body = await response.json();
