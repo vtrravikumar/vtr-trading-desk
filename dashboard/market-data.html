@@ -83,7 +83,13 @@ document.getElementById('importPrices').addEventListener('click',async()=>{
   let result;try{result=await response.json();}catch{throw new Error('Server returned a non-JSON response (HTTP '+response.status+').');}
   if(!response.ok)throw new Error((result&&result.error)||('HTTP '+response.status));
   resultBox.className='good';
-  resultBox.textContent='SUCCESS — Saved '+Number(result.pricedPositions).toLocaleString('en-IN')+' portfolio prices and '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. Preview D1 commit confirmed. Open the Trading Desk to see the refreshed marquee.';
+  if(result.status==='market_backfilled'){
+   resultBox.textContent='SUCCESS — Your 19 portfolio prices were already saved. Backfilled '+Number(result.marketRowsAdded).toLocaleString('en-IN')+' missing NSE EQ market rows ('+Number(result.marketEquityRows).toLocaleString('en-IN')+' total) for '+result.priceDate+'. No duplicate portfolio valuation was created. Open the Trading Desk to see the marquee.';
+  }else if(result.status==='already_imported'){
+   resultBox.textContent='ALREADY SAVED — Portfolio prices and all '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market rows for '+result.priceDate+' are already present. No duplicate records were created. Open the Trading Desk to see the marquee.';
+  }else{
+   resultBox.textContent='SUCCESS — Saved '+Number(result.pricedPositions).toLocaleString('en-IN')+' portfolio prices and '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. Preview D1 commit confirmed. Open the Trading Desk to see the refreshed marquee.';
+  }
   document.getElementById('confirmReviewed').disabled=true;
   saveButton.textContent='EOD prices saved';
   const dashboardLink=document.createElement('a');dashboardLink.href='/';dashboardLink.textContent='Open refreshed Trading Desk →';dashboardLink.style.cssText='display:inline-block;margin-left:12px;color:var(--blue);font-weight:700';
