@@ -9,8 +9,8 @@
 </style>
 </head>
 <body><main class="shell">
-<header class="row"><div><h1>Market Data · NSE EOD preview</h1><div class="muted">Owner-only · Read-only review · Exact ISIN reconciliation</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
-<div class="notice">Preview only: this tool validates a manually downloaded NSE CM final UDiFF bhavcopy against the latest portfolio snapshot. It does not save prices, change portfolio values, or activate an automatic market feed. Production imports are disabled.</div>
+<header class="row"><div><h1>Market Data · NSE EOD</h1><div class="muted">Owner-only · Exact ISIN reconciliation · Official NSE final Bhavcopy</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
+<div id="environmentNotice" class="notice">This tool validates a manually downloaded NSE CM final UDiFF Bhavcopy against the latest portfolio snapshot. Saving requires exact ISIN reconciliation and explicit owner confirmation. No automatic market feed is activated.</div>
 <section class="card"><h2>1. Download the NSE CM final Bhavcopy</h2><p class="muted">Choose the trading session date. The direct NSE archive link below is generated for that date. For weekends or market holidays, select the most recent completed trading session.</p>
 <label>Trading session date<input id="downloadDate" type="date" style="width:min(100%,240px)"></label>
 <p><a id="downloadLink" href="https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261223_F_0000.csv.zip" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">Download NSE CM final Bhavcopy ZIP ↗</a></p>
@@ -24,12 +24,12 @@
 <div id="confirmImport" class="notice hidden">
  <strong>Owner confirmation required</strong>
  <p id="importSummary" class="muted">Review all matched holdings before saving.</p>
- <label><input id="confirmReviewed" type="checkbox" style="display:inline;margin-right:8px">I reviewed the matched holdings and confirm importing these NSE EOD prices into Preview.</label>
+ <label><input id="confirmReviewed" type="checkbox" style="display:inline;margin-right:8px">I reviewed all matched holdings and confirm importing these official NSE EOD prices into the displayed environment.</label>
  <button id="importPrices" type="button" disabled>Confirm and save EOD prices</button>
  <p id="importResult" class="muted" role="status" aria-live="polite" style="margin-top:12px;overflow-wrap:anywhere"></p>
- <p class="muted">This writes immutable price observations and a valuation to Preview D1 only. It does not overwrite HDFC statement or cost-basis records.</p>
+ <p class="muted">This writes immutable NSE EOD price observations and a valuation to the current environment only. It does not overwrite HDFC statement or cost-basis records.</p>
 </div>
-<p class="notice">The preview itself never writes to the database. After reviewing every matched holding, the owner-confirmed save records those portfolio prices and the full unique NSE EQ market for this session in Preview D1. Non-EQ instruments and duplicate-ISIN market rows are excluded from the market-wide ticker.</p></section>
+<p class="notice">Preview reconciliation never writes to the database. After reviewing every matched holding, the owner-confirmed save records those portfolio prices and the full unique NSE EQ market for this session in the current environment database. Non-EQ instruments and duplicate-ISIN market rows are excluded from the market-wide ticker.</p></section>
 </main><script>
 const file=document.getElementById('csv'),filename=document.getElementById('sourceFilename'),button=document.getElementById('preview');
 const downloadDate=document.getElementById('downloadDate'),downloadLink=document.getElementById('downloadLink');
@@ -73,7 +73,7 @@ document.getElementById('importPrices').addEventListener('click',async()=>{
  const selected=file.files&&file.files[0];
  if(!selected){resultBox.textContent='Please reselect the original CSV before confirming.';resultBox.className='bad';return;}
  saveButton.disabled=true;saveButton.textContent='Saving verified prices…';
- resultBox.textContent='Sending confirmation to Preview and waiting for the database commit…';
+ resultBox.textContent='Sending owner-confirmed import to the current environment and waiting for the database commit…';
  resultBox.className='muted';
  try{
   const body=new FormData();body.append('csv',selected);body.append('sourceFilename',latestPreview.sourceFilename);
@@ -88,7 +88,7 @@ document.getElementById('importPrices').addEventListener('click',async()=>{
   }else if(result.status==='already_imported'){
    resultBox.textContent='ALREADY SAVED — Portfolio prices and all '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market rows for '+result.priceDate+' are already present. No duplicate records were created. Open the Trading Desk to see the marquee.';
   }else{
-   resultBox.textContent='SUCCESS — Saved '+Number(result.pricedPositions).toLocaleString('en-IN')+' portfolio prices and '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. Preview D1 commit confirmed. Open the Trading Desk to see the refreshed marquee.';
+   resultBox.textContent='SUCCESS — Saved '+Number(result.pricedPositions).toLocaleString('en-IN')+' portfolio prices and '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. '+String(result.environment||'').toUpperCase()+' database commit confirmed. Open the Trading Desk to see the refreshed marquee.';
   }
   document.getElementById('confirmReviewed').disabled=true;
   saveButton.textContent='EOD prices saved';
@@ -112,6 +112,7 @@ button.addEventListener('click',async()=>{
   const body=new FormData();body.append('csv',selected);body.append('sourceFilename',sourceFilename);
   const response=await fetch('/api/market-data/nse-eod-preview',{method:'POST',body,cache:'no-store'});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Preview failed');
+  document.getElementById('environmentNotice').textContent=data.environment==='production' ? 'PRODUCTION: Owner-confirmed manual NSE EOD import is enabled only when the Production feature flag is active. Review all matched holdings before saving.' : 'PREVIEW: Owner-confirmed manual NSE EOD import writes only to Preview D1. Production data is not affected.';
   document.getElementById('date').textContent=data.priceDate;
   document.getElementById('matched').textContent=data.matched;
   document.getElementById('exceptions').textContent=data.exceptions;
@@ -141,7 +142,7 @@ button.addEventListener('click',async()=>{
   }
   applyFilter();
   document.getElementById('review').classList.remove('hidden');
-  document.getElementById('status').textContent='Preview complete. No prices were saved and no portfolio values changed.';
+  document.getElementById('status').textContent='Reconciliation complete. No prices were saved and no portfolio values changed.';
  }catch(error){document.getElementById('status').textContent='Could not preview file: '+error.message;}
  finally{button.disabled=false;button.textContent='Preview reconciliation';}
 });
