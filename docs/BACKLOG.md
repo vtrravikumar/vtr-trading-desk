@@ -1,6 +1,6 @@
 # Engineering Backlog
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-24  
 **Current production version:** `0.1.0`
 
 This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
@@ -163,3 +163,11 @@ To avoid colliding with existing TD work-item identifiers, the dated release mil
 - **P1 — Branch reconciliation:** current compare is Preview five commits ahead and one behind Production. Review the five Preview-only changed paths and the single Production-only commit individually; do not merge branches wholesale.
 - **Next provider milestone (gated):** after Production integrity sign-off, implement Upstox private-use market quotes in Preview. Store intraday observations separately from NSE EOD observations, with provider timestamps, freshness checks, instrument identity mapping and token-expiry handling. Do not store the API token in Git or chat; use Cloudflare secret management.
 - **Separate data-rights gate:** do not enable unattended NSE Bhavcopy retrieval until the required permission is confirmed.
+
+
+### Production recovery deferral and Upstox Phase 1A — 2026-12-24
+
+- **TD-033 / recovery:** Backup configuration is not currently present. Owner explicitly deferred backup setup and restore rehearsal; retain both as backlog work. This is not a blocker for the read-only Upstox Preview workstream. Do not claim backup/restore readiness.
+- **TD-010 / Upstox:** Owner approved proceeding after Production authenticated API and portfolio integrity checks passed. First implementation slice is a Preview-only, authenticated, same-origin, read-only LTP endpoint using the free Upstox Analytics Token. No quote persistence, scheduled polling, order API or Production configuration is included in this slice.
+- **Data boundary:** Upstox LTP is an intraday observation with retrieval time; it is not an official NSE EOD close. Keep the official NSE final Bhavcopy data immutable and separate. Missing or invalid quote sets fail closed.
+- **Credential:** Configure only as Cloudflare Pages Preview secret `UPSTOX_ANALYTICS_TOKEN`; never commit or paste the token into GitHub/chat. Connectivity remains unverified until a real Preview smoke test is run.
