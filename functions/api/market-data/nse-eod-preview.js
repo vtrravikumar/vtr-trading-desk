@@ -23,8 +23,9 @@ function parseCsv(text, sourceFilename) {
     const isin = value("ISIN").toUpperCase();
     if (!isin) continue;
     if (!/^[A-Z]{2}[A-Z0-9]{10}$/.test(isin)) throw new Error("invalid_isin");
-    if (seen.has(isin)) duplicates.add(isin);
-    seen.add(isin);
+    const duplicateKey = `${isin}:${value("SctySrs").toUpperCase()}`;
+    if (seen.has(duplicateKey)) duplicates.add(duplicateKey);
+    seen.add(duplicateKey);
     const date = value("TradDt");
     const close = Number(value("ClsPric"));
     const previousRaw = value("PrvsClsgPric");
@@ -39,7 +40,13 @@ function parseCsv(text, sourceFilename) {
       instrumentId: value("FinInstrmId") });
   }
   if (!rows.length) throw new Error("no_nse_cash_records");
-  for (const row of rows) if (duplicates.has(row.isin)) row.duplicateIsin = true;
+  const isinCounts = new Map();
+  for (const row of rows) isinCounts.set(row.isin, (isinCounts.get(row.isin) || 0) + 1);
+  for (const row of rows) {
+    const duplicateKey = `${row.isin}:${row.series}`;
+    if (duplicates.has(duplicateKey)) row.duplicateIsin = true;
+    if (isinCounts.get(row.isin) > 1) row.ambiguousSeries = true;
+  }
   return rows;
 }
 
@@ -71,6 +78,7 @@ export async function onRequestPost({ request, env, data }) {
   const results = rows.map(row => {
     const matches = positions.filter(position => (position.isin || "").toUpperCase() === row.isin);
     if (row.duplicateIsin) return { ...row, status: "duplicate_in_bhavcopy" };
+    if (row.ambiguousSeries) return { ...row, status: "ambiguous_series_in_bhavcopy" };
     if (matches.length !== 1) return { ...row, status: matches.length ? "ambiguous" : "not_in_portfolio" };
     return { ...row, status: "matched", positionId: matches[0].position_id, quantity: matches[0].quantity };
   });

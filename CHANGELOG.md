@@ -4,6 +4,9 @@ All notable project releases are documented here. Versions follow Semantic Versi
 
 ## [Unreleased]
 
+### Fixed
+- REL-038: Scope NSE Bhavcopy duplicate detection to ISIN + series and flag an ISIN appearing in multiple series as ambiguous during portfolio reconciliation.
+
 ### Added
 - REL-037: Add a separate append-only store for all unique NSE CM equity (`EQ`) EOD prices and expand Investment Desk marquee to the market-wide equity universe, highlighting owned holdings. The data remains manually imported and owner-confirmed; no automatic feed or non-EQ instruments are included.
 
