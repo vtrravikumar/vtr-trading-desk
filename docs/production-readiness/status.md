@@ -252,3 +252,15 @@ The Dec 31 target does not override these gates. If a mandatory condition is not
 - D1 migration history: Production ledger records migrations 0001–0005; Preview ledger discrepancy remains unresolved. No migration or data transfer was performed.
 
 The readiness status must not be raised based on these UI/guard changes alone. Authentication, paper/backtest validation, market-data permissions, data provenance and database migration history remain separate gates.
+
+
+### Branch reconciliation checkpoint — 2026-12-24 (after PR #120)
+
+- Preview head: `09ff190b0098195e18389f849631bb9dd81457c4`; Production/main head: `b9422994b16f62eabff68e52d3cd2139af599209`.
+- GitHub compare (`preview...main`): 59 commits unique to Production and 285 unique to Preview. This is commit-history divergence, not a count of missing features; equivalent code can exist on both branches with different history.
+- PR #120 restored the holdings-layout regression test in Preview and was squash-merged. Contract Tests run #405 and Release Parity run #16 completed successfully on the merge commit.
+- Dashboard parity audit found the EOD ticker and paper-summary refresh already exist in Preview. Production intentionally suppresses those Preview-only workflows; no wholesale dashboard copy is warranted. Preview retains strict hostname detection and Preview labels, while Production retains its own read-only release messaging and controls.
+- Authentication middleware and portfolio summary API are byte-identical across branches. The portfolio import guard files differ in environment-specific denial codes; both remain fail-closed for Production. Wrangler bindings intentionally differ and must not be synchronised.
+- PR #96 remains open and unmergeable (59 commits, 26 files). It is not approved for merge because it combines unrelated history and environment-specific files.
+- No Production code, Production D1, Preview D1, secrets, or market-data configuration were changed during this pass. No deployment/browser acceptance is claimed from the CI result alone.
+- Next: continue file-by-file semantic reconciliation, then plan a separately reviewed Preview-to-Production promotion only after parity and owner acceptance. Do not merge PR #96 as-is.
