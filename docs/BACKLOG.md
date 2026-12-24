@@ -1,21 +1,34 @@
 # Engineering Backlog
 
-**Last updated:** 2026-12-21  
+**Last updated:** 2026-12-23  
 **Current production version:** `0.1.0`
 
 This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
 
 ## P0 — Next / critical path
 
+- **REL-038 — NSE Bhavcopy series-aware reconciliation (in progress):** Scope duplicate detection by ISIN + series, surface cross-series ISIN ambiguity explicitly, and prevent a same-ISIN EQ/BE pair from being misrepresented as two independently matched portfolio instruments.
+
+- **REL-037 — Market-wide NSE EOD marquee (merged to Preview; first full-market import validation pending):** Store all unique NSE CM `EQ` rows separately from portfolio valuations; display all NSE-listed equity symbols with close/change and highlight owned holdings; apply Preview migration 0006 and verify full-market import.
+
+**Owner-approved sequencing change (2026-12-22):** Complete the Investment Desk first. Import and reconcile the owner's real HDFC SKY holdings, establish a permitted latest-NSE-price valuation pipeline, and replace dashboard sample values with timestamped, source-attributed portfolio values before resuming paper-order execution. Paper trading remains paused in the roadmap until this read-only Investment Desk milestone is accepted.
+
+
 | ID | Work item | Status | Acceptance criteria / notes |
 |---|---|---|---|
-| TD-001 | Reconstruct M1.1 portfolio analytics on current main | Blocked by stale PR #8 branch | New implementation based on current main; resolve review issues; CI passes; incomplete totals cannot appear authoritative |
+| TD-001 | Reconstruct M1.1 portfolio analytics on current main | Merged into preview by PR #24; production promotion/review remains | New implementation based on current main; resolve review issues; CI passes; incomplete totals cannot appear authoritative |
 | TD-002 | Correct valuation completeness semantics | Not started | Missing price/quantity, unresolved instrument and unreconciled holdings produce explicit incomplete/unresolved status and exception totals |
 | TD-003 | Complete ETF look-through concentration | Not started | Reliable dated constituents and weights contribute to single-name and sector exposure without double counting; incomplete look-through remains unknown |
 | TD-004 | Validate price provenance | Not started | A caller-supplied status alone cannot establish official EOD provenance; source and timestamp evidence are validated |
-| TD-005 | Secure owner portfolio import | Not started | Access-protected CSV/XLSX/PDF import, strict validation, preview, exception report and explicit owner confirmation before persistence |
+| TD-005 | Secure owner portfolio import | Preview implementation merged; deployment/owner validation pending | PR #42 server-side PDF intake; PR #44 non-persisting preview, owner review page, explicit confirmation and production-host import block. Verify deployed Preview and actual statement layout. |
 | TD-006 | D1 portfolio persistence and reconciliation | Foundation exists | Store immutable snapshots and positions; duplicate/idempotency controls; reconciliation status and audit trail; no silent overwrite |
 | TD-007 | Add operational status/API tests | Partially implemented | Test Access boundary, authorised API requests, unauthorised requests, D1 unavailable, malformed payloads and safe error responses |
+| TD-008 | Import and reconcile the owner's HDFC SKY holdings | Upload/review workflow merged into Preview (PR #44); actual statement import pending | Verify deployed Preview UI; validate the actual 19-holding statement, ISINs, quantity buckets, server-calculated source digest, statement total and exceptions; explicit owner confirmation before immutable Preview D1 persistence; never store the statement or personal holdings in GitHub |
+| TD-009 | Investment Desk latest NSE EOD valuation | P0 — next | For every reconciled holding, resolve canonical NSE instrument identity and retrieve the latest permitted official NSE closing price; persist price date/time, source, retrieval time, checksum/reference and freshness; calculate holding and portfolio value; fail closed on missing/stale/ambiguous prices; no NSE website scraping or prohibited use |
+| TD-009A | Replace Investment Desk sample dashboard values | Blocked on TD-008/009 | Show actual holding quantities, latest official close, current value, invested value/P&L only where cost basis is independently reconciled, daily change where valid, portfolio allocation and exceptions; display exact as-of timestamp and source; remove sample values |
+| TD-009B | Provider permission and intraday quote decision | Gated | Keep EOD official NSE valuation as baseline; verify current data rights and account/API entitlements before any automated provider feed or intraday quote integration; read-only scope only; no order permissions |
+
+| TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture documented; TD-019 schema foundation merged to Preview | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
 
 ## P1 — Data and risk foundations
 
@@ -25,22 +38,22 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-011 | Market-data freshness and source registry | Not started | Provider, licence/permission, timestamps, corrections, stale-data policy and source health recorded |
 | TD-012 | NSE classification ingestion | Not started | Official four-level taxonomy, effective date and version; unknown remains unknown |
 | TD-013 | ETF holdings/AUM ingestion | Not started | Source, as-of date, completeness and freshness recorded; no incomplete look-through treated as zero |
-| TD-014 | Deterministic Risk Wall | Not started | Enforce approved per-family risk, exposure, loss and drawdown limits; fail closed; restart-safe state |
+| TD-014 | Deterministic Risk Wall | Backtest component implemented; paper runtime pending | Enforce approved per-family risk, exposure, loss and drawdown limits; fail closed; restart-safe state |
 | TD-015 | Swing and Positional strategy interfaces | Foundation only | Independent configs, signals, exits, time stops, benchmarks and validation records |
-| TD-016 | Backtest hardening | In progress after foundation | Address stale mark bounds, cross-instrument session calendars, annualised return and regime metrics; realistic cost assumptions and validation gates |
-| TD-017 | Benchmark TRI data | Not started | Approved source, exact index variant and rights; Nifty 500 TRI primary, Nifty MidSmallcap 400 TRI secondary, Nifty 50 TRI reference |
+| TD-016 | Backtest hardening | In progress | R1–R14 merged into preview; stale marks, calendar handling, annualised ratios, optional participation cap, side-specific/fixed cost schedules, open-position net P&L, expectancy, annualised return/exposure, net liquidation equity, execution-cost reconciliation and isolated Swing/Positional cash ledgers implemented. Remaining: verified current cost schedules, market impact, circuit bands, approved TRI ingestion, market impact, circuit bands, regime reporting and intraday drawdown. |
+| TD-017 | Benchmark TRI data | Comparison contract implemented; ingestion not started | Approved source, exact index variant and rights; Nifty 500 TRI primary, Nifty MidSmallcap 400 TRI secondary, Nifty 50 TRI reference |
 
 ## P2 — Research and paper-trading workflows
 
 | ID | Work item | Status | Acceptance criteria / notes |
 |---|---|---|---|
-| TD-020 | Provider-neutral Model Gateway | Not started | Explicit providers, routing, timeout, cost, privacy and fallback policies; no LLM in deterministic risk path |
-| TD-021 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
-| TD-022 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
-| TD-023 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
-| TD-024 | Paper execution adapter and order lifecycle | Not started | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
-| TD-025 | Separate Swing/Positional paper ledgers | Not started | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
-| TD-026 | Kill switch, alerts and incident runbooks | Not started | Tested safe pause, stale-data handling, restart and operator notification |
+| TD-019 | Provenance-aware cost-basis observations | Schema merged to Preview; migration 0005 applied to Preview D1 | Immutable source artifacts, unverified AI cost-basis observations and separate provider value observations; CSV workflow is TD-020. |\n| TD-020 | HDFC SKY AI CSV reconciliation | Implementation in progress on Preview branch | Strict CSV parsing, non-persisting preview, exact symbol/quantity matching, exception reporting and explicit confirmation; never overwrite statement/NSE observations. |\n| TD-021 | Provider-neutral Model Gateway | Not started | Explicit providers, routing, timeout, cost, privacy and fallback policies; no LLM in deterministic risk path |
+| TD-022 | Chief / Scout research workflow | Not started | Sourced, timestamped research records with reproducible inputs |
+| TD-023 | Judge challenge and verdict workflow | Not started | Structured challenge, evidence quality and reject reasons; AI cannot approve its own promotion |
+| TD-024 | Research evidence store and reports | Schemas exist; runtime pending | Provenance, immutable versions, source permissions and daily report |
+| TD-025 | Paper execution adapter and order lifecycle | Deferred until Investment Desk valuation is accepted | Simulated fills, idempotency, restart safety, order-state audit and explicit simulation labels |
+| TD-026 | Separate Swing/Positional paper ledgers | D1 schema, account initialisation API and dashboard integration merged; Preview migration and two-account initialisation verified | Separate capital, cash, positions, risk, P&L and reconciliation; aggregate oversight only |
+| TD-027 | Kill switch, alerts and incident runbooks | Versioned pause/kill-switch API and Preview dashboard bootstrap merged; Preview D1 migration verified; operational alerting pending | Tested safe pause, stale-data handling, restart and operator notification |
 
 ## P3 — Evidence, operations and later scope
 
@@ -74,3 +87,69 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 4. External licensing, account entitlements and regulatory checks are gates, not assumptions.
 5. Changes to owner-approved capital, risk limits, mandates or live-trading authority require explicit owner approval.
 6. When priorities change, update this file and the roadmap together.
+
+
+### TD-009 implementation update — 2026-12-23
+
+- PR #43 merged: generic stored filename; no user-supplied PDF filename is retained.
+- PR #44 merged: non-persisting authenticated PDF preview endpoint, owner review page linked from the dashboard, explicit confirmation workflow, preview/import SHA-256 comparison, and server-side Production-host import prohibition.
+- CI passed on the final PR #44 head. Actual statement upload, deployed Preview verification and owner review remain pending. No personal holdings have been imported.
+
+
+### TD-010 update — 2026-12-23
+
+- PR #46 merged into Preview: use `pdfjs-serverless@1.2.3` instead of browser-oriented `pdfjs-dist` to address the Cloudflare Worker `DOMMatrix` runtime failure.
+- GitHub contract tests passed. Cloudflare Preview deployment retry remains the required acceptance check; actual statement import is still pending.
+
+
+### TD-011 update — 2026-12-23
+
+- PR #47 merged into Preview. Dashboard headline value is now statement-backed; cost basis/P&L are not fabricated. Import digest is checked server-side before persistence. Broker instrument names are retained separately from NSE symbols.
+- Preview D1 migration 0004 is required before deployment. Re-submit the same PDF to enrich the existing snapshot after migration; no duplicate import.
+
+
+## V1.0 self-consumption release track (2026-12-23)
+
+Target: production-ready for limited private self-consumption by 2026-12-31; target release tag `v1.0.0` on 2027-01-01. The detailed dated plan and acceptance gates are in [v1.0 Self-Consumption Delivery Plan](roadmap/v1.0-self-consumption-plan.md). This target does not waive any gate.
+
+| ID | Work item | Target | Status |
+|---|---|---|---|
+| TD-021 | Exact ISIN + quantity HDFC AI CSV reconciliation | Dec 23 | Complete in Preview (PR #53) |
+| TD-022 | Read persisted cost basis in portfolio summary and show per-position/aggregate P&L | Dec 23 | Complete in Preview (PR #54); AI cost basis remains unverified |
+| TD-023 | Correct System Health truthfulness; show actual capability, version, deployment and data status | Dec 24 | In progress — roadmap and status docs updated; dashboard correction pending |
+| TD-024 | Portfolio arithmetic, API and UI regression/edge-case validation | Dec 25 | Planned |
+| TD-025 | Market-data source rights/provider decision and daily-refresh mode | Dec 26 | Planned; automatic refresh must not be claimed until operational |
+| TD-026 | Market-data adapter, daily ingestion, validation and freshness | Dec 27 | Planned; gated on permission |
+| TD-027 | Backtest/RiskWall audit and documented assumptions | Dec 28 | Planned |
+| TD-028 | Paper-runtime readiness decision; complete runtime or explicitly exclude/disable | Dec 29 | Planned |
+| TD-029 | Security, Access, D1 backup/restore, rollback and runbooks | Dec 30 | Planned |
+| TD-030 | Release candidate, smoke tests, version/changelog/tag and owner acceptance | Dec 31 | Planned |
+| REL-1.0 | Private self-consumption v1.0.0 release | Jan 1 | Planned |
+
+### Product requirements captured from owner discussion
+
+- HDFC SKY remains broker/statement source; VTR differentiates through independent portfolio intelligence, strategy screening, reproducible backtesting, risk-policy oversight and AI research/explanation.
+- Hybrid AI: deterministic code owns market data, indicators, strategy rules, sizing and RiskWall; AI is asynchronous/advisory and evidence-grounded.
+- Future AI Copilot: daily briefings, signal explanations, market/news/filing synthesis, portfolio diagnostics, concentration/event alerts and natural-language research queries.
+- AI must cite sources, distinguish facts from inference, abstain on missing evidence, and cannot place orders, alter risk limits or promote strategies.
+- Separate Investment and Trading ledgers/capital remain mandatory.
+- No live trading or broker order integration in v1.0.
+- Automated NSE EOD ingestion only after current rights/permissions are confirmed; otherwise explicitly support manual/imported data mode.
+- Paper trading is not called operational until order lifecycle, RiskWall integration, idempotency, ledger reconciliation and restart recovery are tested.
+
+
+### V1.0 execution update — 2026-12-23
+
+To avoid colliding with existing TD work-item identifiers, the dated release milestones use the `REL-0xx` namespace in the v1.0 plan.
+
+- REL-023: roadmap, status and System Health corrections merged (PRs #55 and #56).
+- REL-024: portfolio summary regression coverage and a confidence-label correction are in progress. The API no longer reports `statement` confidence when no position has any cost basis. Tests cover AI-imported and statement cost basis, P&L arithmetic, missing market values and incomplete snapshots.
+- Preview remains the only target; no Production/D1 changes.
+
+
+## Release gate follow-ups — 2026-12-24
+
+- **P0 — Finish state-changing API environment isolation:** PR #118 adds strict Preview-only guards for NSE EOD import and paper account/control mutations. Merge only after corrected Contract Tests pass and Preview deployment is verified.
+- **P0 — Reconcile Preview D1 migration history:** compare actual schema, indexes and constraints with migration files and establish a safe, owner-approved migration-ledger recovery plan. Do not run migrations or copy data as part of this task.
+- **P0 — Branch parity:** latest comparison is 279 commits Preview-only / 59 Production-only from common base `0ba0f35a`. Continue focused promotions only; do not merge either branch wholesale.
+- **P1 — Authenticated browser acceptance:** verify the deployed Preview and Production UI, holdings column alignment, AI-derived wording, and API behaviour after successful deployment.

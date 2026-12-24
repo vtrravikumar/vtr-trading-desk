@@ -3,12 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#e8b65c">
+<meta name="theme-color" content="#65c7e8">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<title>PRODUCTION · VTR Trading Desk</title>
+<title>PREVIEW · VTR Trading Desk</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--panel2:#162338;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--green:#37c995;--red:#f07878;--blue:#76a9fa;--amber:#e8b65c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}button{font:inherit}.shell{max-width:1600px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border-radius:11px;background:#203c62;display:grid;place-items:center;color:#9bc4ff;font-weight:800}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.status{border:1px solid #66552f;color:#f0c879;background:#332b1b;border-radius:30px;padding:7px 12px;font-size:12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px}.tab{border:0;background:transparent;color:var(--muted);padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent}.tab.active{color:#fff;border-color:var(--blue)}.desk-note{color:var(--muted);font-size:12px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}.label{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:650;letter-spacing:-.5px;margin:4px 0 2px}.sub{font-size:12px;color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.section{margin-top:18px}.section-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.section-head h2{font-size:15px;margin:0}.section-head span{color:var(--muted);font-size:12px}.wide{grid-column:span 2}.half{grid-column:span 2}.chart-wrap{height:205px;margin-top:12px}.chart-wrap svg{width:100%;height:100%;overflow:visible}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.allocation{display:flex;align-items:center;gap:16px}.ring{width:112px;height:112px;flex:none}.ring text{fill:var(--text);font-size:11px;text-anchor:middle}.alloc-lines{flex:1}.alloc-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}.alloc-row:last-child{border:0}.pill{font-size:10px;border-radius:20px;padding:3px 7px;background:#26364d;color:#b9c8dc}.table{width:100%;border-collapse:collapse;font-size:12px}.table th{text-align:left;color:var(--muted);font-weight:500;padding:7px 6px;border-bottom:1px solid var(--line)}.sort-button{border:0;background:transparent;color:inherit;font:inherit;padding:2px 0;cursor:pointer;white-space:nowrap}.sort-button:hover,.sort-button:focus-visible{color:var(--blue);outline:none}.sort-arrow{display:inline-block;min-width:10px;margin-left:3px;color:var(--blue)}.table td{padding:8px 6px;border-bottom:1px solid #1d2a3d}.table tr:last-child td{border:0}.right{text-align:right}.status-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.status-row:last-child{border:0}.status-left{display:flex;align-items:center;gap:9px}.led{width:7px;height:7px;border-radius:50%;background:var(--amber)}.led.ok{background:var(--green)}.notice{margin-top:18px;padding:12px 14px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:10px;font-size:12px}.footer{color:#71829a;font-size:11px;margin-top:20px;display:flex;justify-content:space-between;gap:12px}.hidden{display:none}
+.cost-basis-cell{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.cost-basis-tag{display:inline-block;border:1px solid #66552f;background:#282419;color:#e4c98c;border-radius:9px;padding:1px 5px;font-size:9px;line-height:1.4;white-space:nowrap}
+.cost-basis-tag.verified{border-color:#27634f;background:#142c27;color:#8ce0bd}
+.cost-basis-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle;flex:none}
+.cost-basis-dot.ai{background:#e8b65c;box-shadow:0 0 0 2px #66552f}
+.cost-basis-dot.statement{background:#76a9fa;box-shadow:0 0 0 2px #41638a}
+.cost-basis-dot.verified{background:#37c995;box-shadow:0 0 0 2px #27634f}
+.cost-basis-tag.statement{border-color:#41638a;background:#17283d;color:#a9c9f5}
+.cost-basis-legend{display:flex;flex-wrap:wrap;gap:7px;margin:5px 0 10px}
+.cost-basis-legend .cost-basis-tag{font-size:10px;padding:3px 7px}
 .eod-marquee{margin:0 0 10px;background:#101b2b;border:1px solid #263b56;border-radius:13px;overflow:hidden}
 .eod-marquee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #26364d;flex-wrap:wrap}.eod-marquee-controls{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}.eod-speed-slider{width:112px;accent-color:var(--blue);cursor:pointer}.eod-speed-value{min-width:48px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}.eod-marquee-hint{font-size:10px;color:var(--muted)}
 .eod-marquee-title{font-weight:700}.eod-marquee-meta{font-size:11px;color:var(--muted)}
@@ -24,16 +34,6 @@
 @keyframes eod-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.eod-marquee-items{animation:none}}
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:span 2}}@media(max-width:560px){.shell{padding:16px}.top{align-items:flex-start}.status{font-size:10px}.grid{grid-template-columns:1fr}.wide,.half{grid-column:span 1}.split{grid-template-columns:1fr}.value{font-size:22px}.table{min-width:480px}.table-wrap{overflow-x:auto}.tabs{overflow-x:auto}.tab{white-space:nowrap;padding:10px}}
-.cost-basis-legend{display:flex;flex-wrap:wrap;gap:7px;margin:5px 0 10px}
-.cost-basis-tag{display:inline-block;border:1px solid #66552f;background:#282419;color:#e4c98c;border-radius:9px;padding:1px 5px;font-size:9px;line-height:1.4;white-space:nowrap}
-.cost-basis-tag.verified{border-color:#27634f;background:#142c27;color:#8ce0bd}
-.cost-basis-tag.statement{border-color:#41638a;background:#17283d;color:#a9c9f5}
-.cost-basis-legend .cost-basis-tag{font-size:10px;padding:3px 7px}
-.cost-basis-cell{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-.cost-basis-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle;flex:none}
-.cost-basis-dot.ai{background:#e8b65c;box-shadow:0 0 0 2px #66552f}
-.cost-basis-dot.statement{background:#76a9fa;box-shadow:0 0 0 2px #41638a}
-.cost-basis-dot.verified{background:#37c995;box-shadow:0 0 0 2px #27634f}
 </style>
 </head>
 <body>
@@ -68,15 +68,13 @@
 <div class="card"><div class="section-head"><h2>Data policy</h2></div><div class="status-row"><span>Portfolio source</span><b class="green">HDFC statement · Preview</b></div><div class="status-row"><span>AI cost basis</span><b>Unverified · 19/19</b></div><div class="status-row"><span>Market data</span><b>Not connected</b></div><div class="status-row"><span>Automated daily refresh</span><b>Not active</b></div><div class="status-row"><span>Source permissions</span><b>Pending verification</b></div><div class="status-row"><span>Live trading</span><b class="red">Disabled</b></div><div class="status-row"><span>AI execution authority</span><b class="green">None</b></div></div>
 </div></section>
 <div class="notice" id="environment-notice">Environment status loading. All displayed portfolio and market figures are illustrative sample values. No live market feed, personal holdings, broker account, or order execution is connected.</div>
-<footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span id="build-label">PRODUCTION · v1.0.0 · commit pending</span></footer>
+<footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span id="build-label">PREVIEW · v1.0.0 · commit pending</span></footer>
 </div>
 <script>
-const isProduction=location.hostname!=='tradingpreview.vtrrk.in';
+const isProduction=location.hostname==='trading.vtrrk.in';
 document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · PORTFOLIO SNAPSHOT';
-document.getElementById('build-label').textContent=isProduction?'Production · Investment Desk 1.0 · REL-1.0':'Preview · Investment Desk 1.0 candidate · REL-1.0';
-document.getElementById('component-build-label').textContent=(isProduction?'Production':'Preview')+' · Investment Desk release candidate 1.0';
-if(isProduction){const links=document.querySelector('#actual-holdings-card .sub a')?.parentElement;if(links)links.textContent='Statement import, AI cost-basis reconciliation and market-data tools remain Preview-only in this release.';}
-document.getElementById('environment-notice').textContent=(isProduction?'Production environment · Investment Desk 1.0. ':'Preview environment · newer features may be ahead of Production. ')+'HDFC statement import and AI CSV cost-basis reconciliation are implemented in Preview. AI-derived cost basis. Automated market-data refresh is not connected; portfolio trend and allocation visuals are illustrative. Paper accounts do not imply an active execution runtime. Live orders are disabled.';
+document.getElementById('component-build-label').textContent=(isProduction?'Production':'Preview')+' · production baseline 0.1.0';
+document.getElementById('environment-notice').textContent=(isProduction?'Production environment · baseline 0.1.0. ':'Preview environment · newer features may be ahead of Production. ')+'HDFC statement import and AI CSV cost-basis reconciliation are implemented in Preview. AI-derived cost basis. Automated market-data refresh is not connected; portfolio trend and allocation visuals are illustrative. Paper accounts do not imply an active execution runtime. Live orders are disabled.';
 const tabs=[...document.querySelectorAll('.tab')];
 tabs.forEach(btn=>btn.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===btn));['investment','trading','system'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.view));}));
 const setApiStatus=(id,ledId,message,ok)=>{document.getElementById(id).textContent=message;document.getElementById(ledId).classList.toggle('ok',Boolean(ok));};
@@ -150,7 +148,7 @@ document.getElementById('paper-initialise-button').addEventListener('click',asyn
   const data=await response.json();
   if(!response.ok)throw new Error(data.message||data.error||'Initialisation failed');
   document.getElementById('paper-setup-message').textContent='Paper accounts initialised successfully. Simulation only.';
-  if(!isProduction)await refreshPaperSummary();else{document.getElementById('paper-total-status').textContent='Paper trading runtime is not part of this Production release.';document.getElementById('paper-initialise-button').classList.add('hidden');}
+  await refreshPaperSummary();
  }catch(error){
   document.getElementById('paper-setup-message').textContent='Initialisation not completed: '+error.message;
  }finally{
@@ -180,7 +178,10 @@ function renderSortedHoldings(){
   const cells=[item.instrumentName||item.symbol||'Unresolved instrument',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(item.closePrice),money(item.marketValue),signedMoney(item.pnl),percent(item.pnlPercent)];
   for(let i=0;i<cells.length;i++){
    const td=document.createElement('td');td.textContent=cells[i];if(i>0)td.className='right';
-   if(i===0){td.title=item.isin?'ISIN: '+item.isin:'ISIN unavailable';td.setAttribute('aria-label',cells[i]+(item.isin?', ISIN '+item.isin:''));}
+   if(i===0){
+    td.title=item.isin?'ISIN: '+item.isin:'ISIN unavailable';
+    td.setAttribute('aria-label',cells[i]+(item.isin?', ISIN '+item.isin:''));
+   }
    if(i===2){
     td.textContent='';
     const wrap=document.createElement('div');wrap.className='cost-basis-cell';
@@ -335,8 +336,8 @@ async function refreshEodMarquee(){
   }
  }catch(error){meta.textContent='NSE EOD ticker unavailable';}
 }
-if(!isProduction)refreshEodMarquee();else{document.getElementById('eod-marquee-meta').textContent='Market data provider not connected · no automatic refresh';}
+refreshEodMarquee();
 
-fetch('/build-info',{credentials:'same-origin',cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('Build identity unavailable');return response.json();}).then(info=>{const envLabel=info.environment==='production'?'PRODUCTION':'PREVIEW';const shortSha=String(info.commit||'').slice(0,7);document.getElementById('build-label').textContent=envLabel+' · v1.0.0 · '+(shortSha||'commit unavailable');}).catch(()=>{document.getElementById('build-label').textContent=(isProduction?'PRODUCTION':'PREVIEW')+' · v1.0.0 · commit unavailable';});
+Promise.all([fetch('/VERSION',{credentials:'same-origin',cache:'no-store'}),fetch('/build-info',{credentials:'same-origin',cache:'no-store'})]).then(async([versionResponse,buildResponse])=>{if(!versionResponse.ok||!buildResponse.ok)throw new Error('Build identity unavailable');const version=(await versionResponse.text()).trim();const info=await buildResponse.json();if(!/^\\d+\\.\\d+\\.\\d+$/.test(version))throw new Error('Invalid application version');const envLabel=info.environment==='production'?'PRODUCTION':'PREVIEW';const shortSha=String(info.commit||'').slice(0,7);document.getElementById('build-label').textContent=envLabel+' · v'+version+' · '+(shortSha||'commit unavailable');}).catch(()=>{document.getElementById('build-label').textContent=(isProduction?'PRODUCTION':'PREVIEW')+' · v0.1.0 · commit unavailable';});
 </script>
 </body></html>
