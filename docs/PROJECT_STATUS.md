@@ -78,7 +78,7 @@ After each milestone, update this file, [the dated v1.0 plan](roadmap/v1.0-self-
 - Merged to Preview: PR #113 (exact Preview-only guards for PDF and AI CSV imports), PR #116 (concise AI-derived labels), and PR #117 (informational branch divergence monitor).
 - Merged to Production: PR #110 (eight-column holdings layout and ISIN accessibility) and PR #115 (Python contract-test path filters).
 - Cloudflare confirms Production deployment of `b9422994` succeeded. Preview deployments for `a450e8c0` and `9fde763c` were active at the latest check; verify completion before manual acceptance.
-- Independent code review found the NSE EOD import and paper account/control POST routes still lacked an exact Preview-only environment guard. PR #118 adds `APP_ENV === "preview"` guards and regression coverage; its corrected CI run is pending.
+- Independent code review found the NSE EOD import and paper account/control POST routes still lacked an exact Preview-only environment guard. PR #118 merged to Preview after its corrected Contract Tests passed; it adds `APP_ENV === "preview"` guards and regression coverage.
 - Preview D1 migration-ledger discrepancy remains unresolved. No migrations, D1 writes, portfolio imports, or data transfers were performed during this release-gate work.
 - Production remains read-only for personal portfolio data. No live trading, paper execution, or backtesting is enabled in Production.
 
