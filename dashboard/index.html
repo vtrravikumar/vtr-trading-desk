@@ -62,9 +62,10 @@
 <script>
 const isProduction=location.hostname==='trading.vtrrk.in';
 document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · PORTFOLIO SNAPSHOT';
+document.getElementById('build-label').textContent=isProduction?'Production · Investment Desk 1.0 · REL-1.0':'Preview · Investment Desk 1.0 candidate · REL-1.0';
 document.getElementById('component-build-label').textContent=(isProduction?'Production':'Preview')+' · Investment Desk release candidate 1.0';
 if(isProduction){const links=document.querySelector('#actual-holdings-card .sub a')?.parentElement;if(links)links.textContent='Statement import, AI cost-basis reconciliation and market-data tools remain Preview-only in this release.';}
-document.getElementById('environment-notice').textContent=(isProduction?'Production environment · baseline 0.1.0. ':'Preview environment · newer features may be ahead of Production. ')+'HDFC statement import and AI CSV cost-basis reconciliation are implemented in Preview. AI cost basis remains unverified. Automated market-data refresh is not connected; portfolio trend and allocation visuals are illustrative. Paper accounts do not imply an active execution runtime. Live orders are disabled.';
+document.getElementById('environment-notice').textContent=(isProduction?'Production environment · Investment Desk 1.0. ':'Preview environment · newer features may be ahead of Production. ')+'HDFC statement import and AI CSV cost-basis reconciliation are implemented in Preview. AI cost basis remains unverified. Automated market-data refresh is not connected; portfolio trend and allocation visuals are illustrative. Paper accounts do not imply an active execution runtime. Live orders are disabled.';
 const tabs=[...document.querySelectorAll('.tab')];
 tabs.forEach(btn=>btn.addEventListener('click',()=>{tabs.forEach(t=>t.classList.toggle('active',t===btn));['investment','trading','system'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==btn.dataset.view));}));
 const setApiStatus=(id,ledId,message,ok)=>{document.getElementById(id).textContent=message;document.getElementById(ledId).classList.toggle('ok',Boolean(ok));};
