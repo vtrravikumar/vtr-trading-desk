@@ -40,10 +40,12 @@ function parseCsv(text, sourceFilename) {
       instrumentId: value("FinInstrmId") });
   }
   if (!rows.length) throw new Error("no_nse_cash_records");
+  const isinCounts = new Map();
+  for (const row of rows) isinCounts.set(row.isin, (isinCounts.get(row.isin) || 0) + 1);
   for (const row of rows) {
     const duplicateKey = `${row.isin}:${row.series}`;
     if (duplicates.has(duplicateKey)) row.duplicateIsin = true;
-    if (rows.filter(other => other.isin === row.isin).length > 1) row.ambiguousSeries = true;
+    if (isinCounts.get(row.isin) > 1) row.ambiguousSeries = true;
   }
   return rows;
 }
