@@ -1,6 +1,6 @@
 # Production Readiness Status
 
-**Last reviewed:** 2026-12-23  
+**Last reviewed:** 2026-12-24  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~65%**  
 **Target scope:** Private self-consumption v1.0 — read-only Investment Desk, research and only those paper capabilities that pass end-to-end validation. No live trading.  
