@@ -1,0 +1,47 @@
+name: Release Parity
+
+on:
+  push:
+    branches: [main, preview]
+  pull_request:
+    branches: [main, preview]
+  schedule:
+    - cron: "17 5 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Report main and preview divergence
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compare protected release branches
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main preview
+          base="$(git merge-base origin/main origin/preview)"
+          preview_only="$(git rev-list --count "${base}..origin/preview")"
+          main_only="$(git rev-list --count "${base}..origin/main")"
+          limit=20
+          {
+            echo "## Preview / Production release parity"
+            echo
+            echo "- Common base: `$base`"
+            echo "- Commits only in Preview: **$preview_only**"
+            echo "- Commits only in Production: **$main_only**"
+            echo "- Informational threshold: $limit non-documentation commits"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Common base: $base"
+          echo "Preview-only commits: $preview_only"
+          echo "Production-only commits: $main_only"
+          if (( preview_only > limit || main_only > limit )); then
+            echo "::warning::Release branch divergence is above the $limit-commit threshold. Keep this check informational until the documented initial reconciliation is complete."
+          fi
