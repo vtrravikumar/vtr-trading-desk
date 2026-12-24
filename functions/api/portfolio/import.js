@@ -15,7 +15,7 @@ function validPosition(position) {
   return Math.abs(position.quantity_current * position.closing_price_inr - position.market_value_inr) <= 0.02;
 }
 export async function onRequestPost({ request, env, data }) {
-  if (new URL(request.url).hostname === "trading.vtrrk.in") return jsonError("production_import_disabled", 403);
+  if (env.APP_ENV !== "preview") return jsonError("production_import_disabled", 403);
   if (!env.TRADING_DB) return jsonError("database_unavailable", 503);
   if (!data?.identity?.email) return jsonError("authentication_required", 401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return jsonError("same_origin_required", 403);
