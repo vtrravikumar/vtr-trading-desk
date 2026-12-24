@@ -36,13 +36,13 @@
  <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div></div></div>
 </div>
 <div class="grid">
-<div class="card"><div class="label">Portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
+<div class="card"><div class="label">Statement snapshot value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
 <div class="card"><div class="label">Invested amount</div><div class="value" id="portfolio-cost">—</div><div class="sub" id="portfolio-cost-note">Awaiting reconciled cost-basis CSV</div></div>
 <div class="card"><div class="label">Unrealised P&amp;L</div><div class="value" id="portfolio-pnl">—</div><div class="sub" id="portfolio-pnl-note">Awaiting reconciled cost basis</div></div>
 <div class="card"><div class="label">Data completeness</div><div class="value" id="portfolio-completeness">—</div><div class="sub" id="portfolio-completeness-note">Awaiting portfolio import</div></div>
 
 
-<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th>Instrument</th><th>ISIN</th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right">Invested</th><th class="right">Last close</th><th class="right">Market value</th><th class="right">P&amp;L</th><th class="right">P&amp;L %</th></tr></thead><tbody id="holdings-rows"><tr><td colspan="9" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
+<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th>Instrument</th><th>ISIN</th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right">Invested</th><th class="right">Snapshot close</th><th class="right">Snapshot value</th><th class="right">P&amp;L</th><th class="right">P&amp;L %</th></tr></thead><tbody id="holdings-rows"><tr><td colspan="9" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
 <div class="card wide"><div class="section-head"><h2>Concentration policy</h2><span>Limits · not current exposure</span></div><div class="split"><div class="alloc-row"><span>Single-name review threshold</span><b>10%</b></div><div class="alloc-row"><span>Sector review threshold</span><b>30%</b></div></div><p class="sub" style="margin:8px 0 0">Actual exposure is not calculated yet; ETF look-through and verified sector classifications are required.</p></div>
 </div></section>
 <section id="trading" class="hidden"><p class="desk-note">Systematic research and paper trading · No live orders · Sample values only.</p><div class="grid">
@@ -163,7 +163,7 @@ async function refreshInvestmentPortfolio(){
   if(data.status==='unavailable')throw new Error(data.message||'Portfolio data unavailable');
   asof.textContent='Statement date · '+data.snapshot.valuationDate;
   document.getElementById('portfolio-value').textContent=money(data.snapshot.equityValue);
-  document.getElementById('portfolio-value-note').textContent='HDFC SKY statement value · '+data.positionCount+' holdings';
+  document.getElementById('portfolio-value-note').textContent='Imported statement snapshot · '+data.positionCount+' holdings';
   const basis=data.costBasis||{},coverage=basis.matchedPositions||0;
   document.getElementById('portfolio-cost').textContent=basis.investedValue==null?'—':money(basis.investedValue);
   document.getElementById('portfolio-cost-note').textContent=coverage+' of '+data.positionCount+' positions have cost basis · '+(basis.confidence==='unverified'?'AI-derived · unverified':'statement sourced');
@@ -190,7 +190,7 @@ async function refreshEodMarquee(){
   if(!response.ok)throw new Error('EOD market data unavailable');
   const data=await response.json();
   if(!data.marketRows?.length){meta.textContent='Awaiting market-wide NSE EQ EOD import';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div>';return;}
-  meta.textContent='EOD · '+data.market.date+' · '+data.market.count.toLocaleString('en-IN')+' NSE EQ stocks · '+data.market.portfolioCount+' portfolio holdings highlighted';
+  meta.textContent='EOD · '+data.market.date+' · '+data.market.count.toLocaleString('en-IN')+' NSE EQ stocks · '+data.market.portfolioCount+' EQ portfolio matches highlighted';
   const money=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
   const fragment=document.createDocumentFragment();
   for(const item of data.marketRows){
