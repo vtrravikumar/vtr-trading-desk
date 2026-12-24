@@ -12,7 +12,7 @@
 
 The common merge base is `0ba0f35a6b6296c880c9c8b64f5229727e226735`. GitHub compare reports **276 commits unique to Preview** and **57 unique to Production**. The comparison API returns only 250 Preview-side commits in one response; paging confirmed all 276. The histories are materially diverged. A blanket merge of either branch would combine a large, mixed feature backlog and is not an acceptable release method.
 
-Cloudflare Pages confirms `main` as the production branch and `trading.vtrrk.in` as the production domain. The latest Preview-branch deployment is available at `preview.vtr-trading-desk.pages.dev`. The Pages project domain list does not include the requested `tradingpreview.vtrrk.in`; that custom hostname and its Access policy need separate verification before it is used as the accepted Preview URL. The current branch deployments do not establish a successful manual smoke test.
+Cloudflare Pages confirms `main` as the production branch and `trading.vtrrk.in` as the production domain. Browser review on 2026-12-24 confirmed that `tradingpreview.vtrrk.in` loads the Preview application and displays footer SHA `23a2379`. The Cloudflare project domain listing checked during the audit did not include that custom hostname, so the UI is reachable but the control-plane domain mapping still needs reconciliation. PR-specific Pages deployments remain behind Cloudflare Access and were not manually reviewed.
 
 ## Feature comparison
 
