@@ -40,7 +40,7 @@ First versioned baseline.
 
 ## Build identity convention
 
-- Every deployed environment displays its environment name, semantic version, and monotonically increasing build number in the dashboard footer.
-- Format: `vMAJOR.MINOR.PATCH+build.NNN`. Preview and Production share a build identifier when the same release artifact is promoted; build numbers are allocated in sequence and recorded here.
-
-- Production build 001: v1.0.0+build.001.
+- Every deployed environment displays its environment name, semantic version, and the first seven characters of the actual deployed Git commit SHA in the dashboard footer.
+- The SHA is supplied at runtime by Cloudflare Pages (`CF_PAGES_COMMIT_SHA`); it is never hard-coded to a branch's latest or a future commit.
+- Format: `PREVIEW · v1.0.0 · <short-commit-sha>` or `PRODUCTION · v1.0.0 · <short-commit-sha>`.
+- Preview and Production may show different SHAs. The displayed SHA must identify the exact source commit used by that environment's deployed Pages build.
