@@ -198,3 +198,17 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 3. Update the status tracker after meaningful merges, verified tests, provider decisions and deployment changes.
 4. Do not infer readiness from code volume, passing synthetic tests or a deployed static dashboard.
 5. Never treat a paper-trading readiness milestone as live-trading authorisation.
+
+
+## Release gate checkpoint — 2026-12-24
+
+- [x] Production holdings table aligned with the validated eight-column layout (PR #110 merged; deployment succeeded).
+- [x] Production Python contract-test path filters corrected (PR #115 merged).
+- [x] Preview portfolio PDF and AI CSV imports require exact Preview environment (PR #113 merged).
+- [x] Preview cost-basis wording is concise while internal provenance/confidence remains unchanged (PR #116 merged).
+- [x] Informational branch divergence monitor added (PR #117 merged).
+- [ ] Require exact Preview environment for all remaining state-changing APIs (PR #118 merged).
+- [ ] Verify Preview deployments for `a450e8c0` and `9fde763c` complete successfully and perform authenticated browser smoke tests.
+- [ ] Reconcile Preview D1 schema and migration ledger without writing to either database until separately approved.
+- [ ] Reduce the 279/59 branch divergence through reviewed, focused promotions; no whole-branch merge.
+- [ ] Complete independent security and production-readiness audit before resuming feature development.

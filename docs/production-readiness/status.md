@@ -240,3 +240,15 @@ The owner set a target of production-ready for limited private self-consumption 
 - D1 backup/restore, deployment rollback, access/security review and production smoke tests require evidence.
 
 The Dec 31 target does not override these gates. If a mandatory condition is not met, defer the release and keep production on the last verified version.
+
+
+## Release gate snapshot — 2026-12-24
+
+- Production head/deployment: `b9422994` — Cloudflare deployment succeeded.
+- Preview head: `9fde763c` — Cloudflare deployments were still active at last observation; completion and browser acceptance remain pending.
+- Branch divergence: 279 Preview-only / 59 Production-only commits from common base `0ba0f35a`. This remains a release blocker for broad promotion; do not merge either branch wholesale.
+- Completed focused changes: #110 and #115 merged to Production; #113, #116 and #117 merged to Preview.
+- Open security hardening: #118 applies strict Preview-only guards to NSE EOD import and paper account/control mutations. The first test run exposed fixtures missing the Preview environment; fixtures were corrected and the rerun is pending.
+- D1 migration history: Production ledger records migrations 0001–0005; Preview ledger discrepancy remains unresolved. No migration or data transfer was performed.
+
+The readiness status must not be raised based on these UI/guard changes alone. Authentication, paper/backtest validation, market-data permissions, data provenance and database migration history remain separate gates.

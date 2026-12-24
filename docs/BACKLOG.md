@@ -145,3 +145,11 @@ To avoid colliding with existing TD work-item identifiers, the dated release mil
 - REL-023: roadmap, status and System Health corrections merged (PRs #55 and #56).
 - REL-024: portfolio summary regression coverage and a confidence-label correction are in progress. The API no longer reports `statement` confidence when no position has any cost basis. Tests cover AI-imported and statement cost basis, P&L arithmetic, missing market values and incomplete snapshots.
 - Preview remains the only target; no Production/D1 changes.
+
+
+## Release gate follow-ups — 2026-12-24
+
+- **P0 — Finish state-changing API environment isolation:** PR #118 adds strict Preview-only guards for NSE EOD import and paper account/control mutations. Merge only after corrected Contract Tests pass and Preview deployment is verified.
+- **P0 — Reconcile Preview D1 migration history:** compare actual schema, indexes and constraints with migration files and establish a safe, owner-approved migration-ledger recovery plan. Do not run migrations or copy data as part of this task.
+- **P0 — Branch parity:** latest comparison is 279 commits Preview-only / 59 Production-only from common base `0ba0f35a`. Continue focused promotions only; do not merge either branch wholesale.
+- **P1 — Authenticated browser acceptance:** verify the deployed Preview and Production UI, holdings column alignment, AI-derived wording, and API behaviour after successful deployment.
