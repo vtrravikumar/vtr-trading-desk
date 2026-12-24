@@ -60,7 +60,7 @@
 <footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span id="build-label">Preview build · TD-023 · release baseline 0.1.0</span></footer>
 </div>
 <script>
-const isProduction=location.hostname==='trading.vtrrk.in';
+const isProduction=location.hostname!=='tradingpreview.vtrrk.in';
 document.getElementById('environment-badge').textContent=(isProduction?'● PRODUCTION':'● PREVIEW')+' · PORTFOLIO SNAPSHOT';
 document.getElementById('build-label').textContent=isProduction?'Production · Investment Desk 1.0 · REL-1.0':'Preview · Investment Desk 1.0 candidate · REL-1.0';
 document.getElementById('component-build-label').textContent=(isProduction?'Production':'Preview')+' · Investment Desk release candidate 1.0';
