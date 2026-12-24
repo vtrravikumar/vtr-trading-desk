@@ -7,7 +7,7 @@
 <title>VTR Trading Desk</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--panel2:#162338;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--green:#37c995;--red:#f07878;--blue:#76a9fa;--amber:#e8b65c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}button{font:inherit}.shell{max-width:1600px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border-radius:11px;background:#203c62;display:grid;place-items:center;color:#9bc4ff;font-weight:800}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.status{border:1px solid #66552f;color:#f0c879;background:#332b1b;border-radius:30px;padding:7px 12px;font-size:12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px}.tab{border:0;background:transparent;color:var(--muted);padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent}.tab.active{color:#fff;border-color:var(--blue)}.desk-note{color:var(--muted);font-size:12px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}.label{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:650;letter-spacing:-.5px;margin:4px 0 2px}.sub{font-size:12px;color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.section{margin-top:18px}.section-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.section-head h2{font-size:15px;margin:0}.section-head span{color:var(--muted);font-size:12px}.wide{grid-column:span 2}.half{grid-column:span 2}.chart-wrap{height:205px;margin-top:12px}.chart-wrap svg{width:100%;height:100%;overflow:visible}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.allocation{display:flex;align-items:center;gap:16px}.ring{width:112px;height:112px;flex:none}.ring text{fill:var(--text);font-size:11px;text-anchor:middle}.alloc-lines{flex:1}.alloc-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}.alloc-row:last-child{border:0}.pill{font-size:10px;border-radius:20px;padding:3px 7px;background:#26364d;color:#b9c8dc}.table{width:100%;border-collapse:collapse;font-size:12px}.table th{text-align:left;color:var(--muted);font-weight:500;padding:7px 6px;border-bottom:1px solid var(--line)}.table td{padding:8px 6px;border-bottom:1px solid #1d2a3d}.table tr:last-child td{border:0}.right{text-align:right}.status-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.status-row:last-child{border:0}.status-left{display:flex;align-items:center;gap:9px}.led{width:7px;height:7px;border-radius:50%;background:var(--amber)}.led.ok{background:var(--green)}.notice{margin-top:18px;padding:12px 14px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:10px;font-size:12px}.footer{color:#71829a;font-size:11px;margin-top:20px;display:flex;justify-content:space-between;gap:12px}.hidden{display:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}button{font:inherit}.shell{max-width:1600px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border-radius:11px;background:#203c62;display:grid;place-items:center;color:#9bc4ff;font-weight:800}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.status{border:1px solid #66552f;color:#f0c879;background:#332b1b;border-radius:30px;padding:7px 12px;font-size:12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px}.tab{border:0;background:transparent;color:var(--muted);padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent}.tab.active{color:#fff;border-color:var(--blue)}.desk-note{color:var(--muted);font-size:12px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}.label{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:650;letter-spacing:-.5px;margin:4px 0 2px}.sub{font-size:12px;color:var(--muted)}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.section{margin-top:18px}.section-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.section-head h2{font-size:15px;margin:0}.section-head span{color:var(--muted);font-size:12px}.wide{grid-column:span 2}.half{grid-column:span 2}.chart-wrap{height:205px;margin-top:12px}.chart-wrap svg{width:100%;height:100%;overflow:visible}.legend{display:flex;gap:18px;color:var(--muted);font-size:11px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.allocation{display:flex;align-items:center;gap:16px}.ring{width:112px;height:112px;flex:none}.ring text{fill:var(--text);font-size:11px;text-anchor:middle}.alloc-lines{flex:1}.alloc-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}.alloc-row:last-child{border:0}.pill{font-size:10px;border-radius:20px;padding:3px 7px;background:#26364d;color:#b9c8dc}.table{width:100%;border-collapse:collapse;font-size:12px}.table th{text-align:left;color:var(--muted);font-weight:500;padding:7px 6px;border-bottom:1px solid var(--line)}.sort-button{border:0;background:transparent;color:inherit;font:inherit;padding:2px 0;cursor:pointer;white-space:nowrap}.sort-button:hover,.sort-button:focus-visible{color:var(--blue);outline:none}.sort-arrow{display:inline-block;min-width:10px;margin-left:3px;color:var(--blue)}.table td{padding:8px 6px;border-bottom:1px solid #1d2a3d}.table tr:last-child td{border:0}.right{text-align:right}.status-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.status-row:last-child{border:0}.status-left{display:flex;align-items:center;gap:9px}.led{width:7px;height:7px;border-radius:50%;background:var(--amber)}.led.ok{background:var(--green)}.notice{margin-top:18px;padding:12px 14px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:10px;font-size:12px}.footer{color:#71829a;font-size:11px;margin-top:20px;display:flex;justify-content:space-between;gap:12px}.hidden{display:none}
 .eod-marquee{margin:0 0 10px;background:#101b2b;border:1px solid #263b56;border-radius:13px;overflow:hidden}
 .eod-marquee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #26364d}
 .eod-marquee-title{font-weight:700}.eod-marquee-meta{font-size:11px;color:var(--muted)}
@@ -42,8 +42,8 @@
 <div class="card"><div class="label">EOD price coverage</div><div class="value" id="portfolio-completeness">—</div><div class="sub" id="portfolio-completeness-note">Awaiting portfolio import</div></div>
 
 
-<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th>Instrument</th><th>ISIN</th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right">Invested</th><th class="right">EOD close</th><th class="right">EOD value</th><th class="right">P&amp;L</th><th class="right">P&amp;L %</th></tr></thead><tbody id="holdings-rows"><tr><td colspan="9" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
-<div class="card wide"><div class="section-head"><h2>Concentration policy</h2><span>Limits · not current exposure</span></div><div class="split"><div class="alloc-row"><span>Single-name review threshold</span><b>10%</b></div><div class="alloc-row"><span>Sector review threshold</span><b>30%</b></div></div><p class="sub" style="margin:8px 0 0">Actual exposure is not calculated yet; ETF look-through and verified sector classifications are required.</p></div>
+<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th><button class="sort-button" data-sort="instrument" type="button">Instrument <span class="sort-arrow" id="sort-arrow-instrument">↕</span></button></th><th>ISIN</th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right"><button class="sort-button" data-sort="investedValue" type="button">Invested <span class="sort-arrow" id="sort-arrow-investedValue">↕</span></button></th><th class="right">EOD close</th><th class="right">EOD value</th><th class="right"><button class="sort-button" data-sort="pnl" type="button">P&amp;L <span class="sort-arrow" id="sort-arrow-pnl">↕</span></button></th><th class="right"><button class="sort-button" data-sort="pnlPercent" type="button">P&amp;L % <span class="sort-arrow" id="sort-arrow-pnlPercent">↕</span></button></th></tr></thead><tbody id="holdings-rows"><tr><td colspan="9" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
+<div class="card"><div class="section-head"><h2>Asset allocation</h2><span>Actual EOD values</span></div><div id="asset-allocation-rows" class="sub">Waiting for complete EOD valuation and classifications.</div><p class="sub" id="allocation-note" style="margin:8px 0 0"></p></div><div class="card"><div class="section-head"><h2>Concentration monitor</h2><span>10% name · 30% sector</span></div><div id="concentration-rows" class="sub">Waiting for complete EOD valuation.</div><p class="sub" id="concentration-note" style="margin:8px 0 0">ETF look-through and verified sector classifications are shown separately when available.</p></div>
 </div></section>
 <section id="trading" class="hidden"><p class="desk-note">Systematic research and paper trading · No live orders · Sample values only.</p><div class="grid">
 <div class="card"><div class="label">Paper capital</div><div class="value" id="paper-total-capital">₹2,50,000</div><div class="sub" id="paper-total-status">Approved simulation budget · awaiting Preview D1 initialisation</div></div><div class="card"><div class="label">Swing allocation</div><div class="value" id="paper-swing-capital">₹1,25,000</div><div class="sub" id="paper-swing-status">3–20 trading days · not initialised</div></div><div class="card"><div class="label">Positional allocation</div><div class="value" id="paper-positional-capital">₹1,25,000</div><div class="sub" id="paper-positional-status">20–90 trading days · not initialised</div></div><div class="card"><div class="label">Open paper positions</div><div class="value" id="paper-open-positions">— / 10</div><div class="sub" id="paper-position-status">Awaiting connected paper ledger</div></div><div class="card wide" id="paper-setup-card"><div class="section-head"><h2>Paper account setup</h2><span class="pill">Preview only</span></div><p class="sub" id="paper-setup-message">Checking Preview paper database…</p><button class="pill hidden" id="paper-initialise-button" type="button">Initialise ₹2,50,000 paper accounts</button></div>
@@ -147,6 +147,40 @@ document.getElementById('paper-initialise-button').addEventListener('click',asyn
 document.getElementById('api-check-button').addEventListener('click',checkApi);
 refreshPaperSummary();
 
+function renderSortedHoldings(){
+ const rows=document.getElementById('holdings-rows');
+ const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{maximumFractionDigits:2});
+ const percent=value=>value==null?'—':(Number(value)>=0?'+':'')+Number(value).toFixed(2)+'%';
+ const signedMoney=value=>value==null?'—':(Number(value)>=0?'+':'−')+money(Math.abs(Number(value)));
+ const positions=[...(window.__vtrPortfolioPositions||[])];
+ const sort=window.__vtrSort||{key:'instrument',direction:'asc'};
+ const key=sort.key,dir=sort.direction==='asc'?1:-1;
+ positions.sort((a,b)=>{
+  const av=key==='instrument'?(a.instrumentName||a.symbol||a.isin||'').toLocaleLowerCase():a[key];
+  const bv=key==='instrument'?(b.instrumentName||b.symbol||b.isin||'').toLocaleLowerCase():b[key];
+  if(av==null&&bv==null)return 0;if(av==null)return 1;if(bv==null)return -1;
+  return (typeof av==='string'?av.localeCompare(bv):Number(av)-Number(bv))*dir;
+ });
+ rows.innerHTML='';
+ for(const item of positions){
+  const tr=document.createElement('tr');
+  const cells=[item.instrumentName||item.symbol||'Unresolved instrument',item.isin||'—',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(item.closePrice),money(item.marketValue),signedMoney(item.pnl),percent(item.pnlPercent)];
+  for(let i=0;i<cells.length;i++){const td=document.createElement('td');td.textContent=cells[i];if(i>1)td.className='right';if(i===7&&item.pnl!=null)td.classList.add(item.pnl>=0?'green':'red');if(i===8&&item.pnlPercent!=null)td.classList.add(item.pnlPercent>=0?'green':'red');tr.appendChild(td);}
+  rows.appendChild(tr);
+ }
+ document.querySelectorAll('[data-sort]').forEach(button=>{
+  const active=button.dataset.sort===sort.key;
+  const arrow=document.getElementById('sort-arrow-'+button.dataset.sort);
+  if(arrow)arrow.textContent=active?(sort.direction==='asc'?'↑':'↓'):'↕';
+  button.setAttribute('aria-label',button.textContent.trim()+' sort '+(active?sort.direction:''));
+ });
+}
+document.querySelectorAll('[data-sort]').forEach(button=>button.addEventListener('click',()=>{
+ const key=button.dataset.sort;
+ const current=window.__vtrSort||{key:'instrument',direction:'asc'};
+ window.__vtrSort={key,direction:current.key===key&&current.direction==='asc'?'desc':'asc'};
+ renderSortedHoldings();
+}));
 async function refreshInvestmentPortfolio(){
  const message=document.getElementById('holdings-message');
  const rows=document.getElementById('holdings-rows');
@@ -180,8 +214,41 @@ async function refreshInvestmentPortfolio(){
     : 'Awaiting persisted NSE EOD valuation';
   message.textContent=(valuation?'EOD '+valuation.date+' · '+valuation.source+' · '+(eodComplete?'complete valuation':'incomplete valuation'):'No EOD valuation available; statement snapshot retained for reference')
     +' · '+coverage+'/'+data.positionCount+' cost bases matched · '+(basis.confidence==='unverified'?'AI cost basis unverified':'cost basis statement sourced');
+  const analytics=data.portfolioAnalytics||{};
+  const allocationNode=document.getElementById('asset-allocation-rows');
+  allocationNode.innerHTML='';
+  for(const bucket of (analytics.assetAllocation||[])){
+    const line=document.createElement('div');line.className='alloc-row';
+    const label=document.createElement('span');label.textContent=bucket.assetClass.replaceAll('_',' ');
+    const value=document.createElement('b');value.textContent=money(bucket.marketValue)+' · '+(bucket.percentage==null?'—':bucket.percentage.toFixed(1)+'%');
+    line.append(label,value);allocationNode.appendChild(line);
+  }
+  document.getElementById('allocation-note').textContent=analytics.status==='complete'
+    ? (analytics.unclassifiedPositionCount+' holdings unclassified; ETF look-through not included.')
+    : 'Allocation percentages withheld until EOD valuation is complete.';
+  const concentrationNode=document.getElementById('concentration-rows');concentrationNode.innerHTML='';
+  for(const item of (analytics.singleNameExposure||[]).slice(0,5)){
+    const line=document.createElement('div');line.className='alloc-row';
+    const label=document.createElement('span');label.textContent=item.name;
+    const value=document.createElement('b');value.textContent=item.percentage==null?'—':item.percentage.toFixed(1)+'%';
+    if(item.percentage!=null&&item.percentage>10)value.className='red';
+    line.append(label,value);concentrationNode.appendChild(line);
+  }
+  for(const sector of (analytics.sectorExposure||[]).slice(0,3)){
+    const line=document.createElement('div');line.className='alloc-row';
+    const label=document.createElement('span');label.textContent=sector.sector;
+    const value=document.createElement('b');value.textContent=sector.percentage==null?'—':sector.percentage.toFixed(1)+'%';
+    if(sector.percentage!=null&&sector.percentage>30)value.className='red';
+    line.append(label,value);concentrationNode.appendChild(line);
+  }
+  document.getElementById('concentration-note').textContent=analytics.status==='complete'
+    ? 'Top 5 names and top 3 verified sectors. '+analytics.sectorUnclassifiedPositionCount+' holdings lack verified sector classification; ETF look-through excluded.'
+    : 'Actual exposure unavailable until EOD valuation is complete.';
+  window.__vtrPortfolioPositions=data.positions||[];
+  window.__vtrSort={key:'instrument',direction:'asc'};
+  renderSortedHoldings();
   rows.innerHTML='';
-  for(const item of data.positions){
+  for(const item of []){
    const tr=document.createElement('tr');
    const cells=[item.instrumentName||item.symbol||'Unresolved instrument',item.isin||'—',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(item.closePrice),money(item.marketValue),signedMoney(item.pnl),percent(item.pnlPercent)];
    for(let i=0;i<cells.length;i++){const td=document.createElement('td');td.textContent=cells[i];if(i>1)td.className='right';if(i===7&&item.pnl!=null)td.classList.add(item.pnl>=0?'green':'red');if(i===8&&item.pnlPercent!=null)td.classList.add(item.pnlPercent>=0?'green':'red');tr.appendChild(td);}
