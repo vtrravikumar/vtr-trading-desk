@@ -37,7 +37,8 @@ There is no connected production market-data provider, no paper order-execution 
 
 - Branch heads at audit: Production `d8778afb`, Preview `23a2379a`; 276 commits are Preview-only and 57 Production-only from common base `0ba0f35a`. This is not acceptable long-term parity; the plan uses focused PRs and an informational divergence check until the backlog is reduced.
 - Draft PR #112 records the merge sequence and explicit no-copy/no-unsafe-migration boundaries. PR #110 has aligned holdings-table markup and regression tests; Contract Tests pass, while browser validation of its Access-protected branch deployment remains pending.
-- PR #113 requires exact `APP_ENV === "preview"` for the PDF and AI CSV portfolio import endpoints. Contract Tests run #395 passed on the current PR head. It is unmerged and not yet a deployed security fix.
+- PR #113 requires exact `APP_ENV === "preview"` for the PDF and AI CSV portfolio import endpoints. Contract Tests run #395 passed (221 Python, 74 Pages). It is unmerged and not yet a deployed security fix.
+- PR #114's informational divergence workflow passed run #2 and reported 276/57. PR #115's Production Python path-filter correction passed Contract Tests run #396 (57 Python, 9 Pages). Both remain unmerged.
 - Production has migration ledger records for 0001–0005. Preview has no migration ledger table, so schema tracking remains unresolved. No D1 writes or data transfers were performed.
 
 ## Current delivery evidence
