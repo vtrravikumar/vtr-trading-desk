@@ -26,6 +26,7 @@
  <p id="importSummary" class="muted">Review all matched holdings before saving.</p>
  <label><input id="confirmReviewed" type="checkbox" style="display:inline;margin-right:8px">I reviewed the matched holdings and confirm importing these NSE EOD prices into Preview.</label>
  <button id="importPrices" type="button" disabled>Confirm and save EOD prices</button>
+ <p id="importResult" class="muted" role="status" aria-live="polite" style="margin-top:12px;overflow-wrap:anywhere"></p>
  <p class="muted">This writes immutable price observations and a valuation to Preview D1 only. It does not overwrite HDFC statement or cost-basis records.</p>
 </div>
 <p class="notice">The preview itself never writes to the database. After reviewing every matched holding, the owner-confirmed save records those portfolio prices and the full unique NSE EQ market for this session in Preview D1. Non-EQ instruments and duplicate-ISIN market rows are excluded from the market-wide ticker.</p></section>
@@ -63,19 +64,43 @@ document.getElementById('confirmReviewed').addEventListener('change',event=>{
  document.getElementById('importPrices').disabled=!event.target.checked;
 });
 document.getElementById('importPrices').addEventListener('click',async()=>{
- if(!latestPreview||!document.getElementById('confirmReviewed').checked)return;
- const selected=file.files[0];if(!selected){document.getElementById('status').textContent='Please reselect the original CSV before confirming.';return;}
- const saveButton=document.getElementById('importPrices');saveButton.disabled=true;saveButton.textContent='Saving verified prices…';
+ const resultBox=document.getElementById('importResult');
+ const saveButton=document.getElementById('importPrices');
+ if(!latestPreview||!document.getElementById('confirmReviewed').checked){
+  resultBox.textContent='Please complete the review checkbox before saving.';
+  resultBox.className='bad';return;
+ }
+ const selected=file.files&&file.files[0];
+ if(!selected){resultBox.textContent='Please reselect the original CSV before confirming.';resultBox.className='bad';return;}
+ saveButton.disabled=true;saveButton.textContent='Saving verified prices…';
+ resultBox.textContent='Sending confirmation to Preview and waiting for the database commit…';
+ resultBox.className='muted';
  try{
   const body=new FormData();body.append('csv',selected);body.append('sourceFilename',latestPreview.sourceFilename);
   body.append('confirm','yes');body.append('expectedSha256',latestPreview.sourceSha256);
   body.append('snapshotId',latestPreview.snapshotId);body.append('priceDate',latestPreview.priceDate);
   const response=await fetch('/api/market-data/nse-eod-import',{method:'POST',body,cache:'no-store'});
-  const result=await response.json();if(!response.ok)throw new Error(result.error||'EOD import failed');
-  document.getElementById('status').textContent='Saved '+result.pricedPositions+' portfolio prices and '+result.marketEquityRows.toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. Preview D1 valuation created; no HDFC statement values were overwritten.';
-  document.getElementById('confirmImport').classList.add('hidden');
- }catch(error){document.getElementById('status').textContent='Could not save EOD prices: '+error.message;saveButton.disabled=false;}
- finally{saveButton.textContent='Confirm and save EOD prices';}
+  let result;try{result=await response.json();}catch{throw new Error('Server returned a non-JSON response (HTTP '+response.status+').');}
+  if(!response.ok)throw new Error((result&&result.error)||('HTTP '+response.status));
+  resultBox.className='good';
+  if(result.status==='market_backfilled'){
+   resultBox.textContent='SUCCESS — Your 19 portfolio prices were already saved. Backfilled '+Number(result.marketRowsAdded).toLocaleString('en-IN')+' missing NSE EQ market rows ('+Number(result.marketEquityRows).toLocaleString('en-IN')+' total) for '+result.priceDate+'. No duplicate portfolio valuation was created. Open the Trading Desk to see the marquee.';
+  }else if(result.status==='already_imported'){
+   resultBox.textContent='ALREADY SAVED — Portfolio prices and all '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market rows for '+result.priceDate+' are already present. No duplicate records were created. Open the Trading Desk to see the marquee.';
+  }else{
+   resultBox.textContent='SUCCESS — Saved '+Number(result.pricedPositions).toLocaleString('en-IN')+' portfolio prices and '+Number(result.marketEquityRows).toLocaleString('en-IN')+' NSE EQ market prices for '+result.priceDate+'. Preview D1 commit confirmed. Open the Trading Desk to see the refreshed marquee.';
+  }
+  document.getElementById('confirmReviewed').disabled=true;
+  saveButton.textContent='EOD prices saved';
+  const dashboardLink=document.createElement('a');dashboardLink.href='/';dashboardLink.textContent='Open refreshed Trading Desk →';dashboardLink.style.cssText='display:inline-block;margin-left:12px;color:var(--blue);font-weight:700';
+  resultBox.append(' ',dashboardLink);
+  resultBox.scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(error){
+  resultBox.className='bad';
+  resultBox.textContent='SAVE FAILED — '+(error&&error.message?error.message:'Unknown error')+'. No success was reported; check the issue before retrying.';
+  saveButton.disabled=false;saveButton.textContent='Retry save EOD prices';
+  resultBox.scrollIntoView({behavior:'smooth',block:'center'});
+ }
 });
 button.addEventListener('click',async()=>{
  const selected=file.files[0],sourceFilename=filename.value.trim();

@@ -52,30 +52,38 @@ export async function onRequestPost({request,env,data}){
   if(priceMatches.length!==1||priceMatches[0].duplicate)return fail("holding_price_missing_or_ambiguous",409);
   const price=priceMatches[0];matched.push({position:p,price});
  }
- const already=await db.prepare("SELECT observation_id FROM portfolio_price_observations WHERE source_sha256 = ? AND price_date = ? LIMIT 1").bind(actualSha,expectedDate).first();
- if(already)return fail("source_already_imported",409);
- const valuationId=crypto.randomUUID(),now=new Date().toISOString();
+ const portfolioAlready=await db.prepare("SELECT observation_id FROM portfolio_price_observations WHERE source_sha256 = ? AND price_date = ? LIMIT 1").bind(actualSha,expectedDate).first();
+ const valuationId=portfolioAlready?null:crypto.randomUUID(),now=new Date().toISOString();
  const total=matched.reduce((sum,x)=>sum+Number(x.position.quantity)*x.price.close,0);
  const equityRows=rows.filter(row=>row.series==="EQ"&&!row.duplicate);
  if(!equityRows.length)return fail("no_unambiguous_nse_eq_rows",422);
- const statements=[];
- for(const x of matched){
-  statements.push(db.prepare("INSERT INTO portfolio_price_observations (observation_id,isin,symbol,series,price_date,close_price,previous_close,source,source_filename,source_sha256,observed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
-   .bind(crypto.randomUUID(),x.price.isin,x.price.symbol,x.price.series,expectedDate,x.price.close,x.price.previous,"nse_udiff_final_bhavcopy",filename,actualSha,now));
+ // Market-wide persistence is independently recoverable when portfolio observations already exist.
+ const existingMarket=(await db.prepare("SELECT isin FROM nse_market_eod_prices WHERE source_sha256 = ? AND price_date = ?").bind(actualSha,expectedDate).all()).results||[];
+ const existingMarketIsins=new Set(existingMarket.map(row=>(row.isin||"").toUpperCase()));
+ const missingEquityRows=equityRows.filter(row=>!existingMarketIsins.has(row.isin));
+ if(portfolioAlready&&missingEquityRows.length===0){
+  return Response.json({status:"already_imported",priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,marketRowsAdded:0,portfolioAlreadyImported:true,marketAlreadyImported:true});
  }
- // Multi-row statements keep the full NSE EQ universe within SQLite's bind-variable limit.
- for(let offset=0;offset<equityRows.length;offset+=50){
-  const chunk=equityRows.slice(offset,offset+50);
+ const statements=[];
+ if(!portfolioAlready){
+  for(const x of matched){
+   statements.push(db.prepare("INSERT INTO portfolio_price_observations (observation_id,isin,symbol,series,price_date,close_price,previous_close,source,source_filename,source_sha256,observed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(crypto.randomUUID(),x.price.isin,x.price.symbol,x.price.series,expectedDate,x.price.close,x.price.previous,"nse_udiff_final_bhavcopy",filename,actualSha,now));
+  }
+  statements.push(db.prepare("INSERT INTO portfolio_valuations (valuation_id,import_id,valuation_date,calculated_at,total_market_value,valued_position_count,unresolved_position_count,completeness_status,price_source) VALUES (?,?,?,?,?,?,?,?,?)")
+   .bind(valuationId,latestImport.import_id,expectedDate,now,total,matched.length,0,"complete","nse_udiff_final_bhavcopy"));
+  for(const x of matched){
+   statements.push(db.prepare("INSERT INTO portfolio_valuation_lines (valuation_id,position_id,isin,quantity,close_price,price_date,market_value,status) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(valuationId,x.position.position_id,x.price.isin,Number(x.position.quantity),x.price.close,expectedDate,Number(x.position.quantity)*x.price.close,"valued"));
+  }
+ }
+ // Insert only missing EQ ISINs so a partial earlier market write can be safely completed.
+ for(let offset=0;offset<missingEquityRows.length;offset+=50){
+  const chunk=missingEquityRows.slice(offset,offset+50);
   const values=chunk.map(()=>"(?,?,?,?,?,?,?,?,?,?,?,?)").join(",");
   const bindings=chunk.flatMap(row=>[crypto.randomUUID(),expectedDate,row.isin,row.symbol,"EQ",row.close,row.previous,row.volume,"nse_udiff_final_bhavcopy",filename,actualSha,now]);
   statements.push(db.prepare("INSERT INTO nse_market_eod_prices (market_price_id,price_date,isin,symbol,series,close_price,previous_close,traded_volume,source,source_filename,source_sha256,imported_at) VALUES "+values).bind(...bindings));
  }
- statements.push(db.prepare("INSERT INTO portfolio_valuations (valuation_id,import_id,valuation_date,calculated_at,total_market_value,valued_position_count,unresolved_position_count,completeness_status,price_source) VALUES (?,?,?,?,?,?,?,?,?)")
-  .bind(valuationId,latestImport.import_id,expectedDate,now,total,matched.length,0,"complete","nse_udiff_final_bhavcopy"));
- for(const x of matched){
-  statements.push(db.prepare("INSERT INTO portfolio_valuation_lines (valuation_id,position_id,isin,quantity,close_price,price_date,market_value,status) VALUES (?,?,?,?,?,?,?,?)")
-   .bind(valuationId,x.position.position_id,x.price.isin,Number(x.position.quantity),x.price.close,expectedDate,Number(x.position.quantity)*x.price.close,"valued"));
- }
- try{await db.batch(statements);}catch(e){console.error("EOD valuation batch failed",{type:e?.name||"Error"});return fail("eod_import_not_committed",409);}
- return Response.json({status:"imported",valuationId,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,duplicateEquityRows:rows.filter(row=>row.series==="EQ"&&row.duplicate).length,totalMarketValue:total,importedAt:now});
+ try{if(statements.length)await db.batch(statements);}catch(e){console.error("EOD import batch failed",{type:e?.name||"Error"});return fail("eod_import_not_committed",409);}
+ return Response.json({status:portfolioAlready?"market_backfilled":"imported",valuationId,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,marketRowsAdded:missingEquityRows.length,portfolioAlreadyImported:Boolean(portfolioAlready),marketAlreadyImported:missingEquityRows.length===0,duplicateEquityRows:rows.filter(row=>row.series==="EQ"&&row.duplicate).length,totalMarketValue:portfolioAlready?undefined:total,importedAt:now});
 }
