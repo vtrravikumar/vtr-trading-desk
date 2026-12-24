@@ -10,7 +10,7 @@ test("dashboard inline JavaScript parses without syntax errors", async () => {
   for (const [index, match] of scripts.entries()) {
     assert.doesNotThrow(
       () => new vm.Script(match[1], { filename: "dashboard/index.html" }),
-      \`inline script \${index + 1} should parse\`
+      "inline script " + (index + 1) + " should parse"
     );
   }
 });
