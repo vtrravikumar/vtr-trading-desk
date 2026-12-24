@@ -56,7 +56,7 @@ const payload = (action, version = 1, key = "control-request-00000001") => ({
 test("paper control rejects cross-origin requests", async () => {
   const response = await onRequestPost({
     request: makeRequest(payload("pause_entries"), "https://attacker.example"),
-    env: { TRADING_DB: fakeDb() }
+    env: { APP_ENV: "preview", TRADING_DB: fakeDb() }
   });
   assert.equal(response.status, 403);
 });
@@ -124,3 +124,5 @@ test("paper control uses optimistic versioning and idempotent audit keys", async
   assert.equal(conflict.status, 409);
   assert.equal(db.state.version, 2);
 });
+
+test("paper control rejects production, missing and unknown APP_ENV before database access", async () => { for (const env of [{ APP_ENV: "production" }, {}, { APP_ENV: "staging" }]) { const response = await onRequestPost({ request: makeRequest(payload("pause_entries")), env }); assert.equal(response.status, 403); assert.equal((await response.json()).error, "preview_only"); } });
