@@ -2,7 +2,7 @@
 
 All notable project releases are documented here. Versions follow Semantic Versioning (SemVer).
 
-## [Unreleased] — Investment Desk 1.0 release candidate
+## [Investment Desk 1.0] - 2026-12-24 — Production release
 
 ### Added
 - Authenticated, read-only Investment Desk portfolio summary with valuation completeness, cost-basis provenance, P&L, allocation and concentration views.
