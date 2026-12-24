@@ -323,3 +323,14 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - No Production deployment, D1 write/migration, secret change or feature-flag change was performed in this pass. Upstox integration remains deferred until Production integrity sign-off; any later intraday observations must remain separate from official NSE EOD closes.
 
 **Next:** update the release checklist evidence, complete Production read-only smoke/recovery checks, and prepare a narrowly scoped Production promotion proposal. Do not enable `ENABLE_PRODUCTION_NSE_EOD_IMPORT` without a separate explicit owner approval.
+
+
+### Authenticated Production System Health smoke test — 2026-12-25
+
+**Result: PASS — owner-provided screenshot evidence.** The Production dashboard's System Health page shows:
+- API health: `Online · vtr-trading-desk-api`.
+- Portfolio API: `Connected · complete`.
+- Last checked: `25/12/2026, 00:01:23` (as displayed in the screenshot).
+- The page explicitly describes the check as a deployed Pages Function and authenticated portfolio endpoint check that does not change portfolio data.
+
+This closes the authenticated Production read-only API smoke-test gate for the observed deployment. It does not verify the Cloudflare Access audience configuration independently, prove backup recoverability, or authorize Production NSE import. The Production dashboard still reports market data provider not connected/no auto refresh; automated daily refresh remains inactive. Production promotion remains gated on Access audience behaviour verification, backup artifact verification and an isolated restore rehearsal, and focused release-diff review.
