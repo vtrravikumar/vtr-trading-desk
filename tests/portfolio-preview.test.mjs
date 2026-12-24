@@ -77,9 +77,9 @@ test("Production import is blocked at the API boundary", async () => {
     method: "POST", headers: { Origin: "https://trading.vtrrk.in" }, body: form
   });
   const response = await importPost({
-    request, env: { TRADING_DB: { batch: async () => { throw new Error("must not write"); } } },
+    request, env: { APP_ENV: "production", TRADING_DB: { batch: async () => { throw new Error("must not write"); } } },
     data: { identity: { email: "owner@example.test" } }
   });
   assert.equal(response.status, 403);
-  assert.equal((await response.json()).error, "production_import_disabled");
+  assert.equal((await response.json()).error, "preview_only");
 });
