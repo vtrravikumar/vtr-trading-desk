@@ -24,8 +24,9 @@ function parse(text,filename){
  return rows;
 }
 export async function onRequestPost({request,env,data}){
- if(env.APP_ENV!=="preview")return fail("preview_only",403);
- if(!data?.identity?.email)return fail("authentication_required",401);
+ if(!["preview","production"].includes(env.APP_ENV))return fail("unsupported_environment",403);
+ if(env.APP_ENV==="production"&&env.ENABLE_PRODUCTION_NSE_EOD_IMPORT!=="true")return fail("production_import_not_enabled",403);
+ if(!data?.identity?.email||String(data.identity.email).toLowerCase()!==String(env.OWNER_EMAIL||"").toLowerCase())return fail("owner_authentication_required",403);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return fail("same_origin_required",403);
  if(!env.TRADING_DB)return fail("database_unavailable",503);
  if(!request.headers.get("Content-Type")?.toLowerCase().startsWith("multipart/form-data;"))return fail("multipart_csv_required",415);
@@ -62,7 +63,7 @@ export async function onRequestPost({request,env,data}){
  const existingMarketIsins=new Set(existingMarket.map(row=>(row.isin||"").toUpperCase()));
  const missingEquityRows=equityRows.filter(row=>!existingMarketIsins.has(row.isin));
  if(portfolioAlready&&missingEquityRows.length===0){
-  return Response.json({status:"already_imported",priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,marketRowsAdded:0,portfolioAlreadyImported:true,marketAlreadyImported:true});
+  return Response.json({status:"already_imported",environment:env.APP_ENV,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,marketRowsAdded:0,portfolioAlreadyImported:true,marketAlreadyImported:true});
  }
  const statements=[];
  if(!portfolioAlready){
@@ -88,5 +89,5 @@ export async function onRequestPost({request,env,data}){
   statements.push(db.prepare("INSERT INTO nse_market_eod_prices (market_price_id,price_date,isin,symbol,series,close_price,previous_close,traded_volume,source,source_filename,source_sha256,imported_at) SELECT json_extract(value,'$.id'),json_extract(value,'$.date'),json_extract(value,'$.isin'),json_extract(value,'$.symbol'),json_extract(value,'$.series'),json_extract(value,'$.close'),json_extract(value,'$.previous'),json_extract(value,'$.volume'),json_extract(value,'$.source'),json_extract(value,'$.filename'),json_extract(value,'$.sha'),json_extract(value,'$.importedAt') FROM json_each(?)").bind(JSON.stringify(chunk)));
  }
  try{if(statements.length)await db.batch(statements);}catch(e){console.error("EOD import batch failed",{type:e?.name||"Error",message:e?.message||"unknown"});return fail("eod_import_not_committed",409);}
- return Response.json({status:portfolioAlready?"market_backfilled":"imported",valuationId,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,marketRowsAdded:missingEquityRows.length,portfolioAlreadyImported:Boolean(portfolioAlready),marketAlreadyImported:missingEquityRows.length===0,duplicateEquityRows:rows.filter(row=>row.series==="EQ"&&row.duplicate).length,totalMarketValue:portfolioAlready?undefined:total,importedAt:now});
+ return Response.json({status:portfolioAlready?"market_backfilled":"imported",environment:env.APP_ENV,valuationId,priceDate:expectedDate,sourceFilename:filename,sourceSha256:actualSha,pricedPositions:matched.length,marketEquityRows:equityRows.length,marketRowsAdded:missingEquityRows.length,portfolioAlreadyImported:Boolean(portfolioAlready),marketAlreadyImported:missingEquityRows.length===0,duplicateEquityRows:rows.filter(row=>row.series==="EQ"&&row.duplicate).length,totalMarketValue:portfolioAlready?undefined:total,importedAt:now});
 }
