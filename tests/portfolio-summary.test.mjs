@@ -8,7 +8,7 @@ function makeDb(snapshot, rows = []) {
       return {
         sql,
         bind(value) { this.value = value; return this; },
-        async first() { return snapshot; },
+        async first() { return this.sql.includes("FROM portfolio_valuations") ? null : snapshot; },
         async all() { return { results: rows }; }
       };
     }
