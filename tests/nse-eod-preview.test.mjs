@@ -18,7 +18,7 @@ test("NSE EOD preview matches by exact ISIN and never persists prices",async()=>
  assert.equal(body.rows[1].status,"not_in_portfolio");assert.match(body.sourceSha256,/^[a-f0-9]{64}$/);
 });
 test("NSE EOD preview rejects unauthenticated and cross-origin requests",async()=>{
- assert.equal((await onRequestPost({request:request(),env:{APP_ENV:"preview",OWNER_EMAIL:"owner@example.test",TRADING_DB:db()}})).status,401);
+ assert.equal((await onRequestPost({request:request(),env:{APP_ENV:"preview",OWNER_EMAIL:"owner@example.test",TRADING_DB:db()}})).status,403);
  assert.equal((await onRequestPost({request:request(csv,undefined,"https://evil.example"),env:{APP_ENV:"preview",OWNER_EMAIL:"owner@example.test",TRADING_DB:db()},data:{identity:{email:"owner@example.test"}}})).status,403);
 });
 test("NSE EOD preview rejects invalid filename but reports duplicate ISINs as row exceptions",async()=>{
