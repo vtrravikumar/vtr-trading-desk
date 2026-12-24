@@ -10,7 +10,7 @@ function db({batchError=false,portfolioAlready=false,marketExisting=[]}={}){cons
 const ctx=(database,request=req())=>({request,env:{TRADING_DB:database},data:{identity:{email:"owner@example.test"}}});
 test("EOD import requires owner auth and explicit confirmation",async()=>{assert.equal((await onRequestPost({request:req(),env:{TRADING_DB:db()}})).status,401);assert.equal((await onRequestPost(ctx(db(),req({confirm:"no"})))).status,400);});
 test("EOD import rejects changed file fingerprint and changed portfolio snapshot",async()=>{assert.equal((await onRequestPost(ctx(db(),req({hash:"0".repeat(64)})))).status,409);assert.equal((await onRequestPost(ctx(db(),req({snapshot:"old"})))).status,409);});
-test("EOD import stores portfolio valuation and every unique NSE EQ price",async()=>{const database=db(),response=await onRequestPost(ctx(database)),body=await response.json();assert.equal(response.status,200);assert.equal(body.status,"imported");assert.equal(body.pricedPositions,1);assert.equal(body.marketEquityRows,2);assert.equal(body.totalMarketValue,1200);assert.equal(database.calls.length,4);const marketInsert=database.calls.find(statement=>statement.sql.includes("INSERT INTO nse_market_eod_prices"));assert.ok(marketInsert);assert.equal(marketInsert.args.length,24);assert.ok(!marketInsert.args.includes("ETFCASE"));});
+test("EOD import stores portfolio valuation and every unique NSE EQ price",async()=>{const database=db(),response=await onRequestPost(ctx(database)),body=await response.json();assert.equal(response.status,200);assert.equal(body.status,"imported");assert.equal(body.pricedPositions,1);assert.equal(body.marketEquityRows,2);assert.equal(body.totalMarketValue,1200);assert.equal(database.calls.length,4);const marketInsert=database.calls.find(statement=>statement.sql.includes("INSERT INTO nse_market_eod_prices"));assert.ok(marketInsert);assert.equal(marketInsert.args.length,1);assert.equal(JSON.parse(marketInsert.args[0]).length,2);assert.ok(!marketInsert.args[0].includes("ETFCASE"));});
 test("EOD import fails closed if D1 batch fails",async()=>{const response=await onRequestPost(ctx(db({batchError:true})));const body=await response.json();assert.equal(response.status,409);assert.equal(body.error,"eod_import_not_committed");});
 
 test("EOD import backfills market-wide EQ rows when portfolio prices were already imported",async()=>{
@@ -24,4 +24,13 @@ test("EOD import is idempotent when portfolio and market rows already exist",asy
  const database=db({portfolioAlready:true,marketExisting:["INE263A01024","INE009A01021"]}),response=await onRequestPost(ctx(database)),body=await response.json();
  assert.equal(response.status,200);assert.equal(body.status,"already_imported");assert.equal(body.marketRowsAdded,0);
  assert.equal(database.calls.length,0);
+});
+
+test("market-wide import uses one JSON binding per chunk",async()=>{
+ const database=db(),response=await onRequestPost(ctx(database));
+ assert.equal(response.status,200);
+ const marketInsert=database.calls.find(statement=>statement.sql.includes("json_each(?)"));
+ assert.ok(marketInsert);
+ assert.equal(marketInsert.args.length,1);
+ assert.equal(JSON.parse(marketInsert.args[0]).length,2);
 });
