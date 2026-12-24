@@ -47,5 +47,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Node test dependencies
+        run: npm install --no-audit --no-fund
       - name: Run Pages Function tests
         run: npm run test:pages
