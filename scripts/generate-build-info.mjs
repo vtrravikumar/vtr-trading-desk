@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -23,7 +23,17 @@ if (!branch) {
   throw new Error("Unable to determine the deployment branch");
 }
 
-const output = resolve(root, "dashboard", "build-meta.json");
-await mkdir(dirname(output), { recursive: true });
-await writeFile(output, JSON.stringify({ environment, commit, branch }) + "\n", "utf8");
-console.log(`Generated ${output}: ${environment} ${commit.slice(0, 7)} (${branch})`);
+const outputDir = resolve(root, "dashboard");
+await mkdir(outputDir, { recursive: true });
+
+// Pages serves files from dashboard/, so copy the canonical root VERSION
+// into the published asset directory as well as generating build metadata.
+const version = (await readFile(resolve(root, "VERSION"), "utf8")).trim();
+if (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) {
+  throw new Error("Root VERSION must contain a semantic version");
+}
+await writeFile(resolve(outputDir, "VERSION"), version + "\\n", "utf8");
+
+const output = resolve(outputDir, "build-meta.json");
+await writeFile(output, JSON.stringify({ environment, commit, branch }) + "\\n", "utf8");
+console.log(`Generated Pages identity assets: v${version}, ${environment} ${commit.slice(0, 7)} (${branch})`);
