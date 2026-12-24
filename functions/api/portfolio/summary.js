@@ -64,7 +64,6 @@ export async function onRequestGet({ env, data }) {
         closePrice, marketValue, pnl, pnlPercent,
         priceDate: eodLine?.price_date || null,
         priceSource: eodLine ? valuation.price_source : "statement_snapshot",
-        valuationStatus: eodLine?.status || row.valuation_status,
         costBasisConfidence: row.cost_basis_confidence || (row.average_cost == null ? null : "statement"),
         costBasisProvenance: row.cost_basis_provenance || (row.average_cost == null ? null : "statement"),
         valuationStatus: row.valuation_status, assetClass: row.asset_class,
