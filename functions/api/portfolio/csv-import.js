@@ -2,7 +2,7 @@ import { parsePortfolioCsv } from "./csv-parser.js";
 const MAX=2*1024*1024,err=(error,status)=>Response.json({error},{status});
 const digest=async bytes=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
 export async function onRequestPost({request,env,data}){
- if(new URL(request.url).hostname==="trading.vtrrk.in")return err("production_import_disabled",403);
+ if(env.APP_ENV!=="preview")return err("preview_only",403);
  if(!data?.identity?.email)return err("authentication_required",401);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return err("same_origin_required",403);
  if(!env.TRADING_DB)return err("database_unavailable",503);

@@ -65,7 +65,7 @@ test("server extracts and imports a real PDF with a server-calculated digest", a
   const db = fakeDb();
   const response = await onRequestPost({
     request: upload(makePdf(statementText.split("\n"))),
-    env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } }
+    env: { APP_ENV: "preview", TRADING_DB: db }, data: { identity: { email: "owner@example.test" } }
   });
   const body = await response.json();
   assert.equal(response.status, 201);
@@ -77,13 +77,13 @@ test("server extracts and imports a real PDF with a server-calculated digest", a
   assert.equal(db.batches[0].length, 4);
 });
 test("PDF import requires authenticated owner identity", async () => {
-  const response = await onRequestPost({ request: upload(fakePdf()), env: { TRADING_DB: fakeDb() } });
+  const response = await onRequestPost({ request: upload(fakePdf()), env: { APP_ENV: "preview", TRADING_DB: fakeDb() } });
   assert.equal(response.status, 401);
 });
 test("PDF import rejects cross-origin requests without database writes", async () => {
   const db = fakeDb();
   const response = await onRequestPost({ request: upload(fakePdf(), "https://attacker.example"),
-    env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
+    env: { APP_ENV: "preview", TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
   assert.equal(response.status, 403); assert.equal(db.batches.length, 0);
 });
 test("PDF import rejects non-PDF uploads and never persists them", async () => {
@@ -93,7 +93,7 @@ test("PDF import rejects non-PDF uploads and never persists them", async () => {
   form.append("expectedSha256", createHash("sha256").update(invalidBytes).digest("hex"));
   const request = new Request("https://preview.example/api/portfolio/import", {
     method: "POST", headers: { Origin: "https://preview.example" }, body: form });
-  const response = await onRequestPost({ request, env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
+  const response = await onRequestPost({ request, env: { APP_ENV: "preview", TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
   assert.equal(response.status, 422); assert.equal((await response.json()).error, "invalid_pdf");
   assert.equal(db.batches.length, 0);
 });
@@ -101,7 +101,7 @@ test("PDF import rejects legacy browser-supplied JSON", async () => {
   const db = fakeDb();
   const request = new Request("https://preview.example/api/portfolio/import", {
     method: "POST", headers: { Origin: "https://preview.example", "Content-Type": "application/json" }, body: "{}" });
-  const response = await onRequestPost({ request, env: { TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
+  const response = await onRequestPost({ request, env: { APP_ENV: "preview", TRADING_DB: db }, data: { identity: { email: "owner@example.test" } } });
   assert.equal(response.status, 415); assert.equal(db.batches.length, 0);
 });
 
@@ -114,7 +114,7 @@ test("PDF import rejects a digest different from the reviewed preview before any
   const request = new Request("https://preview.example/api/portfolio/import", {
     method: "POST", headers: { Origin: "https://preview.example" }, body: form
   });
-  const response = await onRequestPost({ request, env: { TRADING_DB: db },
+  const response = await onRequestPost({ request, env: { APP_ENV: "preview", TRADING_DB: db },
     data: { identity: { email: "owner@example.test" } } });
   assert.equal(response.status, 409);
   assert.equal((await response.json()).error, "reviewed_pdf_digest_mismatch");
