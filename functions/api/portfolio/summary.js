@@ -7,6 +7,12 @@ export async function onRequestGet({ env, data }) {
        FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1`
     ).first();
     if (!snapshot) return Response.json({ status: "empty", complete: false, positions: [], message: "No portfolio statement has been imported." });
+    const valuation = await env.TRADING_DB.prepare(
+      `SELECT valuation_id, import_id, valuation_date, calculated_at, total_market_value,
+              valued_position_count, unresolved_position_count, completeness_status, price_source
+         FROM portfolio_valuations
+        ORDER BY valuation_date DESC, calculated_at DESC LIMIT 1`
+    ).first();
     const result = await env.TRADING_DB.prepare(
       `SELECT p.position_id, p.isin, p.symbol, p.instrument_name, p.quantity, p.average_cost,
               p.closing_price, p.market_value, p.valuation_status, p.asset_class, p.sector, p.owner_classification,
@@ -34,17 +40,31 @@ export async function onRequestGet({ env, data }) {
         WHERE p.snapshot_id = ?
         ORDER BY COALESCE(p.symbol, p.isin)`
     ).bind(snapshot.snapshot_id).all();
+    const valuationLines = valuation
+      ? await env.TRADING_DB.prepare(
+          `SELECT position_id, isin, quantity, close_price, price_date, market_value, status
+             FROM portfolio_valuation_lines WHERE valuation_id = ?`
+        ).bind(valuation.valuation_id).all()
+      : { results: [] };
+    const valuationByPosition = new Map((valuationLines.results || []).map((line) => [line.position_id, line]));
     const positions = (result.results || []).map((row) => {
       const averageCost = row.imported_average_cost ?? row.average_cost ?? null;
       const investedValue = row.imported_invested_value ??
         (averageCost == null ? null : Number(row.quantity) * Number(averageCost));
-      const marketValue = row.market_value == null ? null : Number(row.market_value);
+      const eodLine = valuationByPosition.get(row.position_id);
+      const closePrice = eodLine?.close_price ?? row.closing_price ?? null;
+      const marketValue = eodLine
+        ? (eodLine.market_value == null ? null : Number(eodLine.market_value))
+        : (row.market_value == null ? null : Number(row.market_value));
       const pnl = investedValue == null || marketValue == null ? null : marketValue - Number(investedValue);
       const pnlPercent = pnl == null || Number(investedValue) === 0 ? null : pnl / Number(investedValue) * 100;
       return {
         id: row.position_id, isin: row.isin, symbol: row.symbol, instrumentName: row.instrument_name,
         quantity: row.quantity, averageCost, investedValue,
-        closePrice: row.closing_price, marketValue, pnl, pnlPercent,
+        closePrice, marketValue, pnl, pnlPercent,
+        priceDate: eodLine?.price_date || null,
+        priceSource: eodLine ? valuation.price_source : "statement_snapshot",
+        valuationStatus: eodLine?.status || row.valuation_status,
         costBasisConfidence: row.cost_basis_confidence || (row.average_cost == null ? null : "statement"),
         costBasisProvenance: row.cost_basis_provenance || (row.average_cost == null ? null : "statement"),
         valuationStatus: row.valuation_status, assetClass: row.asset_class,
@@ -63,6 +83,13 @@ export async function onRequestGet({ env, data }) {
       snapshot: { id: snapshot.snapshot_id, valuationDate: snapshot.valuation_date,
         capturedAt: snapshot.captured_at, equityValue: snapshot.total_equity_value,
         exceptionCount: snapshot.exception_count, source: snapshot.source },
+      valuation: valuation ? {
+        id: valuation.valuation_id, date: valuation.valuation_date, calculatedAt: valuation.calculated_at,
+        totalMarketValue: valuation.total_market_value,
+        valuedPositionCount: Number(valuation.valued_position_count),
+        unresolvedPositionCount: Number(valuation.unresolved_position_count),
+        status: valuation.completeness_status, source: valuation.price_source
+      } : null,
       costBasis: {
         matchedPositions: costedPositions.length,
         coveragePercent: positions.length ? costedPositions.length / positions.length * 100 : 0,
