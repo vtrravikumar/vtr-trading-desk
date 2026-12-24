@@ -38,7 +38,7 @@ test("NSE EOD preview treats duplicate ISINs within a series separately from cro
   headers.join(","),
   "2026-12-22,2026-12-22,CM,NSE,12345,INE263A01024,BEL,EQ,600,590,1000",
   "2026-12-22,2026-12-22,CM,NSE,12346,INE263A01024,BEL,BE,600,590,1000"
- ].join("\\n");
+ ].join("\n");
  const response=await onRequestPost({request:request(sameIsinAcrossSeries),env:{TRADING_DB:db()},data:{identity:{email:"owner@example.test"}}});
  const body=await response.json();
  assert.equal(response.status,200);
@@ -47,7 +47,7 @@ test("NSE EOD preview treats duplicate ISINs within a series separately from cro
  assert.equal(body.rows[1].status,"ambiguous_series_in_bhavcopy");
 });
 test("NSE EOD preview marks duplicate ISINs within the same series as duplicate rows",async()=>{
- const duplicate=[headers.join(","),csv.split("\\n")[1],csv.split("\\n")[1]].join("\\n");
+ const duplicate=[headers.join(","),csv.split("\n")[1],csv.split("\n")[1]].join("\n");
  const response=await onRequestPost({request:request(duplicate),env:{TRADING_DB:db()},data:{identity:{email:"owner@example.test"}}});
  const body=await response.json();
  assert.equal(response.status,200);
