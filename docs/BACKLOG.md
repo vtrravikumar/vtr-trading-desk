@@ -153,3 +153,13 @@ To avoid colliding with existing TD work-item identifiers, the dated release mil
 - **P0 — Reconcile Preview D1 migration history:** compare actual schema, indexes and constraints with migration files and establish a safe, owner-approved migration-ledger recovery plan. Do not run migrations or copy data as part of this task.
 - **P0 — Branch parity:** latest comparison is 279 commits Preview-only / 59 Production-only from common base `0ba0f35a`. Continue focused promotions only; do not merge either branch wholesale.
 - **P1 — Authenticated browser acceptance:** verify the deployed Preview and Production UI, holdings column alignment, AI-derived wording, and API behaviour after successful deployment.
+
+
+## Production integrity verification follow-up — 2026-12-24
+
+- **Completed:** Production and Preview D1 migration ledgers both record 0001–0006; Production opening portfolio counts and financial reconciliation verified; both D1 foreign-key checks clean; environment-specific paper and market-wide EOD rows remain isolated.
+- **P0 — Production application acceptance:** run the authenticated Production portfolio-summary/API smoke test and confirm Access audience configuration through runtime behaviour.
+- **P0 — Recovery evidence:** confirm the Production backup export artifact and perform a restore rehearsal before release sign-off.
+- **P1 — Branch reconciliation:** current compare is Preview five commits ahead and one behind Production. Review the five Preview-only changed paths and the single Production-only commit individually; do not merge branches wholesale.
+- **Next provider milestone (gated):** after Production integrity sign-off, implement Upstox private-use market quotes in Preview. Store intraday observations separately from NSE EOD observations, with provider timestamps, freshness checks, instrument identity mapping and token-expiry handling. Do not store the API token in Git or chat; use Cloudflare secret management.
+- **Separate data-rights gate:** do not enable unattended NSE Bhavcopy retrieval until the required permission is confirmed.

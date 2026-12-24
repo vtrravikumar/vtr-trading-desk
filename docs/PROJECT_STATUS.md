@@ -83,3 +83,14 @@ After each milestone, update this file, [the dated v1.0 plan](roadmap/v1.0-self-
 - Production remains read-only for personal portfolio data. No live trading, paper execution, or backtesting is enabled in Production.
 
 **Gate:** pause further feature work and Production feature promotion until PR #118 passes, Preview deployment and browser checks complete, and the Preview D1 migration history is independently reconciled under explicit approval.
+
+
+## Production portfolio integrity verification — 2026-12-24
+
+Production D1 has now been directly inspected after the opening portfolio transfer. Migrations 0001–0006 are recorded in both environments. Production contains the one opening HDFC import, one 19-position snapshot, 19 cost-basis observations, 19 provider-value observations, 19 holding-price observations, one valuation and 19 valuation lines. The statement import is matched with zero difference; the statement value is ₹2,57,780.99. The 2026-12-23 NSE valuation is ₹2,55,483.89 and its 19 lines reconcile exactly. Estimated invested value is ₹2,67,914.90; all 19 cost-basis records remain unverified and AI-derived, so the -₹12,431.01 (-4.64%) P&L is indicative only.
+
+Both D1 databases return zero rows from PRAGMA foreign_key_check. Environment isolation remains intact: Production has no paper accounts or market-wide EOD rows; Preview retains its two paper accounts and 2,817 market-wide EOD rows. Current Pages deployments succeeded on Production commit f2ca9a56 and Preview commit 6439dde6, each with the expected environment and D1 binding. The authenticated Preview dashboard is confirmed accessible and displays the reconciled portfolio.
+
+**Production integrity is not yet fully signed off.** Remaining items are an authenticated Production portfolio API smoke test, confirmation of the live Access audience via API behaviour, and a Production backup restore rehearsal. The owner reports the backup export itself completed. No D1 writes or deployments were made during this verification.
+
+The Upstox account and API token are now ready, but no credential has been stored in Cloudflare and no provider integration is connected. Upstox integration is the next workstream after Production integrity sign-off. NSE final Bhavcopy remains the authoritative EOD source; Upstox will be a separate intraday/live-price layer and must never overwrite official EOD closes. Automated NSE retrieval remains subject to its separate permission gate.
