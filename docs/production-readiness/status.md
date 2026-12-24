@@ -284,3 +284,24 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - PR #96 remains open and unmergeable; it is not an acceptable reconciliation mechanism.
 - No Production code, Production D1, Preview D1, secrets, or environment bindings were changed in this pass.
 - Next: verify the stable Preview deployment and authenticated read-only smoke tests; then define a narrow v1.0 Production scope and a file-by-file, environment-safe promotion plan. Do not merge Preview wholesale or promote gated market-data/paper runtime capabilities.
+
+
+### Production portfolio import and data-integrity verification — 2026-12-24
+
+**Result: Production D1 portfolio-data integrity checks passed. Full application/operational sign-off remains open.** This pass was read-only; no D1 writes, migrations, imports, secret changes or deployments were performed.
+
+- Direct Cloudflare D1 inspection confirms both Production and Preview record migrations 0001 through 0006; their migration ledgers match.
+- Production contains one HDFC import, one portfolio snapshot, 19 positions, 19 cost-basis observations, 19 provider-value observations, 19 holding-price observations, one valuation and 19 valuation lines.
+- The Production HDFC import is matched, with 19 parsed holdings and zero reconciliation difference. The statement-backed snapshot is complete at ₹2,57,780.99.
+- The 2026-12-23 NSE valuation is complete: 19/19 priced, zero unresolved positions, ₹2,55,483.89 total market value; the sum of valuation lines independently equals ₹2,55,483.89.
+- Imported estimated invested value is ₹2,67,914.90. All 19 cost-basis observations remain unverified and provider-AI-derived; indicative P&L is -₹12,431.01 (-4.64%), not broker-confirmed.
+- Production has one source artifact and zero portfolio exceptions. PRAGMA foreign_key_check returned zero rows in both Production and Preview.
+- Environment isolation is intact: Production has zero paper accounts and zero market-wide NSE EOD rows; Preview has two paper accounts and 2,817 market-wide EOD rows. Preview retains its 19-position opening portfolio.
+- Cloudflare Pages reports successful current deployments: Production f2ca9a56 (APP_ENV=production, Production D1 binding) and Preview 6439dde6 (APP_ENV=preview, Preview D1 binding). Cloudflare Access configuration covers the Production and Preview hostnames and its allow policy is restricted to the owner identity. Middleware validates issuer, expiry, audience, signature and owner email.
+- The authenticated Preview dashboard at tradingpreview.vtrrk.in was read in the connected browser and displayed the 19/19 holding valuation and cost-basis coverage. Production's Market Data page loads and its EOD import flow is blocked as designed; a Production authenticated portfolio-summary/API smoke test is still outstanding.
+- Owner-reported Production backup export is complete; a restore rehearsal has not been evidenced and remains open.
+- GitHub branch comparison is now small and focused: Preview is five commits ahead and one behind Production (five changed paths in the Preview delta), rather than the older large divergence figures recorded above. Do not merge branches wholesale; inspect the five-path delta and the single Production-only commit before any promotion.
+- Upstox account and API token are ready per owner update. The token has not been placed in Cloudflare secrets and no Upstox integration is connected yet. Start that work only after the remaining Production application/operational checks are signed off.
+- NSE unattended retrieval remains separately gated by the documented data-rights/permission review (PR #87); Upstox does not remove that gate.
+
+**Remaining integrity sign-off items:** authenticated Production dashboard/API smoke test; verify the live Access audience configuration through a successful authenticated API check (secret values are not readable from the Cloudflare settings response); confirm the backup artifact and complete a restore rehearsal; inspect the focused Preview/Production branch delta and record the approved release scope. Overall readiness estimate is unchanged; this data-integrity pass alone does not establish end-to-end production readiness.
