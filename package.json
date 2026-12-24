@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:pages": "node --test tests/*.test.mjs"
+    "test:pages": "node --test tests/*.test.mjs",
+    "postinstall": "node scripts/generate-build-info.mjs"
   },
   "dependencies": {
     "pdfjs-serverless": "1.2.3"
