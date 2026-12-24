@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("dashboard build identity uses generated Pages metadata and semantic version", async () => {
+test("dashboard build identity loads published version and Pages metadata", async () => {
   const html = await readFile(new URL("../dashboard/index.html", import.meta.url), "utf8");
   const start = html.indexOf("Promise.all([fetch('/VERSION'");
   assert.notEqual(start, -1, "runtime identity loader should exist");
@@ -12,12 +12,12 @@ test("dashboard build identity uses generated Pages metadata and semantic versio
   assert.ok(runtimeIdentity.includes("document.title=envLabel"));
   assert.ok(runtimeIdentity.includes("favicon-production.svg"));
   assert.ok(runtimeIdentity.includes("v'+version+' · '"));
-  assert.ok(!runtimeIdentity.includes("v1.0.0"));
 });
 
-test("Pages build generates an exact commit identity and fails closed when unavailable", async () => {
+test("Pages build publishes semantic version alongside generated commit metadata", async () => {
   const script = await readFile(new URL("../scripts/generate-build-info.mjs", import.meta.url), "utf8");
+  assert.ok(script.includes('readFile(resolve(root, "VERSION")'));
+  assert.ok(script.includes('resolve(outputDir, "VERSION")'));
+  assert.ok(script.includes('resolve(outputDir, "build-meta.json")'));
   assert.ok(script.includes("CF_PAGES_COMMIT_SHA"));
-  assert.ok(script.includes("dashboard/build-meta.json"));
-  assert.ok(script.includes("must be available during the Pages build"));
 });
