@@ -32,7 +32,7 @@
 <section id="investment">
 <p class="desk-note">Long-term portfolio oversight · Read-only · HDFC statement values with separately sourced cost-basis observations and explicit confidence labels.</p>
 <div class="eod-marquee" id="eod-marquee" aria-label="Verified NSE equity end-of-day market prices">
- <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><div class="eod-marquee-controls"><label for="eod-speed-slider">Speed</label><span>Slow</span><input id="eod-speed-slider" class="eod-speed-slider" type="range" min="8" max="48" step="2" value="30" aria-label="Ticker speed from slow to fast"><span>Fast</span><output id="eod-speed-value" class="eod-speed-value" for="eod-speed-slider">30 px/s</output></div><span class="eod-marquee-hint">Hover to pause</span></div>
+ <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><div class="eod-marquee-controls"><label for="eod-speed-slider">Speed</label><span>Slow</span><input id="eod-speed-slider" class="eod-speed-slider" type="range" min="8" max="72" step="2" value="18" aria-label="Ticker speed from slow to fast"><span>Fast</span><output id="eod-speed-value" class="eod-speed-value" for="eod-speed-slider">18 px/s</output></div><span class="eod-marquee-hint">Hover to pause</span></div>
  <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div></div></div>
 </div>
 <div class="grid">
@@ -256,7 +256,7 @@ const eodSpeedSlider=document.getElementById('eod-speed-slider');
 const eodSpeedValue=document.getElementById('eod-speed-value');
 let eodMarqueeCycleWidth=0;
 function applyEodMarqueeSpeed(){
- const speed=Math.max(8,Math.min(48,Number(eodSpeedSlider.value)||30));
+ const speed=Math.max(8,Math.min(72,Number(eodSpeedSlider.value)||18));
  eodSpeedValue.textContent=speed+' px/s';
  const track=document.getElementById('eod-marquee-items');
  if(eodMarqueeCycleWidth>0)track.style.animationDuration=Math.max(45,eodMarqueeCycleWidth/speed)+'s';
