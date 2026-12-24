@@ -37,3 +37,10 @@ First versioned baseline.
 - Dashboard portfolio figures remain illustrative until authenticated portfolio ingestion is connected.
 - No live market-data feed, broker order integration or live trading.
 - Portfolio analytics and risk-engine integration remain under development.
+
+## Build identity convention
+
+- Every deployed environment displays its environment name, semantic version, and monotonically increasing build number in the dashboard footer.
+- Format: `vMAJOR.MINOR.PATCH+build.NNN`. Preview and Production share a build identifier when the same release artifact is promoted; build numbers are allocated in sequence and recorded here.
+
+- Production build 001: v1.0.0+build.001.
