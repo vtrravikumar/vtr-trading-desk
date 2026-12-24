@@ -125,7 +125,7 @@ export async function onRequestGet({ env, data }) {
         assetAllocation,
         sectorExposure,
         singleNameExposure,
-        unclassifiedPositionCount: positions.filter((position) => !position.assetClass).length,
+        unclassifiedPositionCount: positions.filter((position) => !position.assetClass || String(position.assetClass).toLowerCase() === "unclassified").length,
         sectorUnclassifiedPositionCount: positions.filter((position) => !position.sector || !position.sectorClassificationVersion).length,
         note: "ETF constituent look-through is not included; classifications without verified source/version remain unclassified."
       },

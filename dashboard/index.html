@@ -43,7 +43,7 @@
 
 
 <div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th><button class="sort-button" data-sort="instrument" type="button">Instrument <span class="sort-arrow" id="sort-arrow-instrument">↕</span></button></th><th>ISIN</th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right"><button class="sort-button" data-sort="investedValue" type="button">Invested <span class="sort-arrow" id="sort-arrow-investedValue">↕</span></button></th><th class="right">EOD close</th><th class="right">EOD value</th><th class="right"><button class="sort-button" data-sort="pnl" type="button">P&amp;L <span class="sort-arrow" id="sort-arrow-pnl">↕</span></button></th><th class="right"><button class="sort-button" data-sort="pnlPercent" type="button">P&amp;L % <span class="sort-arrow" id="sort-arrow-pnlPercent">↕</span></button></th></tr></thead><tbody id="holdings-rows"><tr><td colspan="9" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
-<div class="card"><div class="section-head"><h2>Asset allocation</h2><span>Actual EOD values</span></div><div id="asset-allocation-rows" class="sub">Waiting for complete EOD valuation and classifications.</div><p class="sub" id="allocation-note" style="margin:8px 0 0"></p></div><div class="card"><div class="section-head"><h2>Concentration monitor</h2><span>10% name · 30% sector</span></div><div id="concentration-rows" class="sub">Waiting for complete EOD valuation.</div><p class="sub" id="concentration-note" style="margin:8px 0 0">ETF look-through and verified sector classifications are shown separately when available.</p></div>
+<div class="card"><div class="section-head"><h2>Asset allocation</h2><span>Actual EOD values</span></div><div id="asset-allocation-rows" class="sub">Waiting for complete EOD valuation and classifications.</div><p class="sub" id="allocation-note" style="margin:8px 0 0"></p></div><div class="card"><div class="section-head"><h2>Concentration monitor</h2><span>10% name · 30% sector</span></div><div class="sub" style="font-weight:600;margin:4px 0">Largest single-name exposures</div><div id="concentration-rows" class="sub">Waiting for complete EOD valuation.</div><div class="sub" style="font-weight:600;margin:10px 0 4px">Verified sector exposures</div><div id="sector-exposure-rows" class="sub">No verified sector classifications available.</div><p class="sub" id="concentration-note" style="margin:8px 0 0">ETF look-through and verified sector classifications are shown separately when available.</p></div>
 </div></section>
 <section id="trading" class="hidden"><p class="desk-note">Systematic research and paper trading · No live orders · Sample values only.</p><div class="grid">
 <div class="card"><div class="label">Paper capital</div><div class="value" id="paper-total-capital">₹2,50,000</div><div class="sub" id="paper-total-status">Approved simulation budget · awaiting Preview D1 initialisation</div></div><div class="card"><div class="label">Swing allocation</div><div class="value" id="paper-swing-capital">₹1,25,000</div><div class="sub" id="paper-swing-status">3–20 trading days · not initialised</div></div><div class="card"><div class="label">Positional allocation</div><div class="value" id="paper-positional-capital">₹1,25,000</div><div class="sub" id="paper-positional-status">20–90 trading days · not initialised</div></div><div class="card"><div class="label">Open paper positions</div><div class="value" id="paper-open-positions">— / 10</div><div class="sub" id="paper-position-status">Awaiting connected paper ledger</div></div><div class="card wide" id="paper-setup-card"><div class="section-head"><h2>Paper account setup</h2><span class="pill">Preview only</span></div><p class="sub" id="paper-setup-message">Checking Preview paper database…</p><button class="pill hidden" id="paper-initialise-button" type="button">Initialise ₹2,50,000 paper accounts</button></div>
@@ -234,26 +234,21 @@ async function refreshInvestmentPortfolio(){
     if(item.percentage!=null&&item.percentage>10)value.className='red';
     line.append(label,value);concentrationNode.appendChild(line);
   }
+  const sectorNode=document.getElementById('sector-exposure-rows');sectorNode.innerHTML='';
   for(const sector of (analytics.sectorExposure||[]).slice(0,3)){
     const line=document.createElement('div');line.className='alloc-row';
     const label=document.createElement('span');label.textContent=sector.sector;
     const value=document.createElement('b');value.textContent=sector.percentage==null?'—':sector.percentage.toFixed(1)+'%';
     if(sector.percentage!=null&&sector.percentage>30)value.className='red';
-    line.append(label,value);concentrationNode.appendChild(line);
+    line.append(label,value);sectorNode.appendChild(line);
   }
+  if(!(analytics.sectorExposure||[]).length)sectorNode.textContent='No verified sector classifications available.';
   document.getElementById('concentration-note').textContent=analytics.status==='complete'
-    ? 'Top 5 names and top 3 verified sectors. '+analytics.sectorUnclassifiedPositionCount+' holdings lack verified sector classification; ETF look-through excluded.'
+    ? analytics.sectorUnclassifiedPositionCount+' holdings lack verified sector classification; ETF look-through excluded.'
     : 'Actual exposure unavailable until EOD valuation is complete.';
   window.__vtrPortfolioPositions=data.positions||[];
   window.__vtrSort={key:'instrument',direction:'asc'};
   renderSortedHoldings();
-  rows.innerHTML='';
-  for(const item of []){
-   const tr=document.createElement('tr');
-   const cells=[item.instrumentName||item.symbol||'Unresolved instrument',item.isin||'—',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(item.closePrice),money(item.marketValue),signedMoney(item.pnl),percent(item.pnlPercent)];
-   for(let i=0;i<cells.length;i++){const td=document.createElement('td');td.textContent=cells[i];if(i>1)td.className='right';if(i===7&&item.pnl!=null)td.classList.add(item.pnl>=0?'green':'red');if(i===8&&item.pnlPercent!=null)td.classList.add(item.pnlPercent>=0?'green':'red');tr.appendChild(td);}
-   rows.appendChild(tr);
-  }
  }catch(error){message.textContent=error.message;}
 }
 refreshInvestmentPortfolio();
