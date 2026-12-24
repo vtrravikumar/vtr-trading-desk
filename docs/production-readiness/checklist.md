@@ -259,7 +259,7 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [x] Read the authenticated Preview dashboard and confirm the reconciled 19-position view is displayed.
 - [ ] Complete authenticated Production portfolio-summary/API smoke test from the Production dashboard.
 - [ ] Verify the deployed Access audience configuration through successful authenticated API behaviour; secret values cannot be read back from Cloudflare settings.
-- [ ] Confirm the Production backup artifact and complete a restore rehearsal.
+- [ ] BACKLOG — Backup is not configured; owner explicitly deferred backup configuration and restore rehearsal on 2026-12-24. Skip for now, revisit later; not a Production-readiness blocker.
 - [ ] Review the current five-commit Preview delta and one Production-only commit path-by-path; do not merge either branch wholesale.
 - [ ] After Production integrity sign-off, begin the Upstox private-use quote integration in Preview. Keep Upstox intraday observations separate from authoritative NSE EOD records.
 - [ ] Keep unattended NSE retrieval blocked until the required data-use permission is established.
@@ -274,5 +274,5 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [x] Independently verify Preview D1: 19 portfolio EOD observations, 2,814 unique NSE EQ market rows, complete 19/19 valuation, zero unresolved positions and 19 valuation lines.
 - [x] Independently verify Production D1 remained untouched for 2026-12-24: zero portfolio price observations, zero market-wide EOD rows and zero valuation records.
 - [ ] Do not treat manual Preview acceptance as approval for unattended NSE retrieval or Production import; data-rights and Production release gates remain open.
-- [x] Complete authenticated Production read-only API smoke test; owner screenshot on 2026-12-25 shows API health Online and Portfolio API Connected · complete. [ ] Verify Access audience behaviour, backup artifact and isolated restore rehearsal.
+- [x] Complete authenticated Production read-only API smoke test; owner screenshot on 2026-12-25 shows API health Online and Portfolio API Connected · complete. [ ] Verify Access audience behaviour. Backup artifact/restore rehearsal: DEFERRED to backlog per owner decision on 2026-12-24; not a blocker.
 - [ ] Review all 17 changed paths and the one Production-only commit before any focused Production promotion; exclude Preview-only Upstox quote work and preserve environment-specific bindings.
