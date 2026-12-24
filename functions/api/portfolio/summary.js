@@ -11,6 +11,7 @@ export async function onRequestGet({ env, data }) {
       `SELECT valuation_id, import_id, valuation_date, calculated_at, total_market_value,
               valued_position_count, unresolved_position_count, completeness_status, price_source
          FROM portfolio_valuations
+        WHERE import_id = (SELECT import_id FROM portfolio_imports ORDER BY imported_at DESC LIMIT 1)
         ORDER BY valuation_date DESC, calculated_at DESC LIMIT 1`
     ).first();
     const result = await env.TRADING_DB.prepare(
