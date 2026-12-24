@@ -207,8 +207,19 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [x] Preview portfolio PDF and AI CSV imports require exact Preview environment (PR #113 merged).
 - [x] Preview cost-basis wording is concise while internal provenance/confidence remains unchanged (PR #116 merged).
 - [x] Informational branch divergence monitor added (PR #117 merged).
-- [ ] Require exact Preview environment for all remaining state-changing APIs (PR #118 merged).
+- [x] Require exact Preview environment for all remaining state-changing APIs (PR #118 merged; exact Preview guard regression coverage included).
 - [ ] Verify Preview deployments for `a450e8c0` and `9fde763c` complete successfully and perform authenticated browser smoke tests.
 - [ ] Reconcile Preview D1 schema and migration ledger without writing to either database until separately approved.
 - [ ] Reduce the 279/59 branch divergence through reviewed, focused promotions; no whole-branch merge.
 - [ ] Complete independent security and production-readiness audit before resuming feature development.
+
+
+## Branch reconciliation checkpoint — 2026-12-24 (after PR #120)
+
+- [x] Restore the holdings-layout regression test in Preview (PR #120 merged; Contract Tests run #405 and Release Parity run #16 succeeded on `09ff190b0098195e18389f849631bb9dd81457c4`).
+- [x] Audit dashboard differences and confirm the EOD ticker and paper-summary refresh are present in Preview; preserve Preview-only behaviour rather than copying Production dashboard code wholesale.
+- [x] Confirm shared authentication middleware and portfolio summary API are byte-identical across `preview` and `main`.
+- [x] Confirm Wrangler D1 bindings are intentionally environment-specific; no config sync or database copy performed.
+- [ ] Complete authenticated browser acceptance of the deployed Preview build; successful GitHub CI alone is not deployment/browser acceptance.
+- [ ] Complete semantic audit of remaining main-only history and files; current compare is 59 Production-only commits and 285 Preview-only commits (history counts, not missing-feature counts).
+- [ ] Prepare a focused, reviewed Production promotion plan after Preview parity; PR #96 remains unmergeable and must not be merged as-is.
