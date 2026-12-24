@@ -274,3 +274,13 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - This establishes semantic source-tree parity for the current Production-only functionality apart from the redundant legacy test. It does not mean Production should receive every Preview-only capability, nor does it eliminate the 59/286 unique commit-history divergence.
 - No code or data was changed in this audit. No Preview D1 or Production D1 writes were made.
 - Recommendation: do not copy the stale main-only test into Preview; retain the stronger Preview test. Next, review the Preview-only capability set against explicit v1.0 scope and decide what, if anything, is eligible for a small Production promotion after owner acceptance.
+
+
+### Branch reconciliation checkpoint — 2026-12-24 (Pass 6)
+
+- PR #122 (semantic branch-tree parity audit) was squash-merged into Preview as `38366b21eaba9a3a8cc929a884c9a447787ce83b`.
+- Post-merge GitHub compare (`preview...main`): 59 commits unique to Production and 287 unique to Preview. These are commit-history counts, not missing-feature counts.
+- The Release Parity workflow completed successfully on the merge commit (run #20). The Cloudflare Pages check also succeeded, but its reported deployment belongs to the `vtr-trading-desk` project branch-preview URL; it does not establish successful deployment or authenticated browser acceptance of the stable `tradingpreview.vtrrk.in` environment.
+- PR #96 remains open and unmergeable; it is not an acceptable reconciliation mechanism.
+- No Production code, Production D1, Preview D1, secrets, or environment bindings were changed in this pass.
+- Next: verify the stable Preview deployment and authenticated read-only smoke tests; then define a narrow v1.0 Production scope and a file-by-file, environment-safe promotion plan. Do not merge Preview wholesale or promote gated market-data/paper runtime capabilities.
