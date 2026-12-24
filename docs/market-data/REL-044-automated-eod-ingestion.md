@@ -42,6 +42,23 @@ Automated NSE Bhavcopy retrieval must use a documented, approved route. Do not b
 
 Upstox permission and credentials are a separate future gate for the optional intraday layer; they are not a prerequisite for REL-044's NSE EOD automation.
 
+## Zero-cost provider decision update (2026-12-24)
+
+The owner has set a firm constraint: no additional paid market-data subscriptions or recurring provider costs.
+
+Upstox's published API Usage Policy currently states that individual account holders may fetch historical, intraday and live data for their own analysis, store raw/normalised data long term, use it for backtesting/research, and paper trade with virtual capital for their own private use. It prohibits showing Upstox market data to other users or redistributing it. The Upstox Analytics Token is documented as free, read-only and valid for one year.
+
+References:
+- https://upstox.com/developer/api-documentation/api-usage-policy/
+- https://upstox.com/developer/api-documentation/analytics-token/
+- https://upstox.com/developer/api-documentation/rate-limiting/
+
+**Decision:** Prefer the free Upstox Analytics Token for this owner's private market-data and paper-trading workflow, subject to confirming account eligibility, API endpoint coverage, rate limits and that the Trading Desk remains private to the owner. Do not buy Upstox Plus or any other subscription. Do not expose Upstox-derived prices/data to other users.
+
+**Important source distinction:** Upstox historical daily candles are Upstox-provided observations, not the NSE-published final Bhavcopy file. Store and label them as Upstox-sourced EOD data, with provider timestamp and retrieval metadata. Do not describe them as official NSE Bhavcopy closes. Retain the existing NSE final Bhavcopy as the desired authoritative reference only if a compliant, no-cost route and the intended use are explicitly confirmed. NSE website data must not be automated or used for virtual trading/simulation absent explicit written permission covering that use.
+
+**Interim plan:** Keep existing imported records unchanged. First validate Upstox Analytics Token access against a small set of known instruments and dates in Preview. Compare returned daily candles with existing imported closes, record discrepancies and source provenance, then decide whether Upstox daily candles can safely power private portfolio valuation. Do not backfill/overwrite existing history or enable scheduled ingestion until the proof and reconciliation tests pass.
+
 ## Proposed architecture
 
 1. **NSE EOD scheduler:** a dedicated Cloudflare Worker with a Cron Trigger, separate from the Pages dashboard. Run after the expected final Bhavcopy publication window and retry safely until the session's final file is available. Resolve actual Asia/Kolkata NSE trading-session dates; skip holidays/weekends.
