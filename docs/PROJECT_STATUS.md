@@ -70,3 +70,16 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 ## Update discipline
 
 After each milestone, update this file, [the dated v1.0 plan](roadmap/v1.0-self-consumption-plan.md), [BACKLOG.md](BACKLOG.md), and the production-readiness tracker with PR/commit, tests and deployment evidence. Mark work complete only after verification. Keep Preview and Production release identity distinct.
+
+
+## Release gate update — 2026-12-24
+
+- Current branch heads: Production `b9422994`; Preview `9fde763c`. GitHub reports 279 commits unique to Preview and 59 unique to Production from common base `0ba0f35a`. The histories remain materially diverged; no whole-branch merge is approved.
+- Merged to Preview: PR #113 (exact Preview-only guards for PDF and AI CSV imports), PR #116 (concise AI-derived labels), and PR #117 (informational branch divergence monitor).
+- Merged to Production: PR #110 (eight-column holdings layout and ISIN accessibility) and PR #115 (Python contract-test path filters).
+- Cloudflare confirms Production deployment of `b9422994` succeeded. Preview deployments for `a450e8c0` and `9fde763c` were active at the latest check; verify completion before manual acceptance.
+- Independent code review found the NSE EOD import and paper account/control POST routes still lacked an exact Preview-only environment guard. PR #118 adds `APP_ENV === "preview"` guards and regression coverage; its corrected CI run is pending.
+- Preview D1 migration-ledger discrepancy remains unresolved. No migrations, D1 writes, portfolio imports, or data transfers were performed during this release-gate work.
+- Production remains read-only for personal portfolio data. No live trading, paper execution, or backtesting is enabled in Production.
+
+**Gate:** pause further feature work and Production feature promotion until PR #118 passes, Preview deployment and browser checks complete, and the Preview D1 migration history is independently reconciled under explicit approval.
