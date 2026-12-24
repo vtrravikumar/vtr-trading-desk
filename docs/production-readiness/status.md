@@ -33,6 +33,13 @@ There is no connected production market-data provider, no paper order-execution 
 
 **Interpretation:** the overall ~30% is a judgement of end-to-end readiness, not the arithmetic average of the area estimates. The system cannot be considered production-ready while critical dependencies such as market data, risk enforcement and paper execution are absent.
 
+## Preview / Production release status — 2026-12-24
+
+- Branch heads at audit: Production `d8778afb`, Preview `23a2379a`; 276 commits are Preview-only and 57 Production-only from common base `0ba0f35a`. This is not acceptable long-term parity; the plan uses focused PRs and an informational divergence check until the backlog is reduced.
+- Draft PR #112 records the merge sequence and explicit no-copy/no-unsafe-migration boundaries. PR #110 has aligned holdings-table markup and regression tests; Contract Tests pass, while browser validation of its Access-protected branch deployment remains pending.
+- PR #113 requires exact `APP_ENV === "preview"` for the PDF and AI CSV portfolio import endpoints. Contract Tests run #395 passed on the current PR head. It is unmerged and not yet a deployed security fix.
+- Production has migration ledger records for 0001–0005. Preview has no migration ledger table, so schema tracking remains unresolved. No D1 writes or data transfers were performed.
+
 ## Current delivery evidence
 
 ### Delivered / verified foundations
