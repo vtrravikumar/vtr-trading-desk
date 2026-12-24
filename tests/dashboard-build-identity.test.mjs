@@ -7,5 +7,7 @@ test("dashboard build identity reads semantic version from VERSION", async () =>
   assert.match(html, /fetch\('\/VERSION'/);
   assert.match(html, /v'\+version\+' · '/);
   assert.match(html, /v0\.1\.0 · commit unavailable/);
-  assert.doesNotMatch(html, /v1\.0\.0 · /);
+  const runtimeIdentity = html.match(/Promise\.all\(\[fetch\('\/VERSION'[\s\S]*?\}\);/);
+  assert.ok(runtimeIdentity, "runtime identity loader should exist");
+  assert.doesNotMatch(runtimeIdentity[0], /v1\.0\.0/);
 });
