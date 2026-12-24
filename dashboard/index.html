@@ -139,7 +139,7 @@ document.getElementById('paper-initialise-button').addEventListener('click',asyn
   const data=await response.json();
   if(!response.ok)throw new Error(data.message||data.error||'Initialisation failed');
   document.getElementById('paper-setup-message').textContent='Paper accounts initialised successfully. Simulation only.';
-  await if(!isProduction)refreshPaperSummary();else{document.getElementById('paper-total-status').textContent='Paper trading runtime is not part of this Production release.';document.getElementById('paper-initialise-button').classList.add('hidden');}
+  if(!isProduction)await refreshPaperSummary();else{document.getElementById('paper-total-status').textContent='Paper trading runtime is not part of this Production release.';document.getElementById('paper-initialise-button').classList.add('hidden');}
  }catch(error){
   document.getElementById('paper-setup-message').textContent='Initialisation not completed: '+error.message;
  }finally{
