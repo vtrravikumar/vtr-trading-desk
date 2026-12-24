@@ -60,6 +60,7 @@ export async function onRequestGet({ env }) {
 }
 
 export async function onRequestPost({ request, env, data }) {
+  if (env.APP_ENV !== "preview") return Response.json({ error: "preview_only" }, { status: 403 });
   if (!env.TRADING_DB) return unavailable();
   const origin = request.headers.get("Origin");
   if (!origin || origin !== new URL(request.url).origin) {
