@@ -233,3 +233,13 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [x] Identify Preview-only market-data, paper API, migration and test assets as Preview-side capabilities—not automatic Production promotion candidates.
 - [ ] Decide and record the precise limited v1.0 Production promotion scope after authenticated Preview acceptance and owner review.
 - [ ] Reduce commit-history divergence using a reviewed integration strategy; current compare is 59 Production-only and 286 Preview-only commits. Tree parity does not imply history parity.
+
+
+### Branch reconciliation checkpoint — 2026-12-24 (Pass 6)
+
+- [x] Merge the semantic branch-tree audit documentation (PR #122; Preview commit `38366b21`).
+- [x] Verify Release Parity workflow success on the PR #122 merge commit (run #20).
+- [x] Record current history divergence as 59 Production-only / 287 Preview-only commits; do not interpret these as missing-feature counts.
+- [ ] Verify stable Preview deployment at `tradingpreview.vtrrk.in` and complete authenticated read-only browser smoke tests.
+- [ ] Define the limited v1.0 Production promotion scope and review every candidate file/configuration/migration before promotion.
+- [ ] Keep PR #96 unmerged; do not use a wholesale branch merge to reconcile history.
