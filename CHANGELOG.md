@@ -4,6 +4,12 @@ All notable project releases are documented here. Versions follow Semantic Versi
 
 ## [Unreleased]
 
+### Added
+- REL-039: Document a focused Preview/Production release sequence, branch divergence policy, deployment verification steps and migration safety gates (draft PR #112).
+
+### Security (pending Preview PR #113)
+- Require an explicit Preview environment binding for persisted statement and AI-analysis CSV portfolio imports; add regression coverage for production, missing and unknown environment values.
+
 ### Fixed
 - REL-038: Scope NSE Bhavcopy duplicate detection to ISIN + series and flag an ISIN appearing in multiple series as ambiguous during portfolio reconciliation.
 
