@@ -51,7 +51,8 @@ function parseCsv(text, sourceFilename) {
 }
 
 export async function onRequestPost({ request, env, data }) {
-  if (new URL(request.url).hostname === "trading.vtrrk.in") return error("production_import_disabled", 403);
+  if (!["preview", "production"].includes(env.APP_ENV)) return error("unsupported_environment", 403);
+  if (!data?.identity?.email || String(data.identity.email).toLowerCase() !== String(env.OWNER_EMAIL || "").toLowerCase()) return error("owner_authentication_required", 403);
   if (!data?.identity?.email) return error("authentication_required", 401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return error("same_origin_required", 403);
   if (!env.TRADING_DB) return error("database_unavailable", 503);
@@ -83,7 +84,7 @@ export async function onRequestPost({ request, env, data }) {
     return { ...row, status: "matched", positionId: matches[0].position_id, quantity: matches[0].quantity };
   });
   return Response.json({
-    status: "preview_only", snapshotId: snapshot.snapshot_id, portfolioStatementDate: snapshot.valuation_date, portfolioPositionCount: positions.length,
+    status: "validated", environment: env.APP_ENV, snapshotId: snapshot.snapshot_id, portfolioStatementDate: snapshot.valuation_date, portfolioPositionCount: positions.length,
     priceDate: rows[0].tradeDate, sourceFilename, sourceSha256,
     matched: results.filter(row => row.status === "matched").length,
     exceptions: results.filter(row => row.status !== "matched").length,
