@@ -234,15 +234,17 @@ async function refreshInvestmentPortfolio(){
     if(item.percentage!=null&&item.percentage>10)value.className='red';
     line.append(label,value);concentrationNode.appendChild(line);
   }
+  const sectorNode=document.getElementById('sector-exposure-rows');sectorNode.innerHTML='';
   for(const sector of (analytics.sectorExposure||[]).slice(0,3)){
     const line=document.createElement('div');line.className='alloc-row';
     const label=document.createElement('span');label.textContent=sector.sector;
     const value=document.createElement('b');value.textContent=sector.percentage==null?'—':sector.percentage.toFixed(1)+'%';
     if(sector.percentage!=null&&sector.percentage>30)value.className='red';
-    line.append(label,value);concentrationNode.appendChild(line);
+    line.append(label,value);sectorNode.appendChild(line);
   }
+  if(!(analytics.sectorExposure||[]).length)sectorNode.textContent='No verified sector classifications available.';
   document.getElementById('concentration-note').textContent=analytics.status==='complete'
-    ? 'Top 5 names and top 3 verified sectors. '+analytics.sectorUnclassifiedPositionCount+' holdings lack verified sector classification; ETF look-through excluded.'
+    ? analytics.sectorUnclassifiedPositionCount+' holdings lack verified sector classification; ETF look-through excluded.'
     : 'Actual exposure unavailable until EOD valuation is complete.';
   window.__vtrPortfolioPositions=data.positions||[];
   window.__vtrSort={key:'instrument',direction:'asc'};
