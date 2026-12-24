@@ -16,7 +16,7 @@ export async function onRequestGet({ env, data }) {
     ).first();
     const result = await env.TRADING_DB.prepare(
       `SELECT p.position_id, p.isin, p.symbol, p.instrument_name, p.quantity, p.average_cost,
-              p.closing_price, p.market_value, p.valuation_status, p.asset_class, p.sector, p.owner_classification,
+              p.closing_price, p.market_value, p.valuation_status, p.asset_class, p.sector, p.sector_classification_version, p.owner_classification,
               (SELECT c.average_cost
                  FROM portfolio_cost_basis_observations c
                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
