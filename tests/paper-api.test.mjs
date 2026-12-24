@@ -45,7 +45,7 @@ test("paper API fails closed when D1 is unavailable", async () => {
 });
 
 test("paper summary never invents accounts before initialisation", async () => {
-  const response = await onRequestGet({ env: { TRADING_DB: fakeDb() } });
+  const response = await onRequestGet({ env: { APP_ENV: "preview", TRADING_DB: fakeDb() } });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.status, "uninitialised");
@@ -125,3 +125,5 @@ test("partial paper account state is not silently repaired or overwritten", asyn
   assert.equal(response.status, 409);
   assert.equal(db.batches.length, 0);
 });
+
+test("paper initialisation rejects production, missing and unknown APP_ENV before database access", async () => { for (const env of [{ APP_ENV: "production" }, {}, { APP_ENV: "staging" }]) { const response = await onRequestPost({ request: request({ action: "initialise_preview_accounts" }), env }); assert.equal(response.status, 403); assert.equal((await response.json()).error, "preview_only"); } });
