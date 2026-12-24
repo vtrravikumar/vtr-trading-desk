@@ -67,6 +67,15 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 - No live broker integration, live order capability or live-trading authority.
 - Do not use NSE data for prohibited simulation/storage/redistribution. Source permissions must be verified first.
 
+## Preview / Production release discipline — 2026-12-24
+
+- Branch audit found 276 commits unique to `preview` and 57 unique to `main` from common base `0ba0f35a`; a wholesale merge is unsafe.
+- Cloudflare confirmed the production deployment at `d8778afb` and Preview branch deployment at `23a2379a`. These are audit snapshots, not assertions of branch parity.
+- Draft PR #112 documents the dependency-ordered reconciliation and migration controls. PR #110 contains the focused Production UI correction; Contract Tests passed, but its branch deployment is Access-protected and visual validation remains pending.
+- PR #113 applies explicit Preview-only environment checks to the persisted PDF and CSV portfolio import endpoints. Contract Tests pass on its current head; it remains unmerged and must be reviewed before it is treated as deployed.
+- Production migration records 0001–0005 are present. Preview has no `d1_migrations` table despite expected schema objects. Do not run migration state commands that write or copy D1 data until this discrepancy is reviewed and explicitly approved.
+- No Production D1 data was modified or copied. Preview D1 portfolio data was not read or copied during this release audit.
+
 ## Update discipline
 
 After each milestone, update this file, [the dated v1.0 plan](roadmap/v1.0-self-consumption-plan.md), [BACKLOG.md](BACKLOG.md), and the production-readiness tracker with PR/commit, tests and deployment evidence. Mark work complete only after verification. Keep Preview and Production release identity distinct.
