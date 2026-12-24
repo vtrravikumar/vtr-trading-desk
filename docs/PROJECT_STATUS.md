@@ -43,7 +43,7 @@ Production D1 already has the required schema migrations 0002–0005 applied. Th
 
 ## Data and security boundaries
 
-- Production and Preview must use their respective D1 databases.
+- Production and Preview must use their respective D1 databases. Cloudflare Pages Preview binding has been corrected to `vtr-trading-preview`; verify the next deployment snapshot before using any Preview write workflow.
 - Portfolio APIs require a cryptographically validated Cloudflare Access JWT and owner identity.
 - No Origin header is treated as an authentication mechanism.
 - Production import handlers reject writes by hostname; UI controls are hidden in Production.
