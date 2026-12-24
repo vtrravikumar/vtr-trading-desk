@@ -149,6 +149,9 @@ refreshPaperSummary();
 
 function renderSortedHoldings(){
  const rows=document.getElementById('holdings-rows');
+ const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{maximumFractionDigits:2});
+ const percent=value=>value==null?'—':(Number(value)>=0?'+':'')+Number(value).toFixed(2)+'%';
+ const signedMoney=value=>value==null?'—':(Number(value)>=0?'+':'−')+money(Math.abs(Number(value)));
  const positions=[...(window.__vtrPortfolioPositions||[])];
  const sort=window.__vtrSort||{key:'instrument',direction:'asc'};
  const key=sort.key,dir=sort.direction==='asc'?1:-1;
