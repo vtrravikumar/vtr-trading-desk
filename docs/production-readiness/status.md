@@ -1,6 +1,6 @@
 # Production Readiness Status
 
-**Last reviewed:** 2026-12-24  
+**Last reviewed:** 2026-12-24 (after PR #134 Preview acceptance)  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~65%**  
 **Target scope:** Private self-consumption v1.0 — read-only Investment Desk, research and only those paper capabilities that pass end-to-end validation. No live trading.  
@@ -305,3 +305,21 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - NSE unattended retrieval remains separately gated by the documented data-rights/permission review (PR #87); Upstox does not remove that gate.
 
 **Remaining integrity sign-off items:** authenticated Production dashboard/API smoke test; verify the live Access audience configuration through a successful authenticated API check (secret values are not readable from the Cloudflare settings response); confirm the backup artifact and complete a restore rehearsal; inspect the focused Preview/Production branch delta and record the approved release scope. Overall readiness estimate is unchanged; this data-integrity pass alone does not establish end-to-end production readiness.
+
+
+### Owner-confirmed NSE final Bhavcopy Preview acceptance — 2026-12-24
+
+**Result: PASS — authenticated owner-confirmed manual NSE EOD import completed in the stable Preview environment.** This is a manual file-upload workflow, not unattended retrieval and not Production enablement.
+
+- PR [#134](https://github.com/vtrravikumar/vtr-trading-desk/pull/134) was squash-merged into `preview` as `6a60d010014374952cb984358284f7a194c19bc9`. It adds owner-gated Production preview/reconciliation and a default-off Production import flag; it does not enable the flag or make any Production changes.
+- Contract Tests passed: 89/89; Release Parity passed. The PR-branch Pages deployment and the post-merge stable Preview deployment succeeded. The stable Preview deployment used `APP_ENV=preview` and the Preview D1 binding.
+- Owner uploaded the official NSE final Bhavcopy for 2026-12-24, reviewed the matched holdings, checked the explicit owner-confirmation acknowledgement and confirmed the import.
+- UI reported 19/19 portfolio holdings matched, 3,728 non-portfolio/exception rows excluded, 19 portfolio prices saved and 2,814 NSE EQ market prices saved.
+- Independent read-only Preview D1 verification confirmed 19 `portfolio_price_observations` rows for 2026-12-24 with source `nse_udiff_final_bhavcopy`; 2,814 `nse_market_eod_prices` rows across 2,814 unique ISINs; one `complete` valuation for the session with 19 valued positions, zero unresolved positions and total market value ₹2,54,327.23; and 19 valuation lines.
+- Independent read-only Production D1 verification confirmed zero 2026-12-24 portfolio price observations, zero market-wide NSE EOD rows and zero valuation records. Production remains isolated and unchanged by this Preview import.
+- This proves the owner-confirmed manual EOD workflow and Preview persistence for the tested session. It does not establish unattended NSE retrieval, data-use permission for automated retrieval, Production import readiness, or the broader Trading Desk/paper-trading readiness.
+- Production promotion remains blocked pending the authenticated Production read-only API smoke test, Access audience behaviour check, backup artifact verification and isolated restore rehearsal, and a reviewed file-by-file release scope.
+- Current GitHub comparison (`main` → `preview`) reports Preview 8 commits ahead and 1 behind, with 17 changed paths. The delta includes environment-specific UI/build/config changes and the separate Preview Upstox quote endpoint; do not merge branches wholesale. Review exact file semantics and keep Upstox out of the EOD promotion.
+- No Production deployment, D1 write/migration, secret change or feature-flag change was performed in this pass. Upstox integration remains deferred until Production integrity sign-off; any later intraday observations must remain separate from official NSE EOD closes.
+
+**Next:** update the release checklist evidence, complete Production read-only smoke/recovery checks, and prepare a narrowly scoped Production promotion proposal. Do not enable `ENABLE_PRODUCTION_NSE_EOD_IMPORT` without a separate explicit owner approval.
