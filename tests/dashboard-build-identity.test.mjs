@@ -18,6 +18,6 @@ test("Pages build publishes semantic version alongside generated commit metadata
   const script = await readFile(new URL("../scripts/generate-build-info.mjs", import.meta.url), "utf8");
   assert.ok(script.includes('readFile(resolve(root, "VERSION")'));
   assert.ok(script.includes('resolve(outputDir, "VERSION")'));
-  assert.ok(script.includes("dashboard/build-meta.json"));
+  assert.ok(script.includes('resolve(outputDir, "build-meta.json")'));
   assert.ok(script.includes("CF_PAGES_COMMIT_SHA"));
 });
