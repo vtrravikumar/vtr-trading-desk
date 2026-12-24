@@ -264,3 +264,13 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - PR #96 remains open and unmergeable (59 commits, 26 files). It is not approved for merge because it combines unrelated history and environment-specific files.
 - No Production code, Production D1, Preview D1, secrets, or market-data configuration were changed during this pass. No deployment/browser acceptance is claimed from the CI result alone.
 - Next: continue file-by-file semantic reconciliation, then plan a separately reviewed Preview-to-Production promotion only after parity and owner acceptance. Do not merge PR #96 as-is.
+
+
+### Semantic branch-tree audit — 2026-12-24 (Pass 5)
+
+- After PR #121, the branch tree comparison reports only one path present in `main` but absent from `preview`: `tests/production-import-guard.test.mjs`. This is not a missing production feature or endpoint.
+- The main-only test is a legacy duplicate. It expects the older `production_import_disabled` error code and tests only production/missing environment values. Preview has the stronger `tests/portfolio-import-environment.test.mjs`, which verifies PDF and AI CSV imports reject production, missing and unknown `APP_ENV`, and verifies the Preview path proceeds to the next expected guard. Both import endpoints fail closed unless `APP_ENV === "preview"`.
+- The Preview-only tree contains the newer release-parity workflow, production-readiness docs, market-data import/status endpoints, paper summary/control endpoints, migration 0006, and their contract/integration tests. These are intentionally Preview-side capabilities pending their respective acceptance and permission gates; they are not blindly promoted to Production.
+- This establishes semantic source-tree parity for the current Production-only functionality apart from the redundant legacy test. It does not mean Production should receive every Preview-only capability, nor does it eliminate the 59/286 unique commit-history divergence.
+- No code or data was changed in this audit. No Preview D1 or Production D1 writes were made.
+- Recommendation: do not copy the stale main-only test into Preview; retain the stronger Preview test. Next, review the Preview-only capability set against explicit v1.0 scope and decide what, if anything, is eligible for a small Production promotion after owner acceptance.
