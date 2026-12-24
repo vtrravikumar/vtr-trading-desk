@@ -58,7 +58,7 @@
 <div class="card"><div class="section-head"><h2>Data policy</h2></div><div class="status-row"><span>Portfolio source</span><b class="green">HDFC statement · Preview</b></div><div class="status-row"><span>AI cost basis</span><b>Unverified · 19/19</b></div><div class="status-row"><span>Market data</span><b>Not connected</b></div><div class="status-row"><span>Automated daily refresh</span><b>Not active</b></div><div class="status-row"><span>Source permissions</span><b>Pending verification</b></div><div class="status-row"><span>Live trading</span><b class="red">Disabled</b></div><div class="status-row"><span>AI execution authority</span><b class="green">None</b></div></div>
 </div></section>
 <div class="notice" id="environment-notice">Environment status loading. All displayed portfolio and market figures are illustrative sample values. No live market feed, personal holdings, broker account, or order execution is connected.</div>
-<footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span id="build-label">PRODUCTION · v1.0.0+build.001 · REL-1.0</span></footer>
+<footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span id="build-label">PRODUCTION · v1.0.0 · commit pending</span></footer>
 </div>
 <script>
 const isProduction=location.hostname!=='tradingpreview.vtrrk.in';
@@ -301,5 +301,7 @@ async function refreshEodMarquee(){
  }catch(error){meta.textContent='NSE EOD ticker unavailable';}
 }
 if(!isProduction)refreshEodMarquee();else{document.getElementById('eod-marquee-meta').textContent='Market data provider not connected · no automatic refresh';}
+
+fetch('/api/build-info',{credentials:'same-origin',cache:'no-store'}).then(response=>{if(!response.ok)throw new Error('Build identity unavailable');return response.json();}).then(info=>{const envLabel=info.environment==='production'?'PRODUCTION':'PREVIEW';const shortSha=String(info.commit||'').slice(0,7);document.getElementById('build-label').textContent=envLabel+' · v1.0.0 · '+(shortSha||'commit unavailable');}).catch(()=>{document.getElementById('build-label').textContent=(isProduction?'PRODUCTION':'PREVIEW')+' · v1.0.0 · commit unavailable';});
 </script>
 </body></html>
