@@ -1,6 +1,6 @@
 # Preview / Production Parity Plan
 
-**Audit date:** 2026-12-24  
+**Audit date:** 2026-12-24
 **Purpose:** establish a safe release sequence for `preview` and `main`. This plan does not merge branches, deploy code, run migrations, or change D1 data.
 
 ## Branch snapshot
