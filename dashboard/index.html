@@ -36,13 +36,13 @@
  <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div></div></div>
 </div>
 <div class="grid">
-<div class="card"><div class="label">Statement snapshot value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
+<div class="card"><div class="label">Latest EOD portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
 <div class="card"><div class="label">Invested amount</div><div class="value" id="portfolio-cost">—</div><div class="sub" id="portfolio-cost-note">Awaiting reconciled cost-basis CSV</div></div>
 <div class="card"><div class="label">Unrealised P&amp;L</div><div class="value" id="portfolio-pnl">—</div><div class="sub" id="portfolio-pnl-note">Awaiting reconciled cost basis</div></div>
-<div class="card"><div class="label">Data completeness</div><div class="value" id="portfolio-completeness">—</div><div class="sub" id="portfolio-completeness-note">Awaiting portfolio import</div></div>
+<div class="card"><div class="label">EOD price coverage</div><div class="value" id="portfolio-completeness">—</div><div class="sub" id="portfolio-completeness-note">Awaiting portfolio import</div></div>
 
 
-<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th>Instrument</th><th>ISIN</th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right">Invested</th><th class="right">Snapshot close</th><th class="right">Snapshot value</th><th class="right">P&amp;L</th><th class="right">P&amp;L %</th></tr></thead><tbody id="holdings-rows"><tr><td colspan="9" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
+<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th>Instrument</th><th>ISIN</th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right">Invested</th><th class="right">EOD close</th><th class="right">EOD value</th><th class="right">P&amp;L</th><th class="right">P&amp;L %</th></tr></thead><tbody id="holdings-rows"><tr><td colspan="9" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
 <div class="card wide"><div class="section-head"><h2>Concentration policy</h2><span>Limits · not current exposure</span></div><div class="split"><div class="alloc-row"><span>Single-name review threshold</span><b>10%</b></div><div class="alloc-row"><span>Sector review threshold</span><b>30%</b></div></div><p class="sub" style="margin:8px 0 0">Actual exposure is not calculated yet; ETF look-through and verified sector classifications are required.</p></div>
 </div></section>
 <section id="trading" class="hidden"><p class="desk-note">Systematic research and paper trading · No live orders · Sample values only.</p><div class="grid">
@@ -161,17 +161,25 @@ async function refreshInvestmentPortfolio(){
   const data=await response.json();
   if(data.status==='empty'){message.textContent='No holdings imported yet.';document.getElementById('portfolio-value').textContent='—';document.getElementById('portfolio-value-note').textContent='Awaiting verified statement';document.getElementById('portfolio-completeness').textContent='—';return;}
   if(data.status==='unavailable')throw new Error(data.message||'Portfolio data unavailable');
-  asof.textContent='Statement date · '+data.snapshot.valuationDate;
-  document.getElementById('portfolio-value').textContent=money(data.snapshot.equityValue);
-  document.getElementById('portfolio-value-note').textContent='Imported statement snapshot · '+data.positionCount+' holdings';
+  const valuation=data.valuation;
+  const eodComplete=Boolean(valuation&&valuation.status==='complete'&&valuation.unresolvedPositionCount===0);
+  asof.textContent=valuation?'EOD date · '+valuation.date+' · Statement · '+data.snapshot.valuationDate:'Statement date · '+data.snapshot.valuationDate;
+  document.getElementById('portfolio-value').textContent=eodComplete?money(valuation.totalMarketValue):'—';
+  document.getElementById('portfolio-value-note').textContent=valuation
+    ? (eodComplete?'NSE final Bhavcopy · '+valuation.valuedPositionCount+'/'+data.positionCount+' positions':'EOD valuation incomplete · '+valuation.valuedPositionCount+'/'+data.positionCount+' valued')
+    : 'No persisted NSE EOD valuation yet';
   const basis=data.costBasis||{},coverage=basis.matchedPositions||0;
   document.getElementById('portfolio-cost').textContent=basis.investedValue==null?'—':money(basis.investedValue);
   document.getElementById('portfolio-cost-note').textContent=coverage+' of '+data.positionCount+' positions have cost basis · '+(basis.confidence==='unverified'?'AI-derived · unverified':'statement sourced');
   document.getElementById('portfolio-pnl').textContent=basis.pnl==null?'—':signedMoney(basis.pnl);
   document.getElementById('portfolio-pnl-note').textContent=basis.pnl==null?'Awaiting complete cost basis':percent(basis.pnlPercent)+' return · '+coverage+'/'+data.positionCount+' positions · '+(basis.confidence==='unverified'?'unverified cost basis':'statement cost basis');
-  document.getElementById('portfolio-completeness').textContent=data.complete?'100%':'Review';
-  document.getElementById('portfolio-completeness-note').textContent=data.positionCount+' of '+data.positionCount+' rows imported · '+(data.complete?'statement reconciled':'exceptions need review');
-  message.textContent=(data.complete?'Statement snapshot reconciled':'Incomplete snapshot · review required')+' · '+coverage+'/'+data.positionCount+' cost bases matched · source '+data.snapshot.source+' · '+(basis.confidence==='unverified'?'AI cost basis unverified':'cost basis statement sourced');
+  const valued=valuation?.valuedPositionCount||0;
+  document.getElementById('portfolio-completeness').textContent=valuation?(valued+'/'+data.positionCount):'—';
+  document.getElementById('portfolio-completeness-note').textContent=valuation
+    ? (eodComplete?'All holdings priced · '+valuation.date:'Missing/unresolved EOD prices · '+(valuation.unresolvedPositionCount||0))
+    : 'Awaiting persisted NSE EOD valuation';
+  message.textContent=(valuation?'EOD '+valuation.date+' · '+valuation.source+' · '+(eodComplete?'complete valuation':'incomplete valuation'):'No EOD valuation available; statement snapshot retained for reference')
+    +' · '+coverage+'/'+data.positionCount+' cost bases matched · '+(basis.confidence==='unverified'?'AI cost basis unverified':'cost basis statement sourced');
   rows.innerHTML='';
   for(const item of data.positions){
    const tr=document.createElement('tr');
