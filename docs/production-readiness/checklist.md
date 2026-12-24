@@ -274,5 +274,5 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [x] Independently verify Preview D1: 19 portfolio EOD observations, 2,814 unique NSE EQ market rows, complete 19/19 valuation, zero unresolved positions and 19 valuation lines.
 - [x] Independently verify Production D1 remained untouched for 2026-12-24: zero portfolio price observations, zero market-wide EOD rows and zero valuation records.
 - [ ] Do not treat manual Preview acceptance as approval for unattended NSE retrieval or Production import; data-rights and Production release gates remain open.
-- [ ] Complete authenticated Production read-only API smoke test, Access audience behaviour check, backup artifact verification and isolated restore rehearsal.
+- [x] Complete authenticated Production read-only API smoke test; owner screenshot on 2026-12-25 shows API health Online and Portfolio API Connected · complete. [ ] Verify Access audience behaviour, backup artifact and isolated restore rehearsal.
 - [ ] Review all 17 changed paths and the one Production-only commit before any focused Production promotion; exclude Preview-only Upstox quote work and preserve environment-specific bindings.
