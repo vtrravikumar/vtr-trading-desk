@@ -183,6 +183,10 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 
 ## 10. Release and authority boundaries
 
+- [ ] Keep the Preview-to-Production promotion backlog within the documented non-documentation commit and age thresholds; report divergence in CI.
+- [ ] Validate each change in Preview, including an authenticated manual workflow check, before opening its focused Production PR.
+- [ ] Verify deployment environment and actual commit SHA after deployment; preserve Production-only data and distinct D1 bindings.
+- [ ] Reconcile Preview D1 migration history with its actual schema before any future migration operation.
 - [ ] All required CI checks pass on the release candidate.
 - [ ] Preview acceptance and production deployment are separately verified.
 - [ ] Release version, changelog and tag agree.
