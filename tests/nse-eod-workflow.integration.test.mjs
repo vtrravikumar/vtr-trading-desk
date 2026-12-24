@@ -62,7 +62,7 @@ test("REL-043: preview then owner-confirmed import preserves exact source and se
 
   const previewResponse = await preview({
     request: makeRequest("market-data/nse-eod-preview"),
-    env: { TRADING_DB: db }, data: owner
+    env: { APP_ENV: "preview", TRADING_DB: db }, data: owner
   });
   const previewBody = await previewResponse.json();
 
@@ -77,7 +77,7 @@ test("REL-043: preview then owner-confirmed import preserves exact source and se
 
   const importResponse = await commitImport({
     request: makeRequest("market-data/nse-eod-import", true),
-    env: { TRADING_DB: db }, data: owner
+    env: { APP_ENV: "preview", TRADING_DB: db }, data: owner
   });
   const importBody = await importResponse.json();
 
@@ -101,7 +101,7 @@ test("REL-043: preview then owner-confirmed import preserves exact source and se
 
 test("REL-043: preview rejects unauthenticated access and import rejects a changed source fingerprint", async () => {
   const db = makeDatabase();
-  const unauthenticated = await preview({ request: makeRequest("market-data/nse-eod-preview"), env: { TRADING_DB: db } });
+  const unauthenticated = await preview({ request: makeRequest("market-data/nse-eod-preview"), env: { APP_ENV: "preview", TRADING_DB: db } });
   assert.equal(unauthenticated.status, 401);
 
   const form = new FormData();
@@ -115,7 +115,7 @@ test("REL-043: preview rejects unauthenticated access and import rejects a chang
     request: new Request("https://preview.example/api/market-data/nse-eod-import", {
       method: "POST", headers: { Origin: "https://preview.example" }, body: form
     }),
-    env: { TRADING_DB: db }, data: owner
+    env: { APP_ENV: "preview", TRADING_DB: db }, data: owner
   });
   assert.equal(changed.status, 409);
   assert.equal((await changed.json()).error, "source_fingerprint_changed");

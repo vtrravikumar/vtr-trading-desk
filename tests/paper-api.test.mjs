@@ -45,7 +45,7 @@ test("paper API fails closed when D1 is unavailable", async () => {
 });
 
 test("paper summary never invents accounts before initialisation", async () => {
-  const response = await onRequestGet({ env: { TRADING_DB: fakeDb() } });
+  const response = await onRequestGet({ env: { APP_ENV: "preview", TRADING_DB: fakeDb() } });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.status, "uninitialised");
@@ -66,16 +66,16 @@ test("paper bootstrap rejects cross-origin and origin-less requests", async () =
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "initialise_preview_accounts" })
   });
-  assert.equal((await onRequestPost({ request: crossOrigin, env: { TRADING_DB: db } })).status, 403);
-  assert.equal((await onRequestPost({ request: missingOrigin, env: { TRADING_DB: db } })).status, 403);
+  assert.equal((await onRequestPost({ request: crossOrigin, env: { APP_ENV: "preview", TRADING_DB: db } })).status, 403);
+  assert.equal((await onRequestPost({ request: missingOrigin, env: { APP_ENV: "preview", TRADING_DB: db } })).status, 403);
   assert.equal(db.batches.length, 0);
 });
 
 test("paper initialisation requires JSON and an explicit supported action", async () => {
   const db = fakeDb();
-  const wrongType = await onRequestPost({ request: request({ action: "initialise_preview_accounts" }, "text/plain"), env: { TRADING_DB: db } });
+  const wrongType = await onRequestPost({ request: request({ action: "initialise_preview_accounts" }, "text/plain"), env: { APP_ENV: "preview", TRADING_DB: db } });
   assert.equal(wrongType.status, 415);
-  const wrongAction = await onRequestPost({ request: request({ action: "anything_else" }), env: { TRADING_DB: db } });
+  const wrongAction = await onRequestPost({ request: request({ action: "anything_else" }), env: { APP_ENV: "preview", TRADING_DB: db } });
   assert.equal(wrongAction.status, 400);
   assert.equal(db.batches.length, 0);
 });
@@ -84,7 +84,7 @@ test("paper initialisation atomically creates the two approved isolated accounts
   const db = fakeDb();
   const response = await onRequestPost({
     request: request({ action: "initialise_preview_accounts" }),
-    env: { TRADING_DB: db },
+    env: { APP_ENV: "preview", TRADING_DB: db },
     data: { identity: { email: "owner@example.test" } }
   });
   const body = await response.json();
@@ -101,7 +101,7 @@ test("repeat initialisation is idempotent only when funding and audit records ar
   const complete = fakeDb([{ family: "swing" }, { family: "positional" }], true);
   const response = await onRequestPost({
     request: request({ action: "initialise_preview_accounts" }),
-    env: { TRADING_DB: complete }
+    env: { APP_ENV: "preview", TRADING_DB: complete }
   });
   assert.equal(response.status, 200);
   assert.equal((await response.json()).status, "already_initialised");
@@ -110,7 +110,7 @@ test("repeat initialisation is idempotent only when funding and audit records ar
   const incomplete = fakeDb([{ family: "swing" }, { family: "positional" }], false);
   const inconsistent = await onRequestPost({
     request: request({ action: "initialise_preview_accounts" }),
-    env: { TRADING_DB: incomplete }
+    env: { APP_ENV: "preview", TRADING_DB: incomplete }
   });
   assert.equal(inconsistent.status, 409);
   assert.equal(incomplete.batches.length, 0);
@@ -120,8 +120,10 @@ test("partial paper account state is not silently repaired or overwritten", asyn
   const db = fakeDb([{ family: "swing" }]);
   const response = await onRequestPost({
     request: request({ action: "initialise_preview_accounts" }),
-    env: { TRADING_DB: db }
+    env: { APP_ENV: "preview", TRADING_DB: db }
   });
   assert.equal(response.status, 409);
   assert.equal(db.batches.length, 0);
 });
+
+test("paper initialisation rejects production, missing and unknown APP_ENV before database access", async () => { for (const env of [{ APP_ENV: "production" }, {}, { APP_ENV: "staging" }]) { const response = await onRequestPost({ request: request({ action: "initialise_preview_accounts" }), env }); assert.equal(response.status, 403); assert.equal((await response.json()).error, "preview_only"); } });

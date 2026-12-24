@@ -7,6 +7,7 @@ function error(message, status) {
 }
 
 export async function onRequestPost({ request, env, data }) {
+  if (env.APP_ENV !== "preview") return error("preview_only", 403);
   if (!env.TRADING_DB) return error("paper_database_unavailable", 503);
   if (request.headers.get("Origin") !== new URL(request.url).origin) {
     return error("same_origin_required", 403);
