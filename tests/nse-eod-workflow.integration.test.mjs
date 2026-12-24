@@ -62,12 +62,12 @@ test("REL-043: preview then owner-confirmed import preserves exact source and se
 
   const previewResponse = await preview({
     request: makeRequest("market-data/nse-eod-preview"),
-    env: { APP_ENV: "preview", TRADING_DB: db }, data: owner
+    env: { APP_ENV: "preview", OWNER_EMAIL: "owner@example.test", TRADING_DB: db }, data: owner
   });
   const previewBody = await previewResponse.json();
 
   assert.equal(previewResponse.status, 200);
-  assert.equal(previewBody.status, "preview_only");
+  assert.equal(previewBody.status, "validated");
   assert.equal(previewBody.priceDate, "2026-12-23");
   assert.equal(previewBody.sourceSha256, sha);
   assert.equal(previewBody.matched, 1);
@@ -77,7 +77,7 @@ test("REL-043: preview then owner-confirmed import preserves exact source and se
 
   const importResponse = await commitImport({
     request: makeRequest("market-data/nse-eod-import", true),
-    env: { APP_ENV: "preview", TRADING_DB: db }, data: owner
+    env: { APP_ENV: "preview", OWNER_EMAIL: "owner@example.test", TRADING_DB: db }, data: owner
   });
   const importBody = await importResponse.json();
 
@@ -101,8 +101,8 @@ test("REL-043: preview then owner-confirmed import preserves exact source and se
 
 test("REL-043: preview rejects unauthenticated access and import rejects a changed source fingerprint", async () => {
   const db = makeDatabase();
-  const unauthenticated = await preview({ request: makeRequest("market-data/nse-eod-preview"), env: { APP_ENV: "preview", TRADING_DB: db } });
-  assert.equal(unauthenticated.status, 401);
+  const unauthenticated = await preview({ request: makeRequest("market-data/nse-eod-preview"), env: { APP_ENV: "preview", OWNER_EMAIL: "owner@example.test", TRADING_DB: db } });
+  assert.equal(unauthenticated.status, 403);
 
   const form = new FormData();
   form.append("csv", new File([csv + "\n"], "BhavCopy.csv", { type: "text/csv" }));
@@ -115,7 +115,7 @@ test("REL-043: preview rejects unauthenticated access and import rejects a chang
     request: new Request("https://preview.example/api/market-data/nse-eod-import", {
       method: "POST", headers: { Origin: "https://preview.example" }, body: form
     }),
-    env: { APP_ENV: "preview", TRADING_DB: db }, data: owner
+    env: { APP_ENV: "preview", OWNER_EMAIL: "owner@example.test", TRADING_DB: db }, data: owner
   });
   assert.equal(changed.status, 409);
   assert.equal((await changed.json()).error, "source_fingerprint_changed");
