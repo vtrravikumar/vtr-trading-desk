@@ -65,7 +65,7 @@ test("paper control activates kill switch and pauses new entries atomically", as
   const db = fakeDb();
   const response = await onRequestPost({
     request: makeRequest(payload("activate_kill_switch")),
-    env: { TRADING_DB: db },
+    env: { APP_ENV: "preview", TRADING_DB: db },
     data: { identity: { email: "owner@example.test" } }
   });
   const body = await response.json();
@@ -80,7 +80,7 @@ test("kill switch must be explicitly cleared before entries can resume", async (
   const db = fakeDb({ kill_switch_active: 1, pause_new_entries: 1, version: 2 });
   const response = await onRequestPost({
     request: makeRequest(payload("resume_entries", 2)),
-    env: { TRADING_DB: db }
+    env: { APP_ENV: "preview", TRADING_DB: db }
   });
   assert.equal(response.status, 409);
   assert.equal(db.state.version, 2);
@@ -90,14 +90,14 @@ test("clearing kill switch leaves entries paused until a separate resume action"
   const db = fakeDb({ kill_switch_active: 1, pause_new_entries: 1, version: 2 });
   const cleared = await onRequestPost({
     request: makeRequest(payload("clear_kill_switch", 2, "control-request-00000002")),
-    env: { TRADING_DB: db }
+    env: { APP_ENV: "preview", TRADING_DB: db }
   });
   assert.equal(cleared.status, 200);
   assert.equal(db.state.kill_switch_active, 0);
   assert.equal(db.state.pause_new_entries, 1);
   const resumed = await onRequestPost({
     request: makeRequest(payload("resume_entries", 3, "control-request-00000003")),
-    env: { TRADING_DB: db }
+    env: { APP_ENV: "preview", TRADING_DB: db }
   });
   assert.equal(resumed.status, 200);
   assert.equal(db.state.pause_new_entries, 0);
@@ -107,19 +107,19 @@ test("paper control uses optimistic versioning and idempotent audit keys", async
   const db = fakeDb();
   const first = await onRequestPost({
     request: makeRequest(payload("pause_entries")),
-    env: { TRADING_DB: db }
+    env: { APP_ENV: "preview", TRADING_DB: db }
   });
   assert.equal(first.status, 200);
   const replay = await onRequestPost({
     request: makeRequest(payload("pause_entries")),
-    env: { TRADING_DB: db }
+    env: { APP_ENV: "preview", TRADING_DB: db }
   });
   assert.equal(replay.status, 200);
   assert.equal((await replay.json()).status, "replayed");
   assert.equal(db.state.version, 2);
   const conflict = await onRequestPost({
     request: makeRequest(payload("resume_entries", 1, "control-request-00000002")),
-    env: { TRADING_DB: db }
+    env: { APP_ENV: "preview", TRADING_DB: db }
   });
   assert.equal(conflict.status, 409);
   assert.equal(db.state.version, 2);
