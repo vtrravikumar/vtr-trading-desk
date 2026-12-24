@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:pages": "node --test tests/pages-functions.test.mjs"
+    "test:pages": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "pdfjs-serverless": "1.2.3"
   },
   "version": "0.1.0"
 }
