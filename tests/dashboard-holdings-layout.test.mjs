@@ -7,13 +7,13 @@ const readDashboard = () => readFile(new URL("../dashboard/index.html", import.m
 
 test("holdings table keeps eight headers aligned with row values and empty state", async () => {
   const html = await readDashboard();
-  const header = html.match(/<table class="table"><thead><tr>([\\s\\S]*?)<\\/tr>/);
+  const header = html.match(/<table class="table"><thead><tr>([\s\S]*?)<\/tr>/);
   assert.ok(header, "holdings table header should exist");
-  assert.equal([...header[1].matchAll(/<th\\b/g)].length, 8);
-  assert.doesNotMatch(header[1], /\\bISIN\\b/i);
+  assert.equal([...header[1].matchAll(/<th\b/g)].length, 8);
+  assert.doesNotMatch(header[1], /\bISIN\b/i);
   assert.match(html, /<tbody id="holdings-rows"><tr><td colspan="8"/);
 
-  const cellsExpression = html.match(/const cells=\\[([\\s\\S]*?)\\];/);
+  const cellsExpression = html.match(/const cells=\[([\s\S]*?)\];/);
   assert.ok(cellsExpression, "holdings renderer should define its data cells");
   const money = value => value == null ? "—" : "₹" + Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   const percent = value => value == null ? "—" : (Number(value) >= 0 ? "+" : "") + Number(value).toFixed(2) + "%";
@@ -35,15 +35,15 @@ test("holdings table keeps eight headers aligned with row values and empty state
 
 test("ISIN remains available on the instrument cell to hover and assistive technology", async () => {
   const html = await readDashboard();
-  assert.match(html, /td\\.title=item\\.isin\\?'ISIN: '\\+item\\.isin:'ISIN unavailable'/);
-  assert.match(html, /setAttribute\\('aria-label',cells\\[i\\]\\+\\(item\\.isin\\?', ISIN '\\+item\\.isin:''\\)\\)/);
+  assert.match(html, /td\.title=item\.isin\?'ISIN: '\+item\.isin:'ISIN unavailable'/);
+  assert.match(html, /setAttribute\('aria-label',cells\[i\]\+\(item\.isin\?', ISIN '\+item\.isin:''\)\)/);
 });
 
 test("cost-basis provenance stays visible while AI confidence remains internal metadata", async () => {
   const html = await readDashboard();
   assert.match(html, /aria-label="Cost-basis provenance legend"/);
-  assert.match(html, />AI-derived<\\/span>/);
+  assert.match(html, />AI-derived<\/span>/);
   assert.match(html, /confidence==='unverified'/);
-  assert.match(html, /dot\\.title='AI-derived';dot\\.setAttribute\\('aria-label','AI-derived'\\)/);
+  assert.match(html, /dot\.title='AI-derived';dot\.setAttribute\('aria-label','AI-derived'\)/);
   assert.doesNotMatch(html, /AI-derived · unverified/);
 });
