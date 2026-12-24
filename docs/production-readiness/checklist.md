@@ -223,3 +223,13 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [ ] Complete authenticated browser acceptance of the deployed Preview build; successful GitHub CI alone is not deployment/browser acceptance.
 - [ ] Complete semantic audit of remaining main-only history and files; current compare is 59 Production-only commits and 285 Preview-only commits (history counts, not missing-feature counts).
 - [ ] Prepare a focused, reviewed Production promotion plan after Preview parity; PR #96 remains unmergeable and must not be merged as-is.
+
+
+## Semantic branch-tree audit — 2026-12-24 (Pass 5)
+
+- [x] Compare complete recursive file trees for `main` and `preview`.
+- [x] Review the only main-only path, `tests/production-import-guard.test.mjs`, and confirm it is a legacy duplicate superseded by `tests/portfolio-import-environment.test.mjs` in Preview.
+- [x] Confirm Preview's stronger import-environment tests cover PDF and AI CSV denial for production, missing and unknown APP_ENV, plus expected Preview guard progression.
+- [x] Identify Preview-only market-data, paper API, migration and test assets as Preview-side capabilities—not automatic Production promotion candidates.
+- [ ] Decide and record the precise limited v1.0 Production promotion scope after authenticated Preview acceptance and owner review.
+- [ ] Reduce commit-history divergence using a reviewed integration strategy; current compare is 59 Production-only and 286 Preview-only commits. Tree parity does not imply history parity.
