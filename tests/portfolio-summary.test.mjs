@@ -313,8 +313,8 @@ function makeLedgerValuationDb({snapshot,rows,valuation,lines,opening,transactio
         },
         async all() {
           if (sql.includes("FROM portfolio_valuation_lines")) return {results:lines};
-          if (sql.includes("FROM portfolio_transactions")) return {results:transactions.filter((tx) => tx.instrument_id === this.values[0])};
           if (sql.includes("FROM portfolio_instruments i")) return {results:ledgerInstruments};
+          if (sql.includes("FROM portfolio_transactions")) return {results:transactions.filter((tx) => tx.instrument_id === this.values[0])};
           return {results:rows};
         }
       };
