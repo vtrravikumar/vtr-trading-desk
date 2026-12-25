@@ -5,7 +5,7 @@ function db(){
  const writes=[];
  return {
   writes,
-  prepare(sql){return {values:[],bind(...v){this.values=v;return this;},
+  prepare(sql){return {sql,values:[],bind(...v){this.values=v;return this;},
    async first(){if(sql.includes("COUNT(*) AS count"))return {count:0};if(sql.includes("FROM portfolio_snapshots"))return {snapshot_id:"s1",valuation_date:"2026-12-23",source:"hdfc_sky"};return null;},
    async all(){return {results:[{position_id:"p1",isin:"INE002A01018",quantity:10,instrument_id:"i1",observation_id:"o1",artifact_id:"a1",average_cost:100,provenance:"provider_ai_analysis",confidence:"unverified"}]};}
   };},
