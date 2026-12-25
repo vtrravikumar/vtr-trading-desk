@@ -136,7 +136,7 @@ export async function onRequestGet({ env, data }) {
           : (row.market_value == null ? null : Number(row.market_value)));
       const pnl = investedValue == null || marketValue == null ? null : marketValue - Number(investedValue);
       const pnlPercent = pnl == null || Number(investedValue) === 0 ? null : pnl / Number(investedValue) * 100;
-      return {
+      const position = {
         id: row.position_id, instrumentId: row.instrument_id || null, isin: row.isin, symbol: row.symbol, instrumentName: row.instrument_name,
         quantity, averageCost, investedValue,
         closePrice, marketValue, pnl, pnlPercent,
