@@ -258,3 +258,22 @@ test("portfolio summary exposes cost-basis artifact provenance metadata", async 
   assert.equal(body.positions[0].costBasisSource.sha256, "a".repeat(64));
   assert.equal(body.positions[0].costBasisSource.observedAt, "2026-12-23T10:00:00Z");
 });
+
+test("portfolio summary exposes review state without promoting AI cost-basis confidence", async () => {
+  const { response, body } = await readSummary(portfolioSnapshot(), [
+    position({
+      imported_average_cost: 500, imported_invested_value: 1000,
+      cost_basis_confidence: "unverified", cost_basis_provenance: "provider_ai_analysis",
+      cost_basis_observation_id: "obs-1", cost_basis_review_status: "accepted_as_reported",
+      cost_basis_review_reviewer: "owner@example.test", cost_basis_reviewed_at: "2026-12-25T08:00:00.000Z",
+      cost_basis_review_evidence_type: "owner_attestation",
+      cost_basis_review_evidence_reference: "Owner reviewed transaction records",
+      cost_basis_review_note: "Awaiting broker statement match"
+    })
+  ]);
+  assert.equal(response.status, 200);
+  assert.equal(body.positions[0].costBasisConfidence, "unverified");
+  assert.equal(body.positions[0].costBasisReview.status, "accepted_as_reported");
+  assert.equal(body.positions[0].costBasisReview.reviewer, "owner@example.test");
+  assert.equal(body.positions[0].costBasisReview.evidenceType, "owner_attestation");
+});
