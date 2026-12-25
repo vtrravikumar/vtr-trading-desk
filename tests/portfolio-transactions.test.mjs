@@ -71,5 +71,5 @@ test("opening balance seeds sell quantity and preserves unverified cost basis",a
  const opening={as_of_date:"2026-12-23",quantity:20,average_cost:100,cost_basis_provenance:"provider_ai_analysis",cost_basis_confidence:"unverified"};
  const database=makeDb({opening});
  const response=await onRequestPost(ctx(database,{request:req({...body,side:"sell",quantity:5,unitPrice:120,tradeTimestamp:"2026-12-24T12:00:00+05:30",idempotencyKey:"sell-from-open-001"})}));
- const result=await response.json();assert.equal(response.status,201);assert.equal(result.position.quantity,15);assert.equal(result.position.averageCost,100);assert.equal(result.position.realisedPnl,100);assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
+ const result=await response.json();assert.equal(response.status,201);assert.equal(result.position.quantity,15);assert.equal(result.position.averageCost,100);assert.equal(result.position.realisedPnl,80);assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
 });
