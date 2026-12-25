@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { onRequestGet } from "../functions/api/market-data/candles.js";
 
 const url = "https://tradingpreview.vtrrk.in/api/market-data/candles?instrument_key=NSE_EQ%7CINE848E01016&from_date=2025-01-01&to_date=2025-01-31";
-const request = (origin = "https://tradingpreview.vtrrk.in") => new Request(url, { headers: { Origin: origin } });
+const request = (origin = "https://tradingpreview.vtrrk.in", fetchSite = "same-origin") => new Request(url, { headers: { ...(origin ? { Origin: origin } : {}), "Sec-Fetch-Site": fetchSite } });
 const identity = { identity: { email: "owner@example.test" } };
 const env = { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: "test-token" };
 
@@ -11,6 +11,8 @@ test("daily candles are Preview-only, authenticated and same-origin", async () =
   assert.equal((await onRequestGet({ request: request(), env: { ...env, APP_ENV: "production" }, data: identity })).status, 403);
   assert.equal((await onRequestGet({ request: request(), env, data: {} })).status, 401);
   assert.equal((await onRequestGet({ request: request("https://attacker.example"), env, data: identity })).status, 403);
+  assert.equal((await onRequestGet({ request: request(null), env, data: identity })).status, 200); // Origin may be absent on same-origin GET.
+  assert.equal((await onRequestGet({ request: request("https://tradingpreview.vtrrk.in", "cross-site"), env, data: identity })).status, 403);
 });
 
 test("daily candles validate instrument and bounded date range", async () => {
