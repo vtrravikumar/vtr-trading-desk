@@ -36,7 +36,32 @@ export async function onRequestGet({ env, data }) {
                  FROM portfolio_cost_basis_observations c
                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
                 WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
-                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_provenance
+                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_provenance,
+              (SELECT c.observed_at
+                 FROM portfolio_cost_basis_observations c
+                 JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_observed_at,
+              (SELECT a.source_type
+                 FROM portfolio_cost_basis_observations c
+                 JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_source_type,
+              (SELECT a.source_filename
+                 FROM portfolio_cost_basis_observations c
+                 JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_source_filename,
+              (SELECT a.source_sha256
+                 FROM portfolio_cost_basis_observations c
+                 JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_source_sha256,
+              (SELECT a.ingested_at
+                 FROM portfolio_cost_basis_observations c
+                 JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_ingested_at
          FROM portfolio_positions p
         WHERE p.snapshot_id = ?
         ORDER BY COALESCE(p.symbol, p.isin)`
@@ -69,6 +94,11 @@ export async function onRequestGet({ env, data }) {
         priceSource: valuation ? valuation.price_source : "statement_snapshot",
         costBasisConfidence: row.cost_basis_confidence || (row.average_cost == null ? null : "statement"),
         costBasisProvenance: row.cost_basis_provenance || (row.average_cost == null ? null : "statement"),
+        costBasisSource: row.cost_basis_source_type ? {
+          type: row.cost_basis_source_type, filename: row.cost_basis_source_filename,
+          sha256: row.cost_basis_source_sha256, observedAt: row.cost_basis_observed_at,
+          ingestedAt: row.cost_basis_ingested_at
+        } : null,
         valuationStatus: row.valuation_status, assetClass: row.asset_class,
         sector: row.sector, sectorClassificationVersion: row.sector_classification_version, ownerClassification: row.owner_classification
       };
@@ -94,6 +124,20 @@ export async function onRequestGet({ env, data }) {
     const sectorExposure = [...sectorMap.entries()].map(([sector, marketValue]) => ({
       sector, marketValue, percentage: portfolioTotal > 0 ? marketValue / portfolioTotal * 100 : null
     })).sort((a, b) => b.marketValue - a.marketValue);
+    const valuedMarketValue = positions.reduce((sum, position) =>
+      sum + (position.marketValue == null ? 0 : Number(position.marketValue)), 0);
+    const classifiedSectorPositions = positions.filter((position) =>
+      Boolean(position.sector && position.sectorClassificationVersion && position.marketValue != null));
+    const classifiedSectorMarketValue = classifiedSectorPositions.reduce((sum, position) =>
+      sum + Number(position.marketValue), 0);
+    const unclassifiedSectorMarketValue = positions.filter((position) =>
+      !(position.sector && position.sectorClassificationVersion))
+      .reduce((sum, position) => sum + (position.marketValue == null ? 0 : Number(position.marketValue)), 0);
+    const sectorCoveragePercent = valuedMarketValue > 0
+      ? classifiedSectorMarketValue / valuedMarketValue * 100 : 0;
+    const sectorClassificationComplete = completeEod &&
+      Math.abs(classifiedSectorMarketValue + unclassifiedSectorMarketValue - valuedMarketValue) < 0.01 &&
+      unclassifiedSectorMarketValue < 0.01;
     const singleNameExposure = positions.filter((position) => position.marketValue != null)
       .map((position) => ({
         name: position.symbol || position.instrumentName || position.isin,
@@ -106,6 +150,10 @@ export async function onRequestGet({ env, data }) {
     const marketValueWithCostBasis = costedPositions.length
       ? costedPositions.reduce((sum, position) => sum + Number(position.marketValue), 0) : null;
     const pnl = investedValue == null ? null : marketValueWithCostBasis - investedValue;
+    const costBasisConfidenceValues = [...new Set(costedPositions.map((position) => position.costBasisConfidence).filter(Boolean))];
+    const costBasisConfidence = costBasisConfidenceValues.length === 0 ? null
+      : costBasisConfidenceValues.length > 1 ? "mixed" : costBasisConfidenceValues[0];
+    const costBasisProvenanceValues = [...new Set(costedPositions.map((position) => position.costBasisProvenance).filter(Boolean))];
     return Response.json({
       status: snapshot.completeness_status,
       complete: snapshot.completeness_status === "complete" && snapshot.exception_count === 0,
@@ -124,10 +172,19 @@ export async function onRequestGet({ env, data }) {
         totalMarketValue: portfolioTotal,
         assetAllocation,
         sectorExposure,
+        sectorClassification: {
+          status: sectorClassificationComplete ? "complete" : (classifiedSectorMarketValue > 0 ? "partial" : "unclassified"),
+          classifiedPositionCount: classifiedSectorPositions.length,
+          unclassifiedPositionCount: positions.filter((position) => !position.sector || !position.sectorClassificationVersion).length,
+          classifiedMarketValue: classifiedSectorMarketValue,
+          unclassifiedMarketValue: unclassifiedSectorMarketValue,
+          valuedMarketValue,
+          coveragePercent: sectorCoveragePercent
+        },
         singleNameExposure,
         unclassifiedPositionCount: positions.filter((position) => !position.assetClass || String(position.assetClass).toLowerCase() === "unclassified").length,
         sectorUnclassifiedPositionCount: positions.filter((position) => !position.sector || !position.sectorClassificationVersion).length,
-        note: "ETF constituent look-through is not included; classifications without verified source/version remain unclassified."
+        note: "Sector coverage includes only positions with a classification version. Unknown exposure remains visible and is never treated as zero. ETF constituent look-through is not included."
       },
       costBasis: {
         matchedPositions: costedPositions.length,
@@ -136,8 +193,14 @@ export async function onRequestGet({ env, data }) {
         marketValue: marketValueWithCostBasis,
         pnl,
         pnlPercent: investedValue == null || investedValue === 0 ? null : pnl / investedValue * 100,
-        confidence: costedPositions.length === 0 ? null :
-          (costedPositions.some((position) => position.costBasisConfidence === "unverified") ? "unverified" : "statement")
+        confidence: costBasisConfidence,
+        provenance: costBasisProvenanceValues.length === 1 ? costBasisProvenanceValues[0]
+          : (costBasisProvenanceValues.length > 1 ? "mixed" : null),
+        confidenceCounts: costedPositions.reduce((counts, position) => {
+          const key = position.costBasisConfidence || "unknown";
+          counts[key] = (counts[key] || 0) + 1;
+          return counts;
+        }, {})
       },
       positionCount: positions.length, positions
     });
