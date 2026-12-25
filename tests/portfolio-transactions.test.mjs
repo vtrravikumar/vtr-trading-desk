@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { onRequestPost, onRequestGet } from "../functions/api/portfolio/transactions.js";
+
+function makeDb({instrument=true,transactions=[]}={}) {
+ const writes=[]; const txs=[...transactions];
+ return {writes,prepare(sql){return {values:[],bind(...v){this.values=v;return this;},
+  async first(){
+   if(sql.includes("idempotency_key")) { const row=txs.find(x=>x.idempotency_key===this.values[0]); return row?{transaction_id:row.transaction_id}:null; }
+   if(sql.includes("FROM portfolio_instruments")) return instrument?{instrument_id:this.values[0]}:null;
+   return null;
+  },
+  async all(){
+   if(sql.includes("FROM portfolio_transactions")) return {results:txs.filter(x=>x.instrument_id===this.values[0])};
+   if(sql.includes("FROM portfolio_instruments")) return {results:[]};
+   return {results:[]};
+  },
+  async run(){writes.push({sql,values:this.values}); if(sql.includes("INSERT INTO portfolio_transactions")){
+   const v=this.values; txs.push({transaction_id:v[0],instrument_id:v[1],trade_timestamp:v[2],side:v[3],quantity:v[4],unit_price:v[5],charges:v[6],idempotency_key:v[10]});
+  } return {success:true};}
+ };}};
+}
+const body={instrumentId:"i1",tradeTimestamp:"2026-12-25T10:00:00+05:30",side:"buy",quantity:10,unitPrice:100,charges:20,idempotencyKey:"buy-order-001"};
+const req=(payload=body,origin="https://preview.example")=>new Request("https://preview.example/api/portfolio/transactions",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+const ctx=(database,overrides={})=>({request:req(),env:{APP_ENV:"preview",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
+
+test("transaction append requires Preview, identity and same-origin",async()=>{
+ const database=makeDb();
+ assert.equal((await onRequestPost(ctx(database,{env:{APP_ENV:"production",TRADING_DB:database}}))).status,403);
+ assert.equal((await onRequestPost(ctx(database,{data:{}}))).status,401);
+ assert.equal((await onRequestPost(ctx(database,{request:req(body,"https://evil.example")}))).status,403);
+ assert.equal(database.writes.length,0);
+});
+test("transaction append validates fields and instrument",async()=>{
+ const database=makeDb();
+ assert.equal((await onRequestPost(ctx(database,{request:req({...body,quantity:0})}))).status,400);
+ assert.equal((await onRequestPost(ctx(makeDb({instrument:false})))).status,404);
+});
+test("buy appends and returns moving weighted average cost",async()=>{
+ const database=makeDb();
+ const response=await onRequestPost(ctx(database)); const result=await response.json();
+ assert.equal(response.status,201); assert.equal(result.position.quantity,10);
+ assert.equal(result.position.investedValue,1020); assert.equal(result.position.averageCost,102);
+ assert.equal(result.costMethod,"moving_weighted_average"); assert.equal(database.writes.length,1);
+});
+test("sell cannot exceed available quantity",async()=>{
+ const database=makeDb({transactions:[{transaction_id:"t1",instrument_id:"i1",trade_timestamp:"2026-12-24T10:00:00.000Z",side:"buy",quantity:5,unit_price:100,charges:0}]});
+ const response=await onRequestPost(ctx(database,{request:req({...body,side:"sell",quantity:6,idempotencyKey:"sell-order-001"})}));
+ const result=await response.json(); assert.equal(response.status,409); assert.equal(result.availableQuantity,5);
+ assert.equal(database.writes.length,0);
+});
+test("duplicate idempotency key does not append a second transaction",async()=>{
+ const database=makeDb({transactions:[{transaction_id:"existing",instrument_id:"i1",idempotency_key:body.idempotencyKey}]});
+ const response=await onRequestPost(ctx(database)); const result=await response.json();
+ assert.equal(response.status,200); assert.equal(result.status,"duplicate"); assert.equal(database.writes.length,0);
+});
+test("GET returns only derived instrument positions",async()=>{
+ const database=makeDb();
+ const response=await onRequestGet(ctx(database)); const result=await response.json();
+ assert.equal(response.status,200); assert.equal(result.status,"ok"); assert.deepEqual(result.positions,[]);
+});
