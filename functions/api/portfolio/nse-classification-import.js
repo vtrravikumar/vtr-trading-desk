@@ -1,7 +1,7 @@
 const fail=(error,status)=>Response.json({error},{status});
 const ISIN=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 const SHA=/^[a-f0-9]{64}$/i;
-const DATE=/^\\d{4}-\\d{2}-\\d{2}$/;
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
 const levels=["level1Code","level2Code","level3Code","level4Code"];
 const uuid=()=>crypto.randomUUID();
 export async function onRequestPost({request,env,data}){
