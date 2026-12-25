@@ -224,8 +224,9 @@ function renderSortedHoldings(){
  const liveNode=document.getElementById('portfolio-live-value');
  const liveNote=document.getElementById('portfolio-live-note');
  if(liveNode&&liveNote){
-  liveNode.textContent=liveValued.length?money(liveTotal):'—';
-  liveNote.textContent=liveValued.length?liveValued.length+'/'+positions.length+' holdings with Upstox live quotes · indicative, not EOD':'Waiting for enabled live quotes';
+  const completeLiveCoverage=positions.length>0&&liveValued.length===positions.length;
+  liveNode.textContent=completeLiveCoverage?money(liveTotal):'—';
+  liveNote.textContent=completeLiveCoverage?liveValued.length+'/'+positions.length+' holdings · Upstox live estimate, not EOD':liveValued.length+'/'+positions.length+' holdings quoted · total withheld until full coverage';
  }
  const priceHeading=document.getElementById('holding-price-heading');
  const valueHeading=document.getElementById('holding-value-heading');
