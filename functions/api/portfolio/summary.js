@@ -1,3 +1,5 @@
+import { replayLedger } from "./transactions.js";
+
 export async function onRequestGet({ env, data }) {
   if (!data?.identity?.email) return Response.json({ error: "authentication_required" }, { status: 401 });
   if (!env.TRADING_DB) return Response.json({ status: "not_configured", complete: false, message: "Portfolio database is not connected." }, { status: 503 });
@@ -15,7 +17,7 @@ export async function onRequestGet({ env, data }) {
         ORDER BY valuation_date DESC, calculated_at DESC LIMIT 1`
     ).first();
     const result = await env.TRADING_DB.prepare(
-      `SELECT p.position_id, p.isin, p.symbol, p.instrument_name, p.quantity, p.average_cost,
+      `SELECT p.position_id, i.instrument_id, p.isin, p.symbol, p.instrument_name, p.quantity, p.average_cost,
               p.closing_price, p.market_value, p.valuation_status, p.asset_class, p.sector, p.sector_classification_version, p.owner_classification,
               (SELECT c.observation_id
                  FROM portfolio_cost_basis_observations c
@@ -104,6 +106,7 @@ export async function onRequestGet({ env, data }) {
                 WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
                 ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_ingested_at
          FROM portfolio_positions p
+         LEFT JOIN portfolio_instruments i ON i.isin = p.isin
         WHERE p.snapshot_id = ?
         ORDER BY COALESCE(p.symbol, p.isin)`
     ).bind(snapshot.snapshot_id).all();
@@ -114,26 +117,37 @@ export async function onRequestGet({ env, data }) {
         ).bind(valuation.valuation_id).all()
       : { results: [] };
     const valuationByPosition = new Map((valuationLines.results || []).map((line) => [line.position_id, line]));
-    const positions = (result.results || []).map((row) => {
-      const averageCost = row.imported_average_cost ?? row.average_cost ?? null;
-      const investedValue = row.imported_invested_value ??
-        (averageCost == null ? null : Number(row.quantity) * Number(averageCost));
+    const positions = [];
+    for (const row of result.results || []) {
+      const ledger = row.instrument_id ? await replayLedger(env.TRADING_DB, row.instrument_id) : null;
+      const ledgerActive = Boolean(ledger && (ledger.openingBalance || ledger.transactionCount > 0));
+      const quantity = ledgerActive ? Number(ledger.quantity) : Number(row.quantity);
+      const averageCost = ledgerActive ? ledger.averageCost : (row.imported_average_cost ?? row.average_cost ?? null);
+      const investedValue = ledgerActive ? ledger.investedValue : (row.imported_invested_value ??
+        (averageCost == null ? null : quantity * Number(averageCost)));
       const eodLine = valuationByPosition.get(row.position_id);
       const closePrice = valuation
         ? (eodLine?.close_price == null ? null : Number(eodLine.close_price))
         : (row.closing_price == null ? null : Number(row.closing_price));
-      const marketValue = valuation
-        ? (eodLine?.market_value == null ? null : Number(eodLine.market_value))
-        : (row.market_value == null ? null : Number(row.market_value));
+      const marketValue = ledgerActive
+        ? (closePrice == null ? null : closePrice * quantity)
+        : (valuation
+          ? (eodLine?.market_value == null ? null : Number(eodLine.market_value))
+          : (row.market_value == null ? null : Number(row.market_value)));
       const pnl = investedValue == null || marketValue == null ? null : marketValue - Number(investedValue);
       const pnlPercent = pnl == null || Number(investedValue) === 0 ? null : pnl / Number(investedValue) * 100;
       return {
-        id: row.position_id, isin: row.isin, symbol: row.symbol, instrumentName: row.instrument_name,
-        quantity: row.quantity, averageCost, investedValue,
+        id: row.position_id, instrumentId: row.instrument_id || null, isin: row.isin, symbol: row.symbol, instrumentName: row.instrument_name,
+        quantity, averageCost, investedValue,
         closePrice, marketValue, pnl, pnlPercent,
+        realisedPnl: ledgerActive ? ledger.realisedPnl : null,
+        ledgerTransactionCount: ledgerActive ? ledger.transactionCount : 0,
+        ledgerOpeningBalance: ledgerActive ? ledger.openingBalance : null,
         priceDate: eodLine?.price_date || null,
         priceSource: valuation ? valuation.price_source : "statement_snapshot",
-        costBasisConfidence: row.cost_basis_confidence || (row.average_cost == null ? null : "statement"),
+        costBasisConfidence: ledgerActive && ledger.openingBalance
+          ? ledger.openingBalance.costBasisConfidence
+          : (row.cost_basis_confidence || (row.average_cost == null ? null : "statement")),
         costBasisReview: row.cost_basis_observation_id ? {
           status: row.cost_basis_review_status || "unreviewed",
           reviewer: row.cost_basis_review_reviewer || null,
@@ -142,7 +156,9 @@ export async function onRequestGet({ env, data }) {
           evidenceReference: row.cost_basis_review_evidence_reference || null,
           note: row.cost_basis_review_note || null
         } : null,
-        costBasisProvenance: row.cost_basis_provenance || (row.average_cost == null ? null : "statement"),
+        costBasisProvenance: ledgerActive && ledger.openingBalance
+          ? ledger.openingBalance.costBasisProvenance
+          : (row.cost_basis_provenance || (row.average_cost == null ? null : "statement")),
         costBasisSource: row.cost_basis_source_type ? {
           type: row.cost_basis_source_type, filename: row.cost_basis_source_filename,
           sha256: row.cost_basis_source_sha256, observedAt: row.cost_basis_observed_at,
@@ -151,10 +167,12 @@ export async function onRequestGet({ env, data }) {
         valuationStatus: row.valuation_status, assetClass: row.asset_class,
         sector: row.sector, sectorClassificationVersion: row.sector_classification_version, ownerClassification: row.owner_classification
       };
-    });
+      positions.push(position);
+    }
     const completeEod = Boolean(valuation && valuation.completeness_status === "complete" &&
-      Number(valuation.unresolved_position_count) === 0);
-    const portfolioTotal = completeEod ? Number(valuation.total_market_value) : null;
+      Number(valuation.unresolved_position_count) === 0 && positions.every((position) => position.marketValue != null));
+    const currentMarkedMarketValue = positions.reduce((sum, position) => sum + Number(position.marketValue || 0), 0);
+    const portfolioTotal = completeEod ? currentMarkedMarketValue : null;
     const allocationMap = new Map();
     for (const position of positions) {
       const amount = position.marketValue == null ? 0 : Number(position.marketValue);
@@ -251,6 +269,9 @@ export async function onRequestGet({ env, data }) {
         marketValue: marketValueWithCostBasis,
         pnl,
         pnlPercent: investedValue == null || investedValue === 0 ? null : pnl / investedValue * 100,
+        realisedPnl: positions.some((position) => position.realisedPnl != null)
+          ? positions.reduce((sum, position) => sum + Number(position.realisedPnl || 0), 0) : null,
+        realisedPnlPositionCount: positions.filter((position) => position.realisedPnl != null).length,
         confidence: costBasisConfidence,
         provenance: costBasisProvenanceValues.length === 1 ? costBasisProvenanceValues[0]
           : (costBasisProvenanceValues.length > 1 ? "mixed" : null),
