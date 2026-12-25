@@ -8,7 +8,14 @@ async function replayLedger(db, instrumentId) {
        FROM portfolio_transactions WHERE instrument_id = ?
       ORDER BY trade_timestamp, created_at, transaction_id`
   ).bind(instrumentId).all();
-  let quantity = 0, totalCost = 0, realisedPnl = 0;
+  const opening = await db.prepare(
+    `SELECT as_of_date,quantity,average_cost,cost_basis_provenance,cost_basis_confidence
+       FROM portfolio_opening_balances WHERE instrument_id=?
+      ORDER BY as_of_date,imported_at,opening_balance_id LIMIT 1`
+  ).bind(instrumentId).first();
+  let quantity = Number(opening?.quantity || 0);
+  let totalCost = opening?.average_cost == null ? 0 : quantity * Number(opening.average_cost);
+  let realisedPnl = 0;
   const transactions = rows.results || [];
   for (const tx of transactions) {
     const q = Number(tx.quantity), price = Number(tx.unit_price), charges = Number(tx.charges);
@@ -24,8 +31,12 @@ async function replayLedger(db, instrumentId) {
       if (quantity < EPSILON) { quantity = 0; totalCost = 0; }
     }
   }
-  return { quantity, averageCost: quantity > EPSILON ? totalCost / quantity : null,
-    investedValue: totalCost, realisedPnl, transactionCount: transactions.length };
+  return { quantity, averageCost: quantity > EPSILON && opening?.average_cost != null ? totalCost / quantity : null,
+    investedValue: opening?.average_cost == null && quantity > EPSILON ? null : totalCost,
+    realisedPnl, transactionCount: transactions.length,
+    openingBalance: opening ? { asOfDate: opening.as_of_date, quantity: Number(opening.quantity),
+      averageCost: opening.average_cost == null ? null : Number(opening.average_cost),
+      costBasisProvenance: opening.cost_basis_provenance, costBasisConfidence: opening.cost_basis_confidence } : null };
 }
 
 export async function onRequestPost({ request, env, data }) {
@@ -63,6 +74,9 @@ export async function onRequestPost({ request, env, data }) {
   let before;
   try { before = await replayLedger(env.TRADING_DB, body.instrumentId); }
   catch { return fail("ledger_integrity_error", 409); }
+  if (before.openingBalance && body.tradeTimestamp.slice(0,10) <= before.openingBalance.asOfDate) {
+    return fail("transaction_must_follow_opening_balance_date", 409);
+  }
   if (body.side === "sell" && body.quantity - before.quantity > EPSILON) {
     return Response.json({ error: "insufficient_quantity", availableQuantity: before.quantity }, { status: 409 });
   }
