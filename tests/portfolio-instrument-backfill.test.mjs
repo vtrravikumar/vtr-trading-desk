@@ -20,3 +20,23 @@ test("backfill returns empty safely when no opening snapshot exists",async()=>{
  const response=await onRequestPost(ctx()); const body=await response.json();
  assert.equal(response.status,404); assert.equal(body.error,"opening_snapshot_not_found");
 });
+
+test("unclassified opening asset is sent to provider instead of skipped",async()=>{
+ const writes=[];
+ const database={prepare(sql){return {values:[],bind(...v){this.values=v;return this;},
+  async first(){if(sql.includes("portfolio_snapshots"))return {snapshot_id:"snap-1"};
+   if(sql.includes("portfolio_instruments"))return {instrument_id:"instrument-1"};
+   if(sql.includes("portfolio_classification_observations"))return null;return null;},
+  async all(){return {results:[{isin:"INE002A01018",instrument_name:"TEST COMPANY",asset_class:"unclassified"}]};},
+  async run(){writes.push({sql,values:this.values});return {success:true};}
+ };}};
+ const original=globalThis.fetch;
+ globalThis.fetch=async()=>new Response(JSON.stringify({status:"success",data:{sector:"Financial Services",company_profile:"Test profile"}}),{status:200});
+ try{
+  const response=await onRequestPost({...ctx(),request:request(),env:{APP_ENV:"preview",TRADING_DB:database,UPSTOX_ANALYTICS_TOKEN:"test-token"}});
+  const body=await response.json();
+  assert.equal(response.status,200);assert.equal(body.processed,1);assert.equal(body.classified,1);
+  assert.equal(body.results[0].outcome,"success");assert.equal(body.results[0].sector,"Financial Services");
+  assert.equal(writes.length,2);
+ }finally{globalThis.fetch=original;}
+});
