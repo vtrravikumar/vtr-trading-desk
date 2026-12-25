@@ -5,7 +5,7 @@ import { onRequestGet } from "../functions/api/market-data/quotes.js";
 const makeRequest = (keys = "NSE_EQ|INE848E01016") => {
   const url = new URL("https://tradingpreview.vtrrk.in/api/market-data/quotes");
   url.searchParams.set("instrument_key", keys);
-  return new Request(url, { headers: { Origin: url.origin } });
+  return new Request(url, { headers: { Origin: url.origin, "Sec-Fetch-Site": "same-origin" } });
 };
 const identity = { identity: { email: "owner@example.test" } };
 
@@ -17,9 +17,12 @@ test("Upstox live quotes use the same explicit feature flag in Preview and Produ
     response = await onRequestGet({ request: makeRequest(), env: { APP_ENV, ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: {} });
     assert.equal(response.status, 401);
     const request = makeRequest();
-    const crossOrigin = new Request(request, { headers: { Origin: "https://attacker.example" } });
+    const crossOrigin = new Request(request, { headers: { Origin: "https://attacker.example", "Sec-Fetch-Site": "same-origin" } });
     response = await onRequestGet({ request: crossOrigin, env: { APP_ENV, ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: identity });
     assert.equal(response.status, 403);
+    const noOrigin = new Request(makeRequest(), { headers: { "Sec-Fetch-Site": "same-origin" } });
+    response = await onRequestGet({ request: noOrigin, env: { APP_ENV, ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: identity });
+    assert.equal(response.status, 503); // same-origin passed; missing token stops the request.
   }
 });
 
