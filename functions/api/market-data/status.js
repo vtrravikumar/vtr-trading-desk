@@ -15,7 +15,7 @@ export async function onRequestGet({ env, data }) {
     environment: env.APP_ENV || "unknown",
     capabilities: {
       historicalCandles: env.APP_ENV === "preview" ? "preview_eod_validation_enabled" : "not_enabled",
-      quotes: env.APP_ENV === "production" && env.ENABLE_UPSTOX_LIVE_QUOTES === "true" ? "production_flag_enabled" : "production_only_disabled",
+      quotes: env.ENABLE_UPSTOX_LIVE_QUOTES === "true" ? "enabled" : "disabled",
       accountData: "not_in_scope",
       orderExecution: "not_supported"
     },
