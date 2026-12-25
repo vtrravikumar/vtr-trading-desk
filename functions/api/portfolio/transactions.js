@@ -14,24 +14,29 @@ async function replayLedger(db, instrumentId) {
       ORDER BY as_of_date,imported_at,opening_balance_id LIMIT 1`
   ).bind(instrumentId).first();
   let quantity = Number(opening?.quantity || 0);
-  let totalCost = opening?.average_cost == null ? 0 : quantity * Number(opening.average_cost);
-  let realisedPnl = 0;
+  const costKnown = !opening || opening.average_cost != null;
+  let totalCost = costKnown && opening?.average_cost != null
+    ? quantity * Number(opening.average_cost) : 0;
+  // Unknown opening cost must remain unknown: never manufacture realised P&L
+  // by treating an absent basis as zero when subsequent sells are replayed.
+  let realisedPnl = costKnown ? 0 : null;
   const transactions = rows.results || [];
   for (const tx of transactions) {
     const q = Number(tx.quantity), price = Number(tx.unit_price), charges = Number(tx.charges);
     if (tx.side === "buy") {
       quantity += q;
-      totalCost += q * price + charges;
+      if (costKnown) totalCost += q * price + charges;
     } else {
       if (q - quantity > EPSILON) throw new Error("ledger_overdrawn");
-      const averageCost = quantity > EPSILON ? totalCost / quantity : 0;
-      realisedPnl += q * (price - averageCost) - charges;
-      totalCost -= q * averageCost;
+      const averageCost = costKnown && quantity > EPSILON ? totalCost / quantity : null;
+      if (realisedPnl != null && averageCost != null) {
+        realisedPnl += q * (price - averageCost) - charges;
+      }
+      if (costKnown && averageCost != null) totalCost -= q * averageCost;
       quantity -= q;
-      if (quantity < EPSILON) { quantity = 0; totalCost = 0; }
+      if (quantity < EPSILON) { quantity = 0; if (costKnown) totalCost = 0; }
     }
   }
-  const costKnown = !opening || opening.average_cost != null;
   return { quantity, averageCost: quantity > EPSILON && costKnown ? totalCost / quantity : null,
     investedValue: costKnown ? totalCost : null,
     realisedPnl, transactionCount: transactions.length,

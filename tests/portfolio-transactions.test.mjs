@@ -73,3 +73,36 @@ test("opening balance seeds sell quantity and preserves unverified cost basis",a
  const response=await onRequestPost(ctx(database,{request:req({...body,side:"sell",quantity:5,unitPrice:120,tradeTimestamp:"2026-12-24T12:00:00+05:30",idempotencyKey:"sell-from-open-001"})}));
  const result=await response.json();assert.equal(response.status,201);assert.equal(result.position.quantity,15);assert.equal(result.position.averageCost,100);assert.equal(result.position.realisedPnl,80);assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
 });
+
+
+test("moving weighted average includes buy and sell charges in realised P&L",async()=>{
+ const opening={as_of_date:"2026-12-23",quantity:20,average_cost:100,cost_basis_provenance:"provider_ai_analysis",cost_basis_confidence:"unverified"};
+ const database=makeDb({opening});
+ const buy=await onRequestPost(ctx(database,{request:req({...body,side:"buy",quantity:10,unitPrice:130,charges:30,tradeTimestamp:"2026-12-24T12:00:00+05:30",idempotencyKey:"weighted-buy-01"})}));
+ const bought=await buy.json();
+ assert.equal(buy.status,201);
+ assert.equal(bought.position.quantity,30);
+ assert.equal(bought.position.investedValue,3330);
+ assert.equal(bought.position.averageCost,111);
+ const sell=await onRequestPost(ctx(database,{request:req({...body,side:"sell",quantity:5,unitPrice:120,charges:10,tradeTimestamp:"2026-12-25T12:00:00+05:30",idempotencyKey:"weighted-sell-01"})}));
+ const sold=await sell.json();
+ assert.equal(sell.status,201);
+ assert.equal(sold.position.quantity,25);
+ assert.equal(sold.position.averageCost,111);
+ assert.equal(sold.position.investedValue,2775);
+ assert.equal(sold.position.realisedPnl,35);
+ assert.equal(sold.position.transactionCount,2);
+});
+
+test("unknown opening cost basis never produces fabricated average cost or realised P&L",async()=>{
+ const opening={as_of_date:"2026-12-23",quantity:10,average_cost:null,cost_basis_provenance:"provider_statement_missing",cost_basis_confidence:"unverified"};
+ const database=makeDb({opening});
+ const response=await onRequestPost(ctx(database,{request:req({...body,side:"sell",quantity:2,unitPrice:150,charges:5,tradeTimestamp:"2026-12-24T12:00:00+05:30",idempotencyKey:"unknown-basis-sell"})}));
+ const result=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(result.position.quantity,8);
+ assert.equal(result.position.averageCost,null);
+ assert.equal(result.position.investedValue,null);
+ assert.equal(result.position.realisedPnl,null);
+ assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
+});
