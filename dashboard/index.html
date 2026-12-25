@@ -260,11 +260,12 @@ async function refreshInvestmentPortfolio(){
   if(data.status==='empty'){message.textContent='No holdings imported yet.';document.getElementById('portfolio-value').textContent='—';document.getElementById('portfolio-value-note').textContent='Awaiting verified statement';document.getElementById('portfolio-completeness').textContent='—';return;}
   if(data.status==='unavailable')throw new Error(data.message||'Portfolio data unavailable');
   const valuation=data.valuation;
-  const eodComplete=Boolean(valuation&&valuation.status==='complete'&&valuation.unresolvedPositionCount===0);
-  asof.textContent=valuation?'EOD date · '+valuation.date+' · Statement · '+data.snapshot.valuationDate:'Statement date · '+data.snapshot.valuationDate;
+  const analytics=data.portfolioAnalytics||{};
+  const eodComplete=Boolean(valuation&&valuation.status==='complete'&&valuation.unresolvedPositionCount===0&&analytics.status==='complete');
+  asof.textContent=valuation?'EOD date · '+valuation.date+' · Opening statement · '+data.snapshot.valuationDate:'Statement date · '+data.snapshot.valuationDate;
   document.getElementById('portfolio-value').textContent=eodComplete?money(valuation.totalMarketValue):'—';
   document.getElementById('portfolio-value-note').textContent=valuation
-    ? (eodComplete?'NSE final Bhavcopy · '+valuation.valuedPositionCount+'/'+data.positionCount+' positions':'EOD valuation incomplete · '+valuation.valuedPositionCount+'/'+data.positionCount+' valued')
+    ? (eodComplete?'NSE final Bhavcopy · ledger-adjusted quantities · '+valuation.valuedPositionCount+'/'+data.positionCount+' positions':'EOD valuation incomplete · '+valuation.valuedPositionCount+'/'+data.positionCount+' valued')
     : 'No persisted NSE EOD valuation yet';
   const basis=data.costBasis||{},coverage=basis.matchedPositions||0;
   const confidenceCounts=basis.confidenceCounts||{};
@@ -274,7 +275,8 @@ async function refreshInvestmentPortfolio(){
   document.getElementById('portfolio-cost').textContent=basis.investedValue==null?'—':money(basis.investedValue);
   document.getElementById('portfolio-cost-note').textContent=coverage+'/'+data.positionCount+' positions · '+confidenceLabel+' confidence · '+confidenceSummary;
   document.getElementById('portfolio-pnl').textContent=basis.pnl==null?'—':signedMoney(basis.pnl);
-  document.getElementById('portfolio-pnl-note').textContent=basis.pnl==null?'Awaiting complete cost basis':percent(basis.pnlPercent)+' return · '+coverage+'/'+data.positionCount+' positions · '+(provisional?'PROVISIONAL · ':'')+confidenceLabel+' cost basis';
+  const realisedNote=basis.realisedPnl==null?'':' · Realised '+signedMoney(basis.realisedPnl);
+  document.getElementById('portfolio-pnl-note').textContent=(basis.pnl==null?'Awaiting complete cost basis':percent(basis.pnlPercent)+' unrealised · '+coverage+'/'+data.positionCount+' positions · '+(provisional?'PROVISIONAL · ':'')+confidenceLabel+' cost basis')+realisedNote;
   const valued=valuation?.valuedPositionCount||0;
   document.getElementById('portfolio-completeness').textContent=valuation?(valued+'/'+data.positionCount):'—';
   document.getElementById('portfolio-completeness-note').textContent=valuation
@@ -282,7 +284,6 @@ async function refreshInvestmentPortfolio(){
     : 'Awaiting persisted NSE EOD valuation';
   message.textContent=(valuation?'EOD '+valuation.date+' · '+valuation.source+' · '+(eodComplete?'complete valuation':'incomplete valuation'):'No EOD valuation available; statement snapshot retained for reference')
     +' · '+coverage+'/'+data.positionCount+' cost bases matched · '+(basis.confidence==='unverified'?'AI-derived cost basis':'cost basis statement sourced');
-  const analytics=data.portfolioAnalytics||{};
   const allocationNode=document.getElementById('asset-allocation-rows');
   allocationNode.innerHTML='';
   for(const bucket of (analytics.assetAllocation||[])){
