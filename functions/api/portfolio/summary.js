@@ -17,6 +17,47 @@ export async function onRequestGet({ env, data }) {
     const result = await env.TRADING_DB.prepare(
       `SELECT p.position_id, p.isin, p.symbol, p.instrument_name, p.quantity, p.average_cost,
               p.closing_price, p.market_value, p.valuation_status, p.asset_class, p.sector, p.sector_classification_version, p.owner_classification,
+              (SELECT c.observation_id
+                 FROM portfolio_cost_basis_observations c
+                 JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1) AS cost_basis_observation_id,
+              (SELECT r.review_status FROM portfolio_cost_basis_reviews r
+                WHERE r.observation_id = (SELECT c.observation_id FROM portfolio_cost_basis_observations c
+                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                  WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                  ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1)
+                ORDER BY r.reviewed_at DESC, r.review_id DESC LIMIT 1) AS cost_basis_review_status,
+              (SELECT r.reviewer FROM portfolio_cost_basis_reviews r
+                WHERE r.observation_id = (SELECT c.observation_id FROM portfolio_cost_basis_observations c
+                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                  WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                  ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1)
+                ORDER BY r.reviewed_at DESC, r.review_id DESC LIMIT 1) AS cost_basis_review_reviewer,
+              (SELECT r.reviewed_at FROM portfolio_cost_basis_reviews r
+                WHERE r.observation_id = (SELECT c.observation_id FROM portfolio_cost_basis_observations c
+                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                  WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                  ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1)
+                ORDER BY r.reviewed_at DESC, r.review_id DESC LIMIT 1) AS cost_basis_reviewed_at,
+              (SELECT r.evidence_type FROM portfolio_cost_basis_reviews r
+                WHERE r.observation_id = (SELECT c.observation_id FROM portfolio_cost_basis_observations c
+                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                  WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                  ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1)
+                ORDER BY r.reviewed_at DESC, r.review_id DESC LIMIT 1) AS cost_basis_review_evidence_type,
+              (SELECT r.evidence_reference FROM portfolio_cost_basis_reviews r
+                WHERE r.observation_id = (SELECT c.observation_id FROM portfolio_cost_basis_observations c
+                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                  WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                  ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1)
+                ORDER BY r.reviewed_at DESC, r.review_id DESC LIMIT 1) AS cost_basis_review_evidence_reference,
+              (SELECT r.note FROM portfolio_cost_basis_reviews r
+                WHERE r.observation_id = (SELECT c.observation_id FROM portfolio_cost_basis_observations c
+                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
+                  WHERE c.snapshot_id = p.snapshot_id AND c.position_id = p.position_id
+                  ORDER BY a.ingested_at DESC, c.observation_id DESC LIMIT 1)
+                ORDER BY r.reviewed_at DESC, r.review_id DESC LIMIT 1) AS cost_basis_review_note,
               (SELECT c.average_cost
                  FROM portfolio_cost_basis_observations c
                  JOIN portfolio_source_artifacts a ON a.artifact_id = c.artifact_id
@@ -93,6 +134,14 @@ export async function onRequestGet({ env, data }) {
         priceDate: eodLine?.price_date || null,
         priceSource: valuation ? valuation.price_source : "statement_snapshot",
         costBasisConfidence: row.cost_basis_confidence || (row.average_cost == null ? null : "statement"),
+        costBasisReview: row.cost_basis_observation_id ? {
+          status: row.cost_basis_review_status || "unreviewed",
+          reviewer: row.cost_basis_review_reviewer || null,
+          reviewedAt: row.cost_basis_reviewed_at || null,
+          evidenceType: row.cost_basis_review_evidence_type || null,
+          evidenceReference: row.cost_basis_review_evidence_reference || null,
+          note: row.cost_basis_review_note || null
+        } : null,
         costBasisProvenance: row.cost_basis_provenance || (row.average_cost == null ? null : "statement"),
         costBasisSource: row.cost_basis_source_type ? {
           type: row.cost_basis_source_type, filename: row.cost_basis_source_filename,
