@@ -12,9 +12,10 @@ export async function onRequestGet({ env, data }) {
     credentialConfigured: configured,
     connected: false,
     mode: "read_only_market_data",
+    environment: env.APP_ENV || "unknown",
     capabilities: {
-      historicalCandles: "pending_live_validation",
-      quotes: "not_enabled",
+      historicalCandles: env.APP_ENV === "preview" ? "preview_eod_validation_enabled" : "not_enabled",
+      quotes: env.APP_ENV === "production" && env.ENABLE_UPSTOX_LIVE_QUOTES === "true" ? "production_flag_enabled" : "production_only_disabled",
       accountData: "not_in_scope",
       orderExecution: "not_supported"
     },
