@@ -24,8 +24,8 @@ test("Upstox live quotes use the same explicit feature flag in Preview and Produ
 });
 
 test("Upstox quote route validates keys and requires the Analytics Token", async () => {
-  let response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "preview", ENABLE_UPSTOX_LIVE_QUOTES: "true", UPSTOX_ANALYTICS_TOKEN: "secret" }, data: identity });
-  assert.equal(response.status, 400);
+  let response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "preview", ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: identity });
+  assert.equal(response.status, 503);
   response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: identity });
   assert.equal(response.status, 503);
   response = await onRequestGet({
