@@ -21,6 +21,7 @@
 .cost-basis-legend .cost-basis-tag{font-size:10px;padding:3px 7px}
 .eod-marquee{margin:0 0 10px;background:#101b2b;border:1px solid #263b56;border-radius:13px;overflow:hidden}
 .eod-marquee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #26364d;flex-wrap:wrap}.eod-marquee-controls{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}.eod-speed-slider{width:112px;accent-color:var(--blue);cursor:pointer}.eod-speed-value{min-width:48px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}.eod-marquee-hint{font-size:10px;color:var(--muted)}
+.eod-view-button{border:1px solid #41638a;background:#17283d;color:#a9c9f5;border-radius:14px;padding:3px 9px;font-size:10px;cursor:pointer}.eod-view-button.active{background:#294c70;color:#fff;border-color:#76a9fa}.eod-view-button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .eod-marquee-title{font-weight:700}.eod-marquee-meta{font-size:11px;color:var(--muted)}
 .eod-marquee-track{display:flex;overflow:hidden;white-space:nowrap}
 .eod-marquee-items{display:flex;align-items:center;flex:none;min-width:max-content;animation:eod-scroll 3600s linear infinite;will-change:transform}
@@ -43,7 +44,7 @@
 <section id="investment">
 <p class="desk-note">Long-term portfolio oversight · Read-only · HDFC statement values with separately sourced cost-basis observations and explicit confidence labels.</p>
 <div class="eod-marquee" id="eod-marquee" aria-label="Verified NSE equity end-of-day market prices">
- <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><div class="eod-marquee-controls"><label for="eod-speed-slider">Speed</label><span>Slow</span><input id="eod-speed-slider" class="eod-speed-slider" type="range" min="8" max="72" step="2" value="18" aria-label="Ticker speed from slow to fast"><span>Fast</span><output id="eod-speed-value" class="eod-speed-value" for="eod-speed-slider">18 px/s</output></div><span class="eod-marquee-hint">Hover to pause</span></div>
+ <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><div class="eod-marquee-controls"><span>View</span><button type="button" class="eod-view-button active" data-eod-view="all" aria-pressed="true">All</button><button type="button" class="eod-view-button" data-eod-view="holdings" aria-pressed="false">Holdings</button><span id="eod-live-state" class="eod-marquee-meta">EOD only</span></div><div class="eod-marquee-controls"><label for="eod-speed-slider">Speed</label><span>Slow</span><input id="eod-speed-slider" class="eod-speed-slider" type="range" min="8" max="72" step="2" value="18" aria-label="Ticker speed from slow to fast"><span>Fast</span><output id="eod-speed-value" class="eod-speed-value" for="eod-speed-slider">18 px/s</output></div><span class="eod-marquee-hint">Hover to pause</span></div>
  <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div></div></div>
 </div>
 <div class="grid">
@@ -321,41 +322,82 @@ function applyEodMarqueeSpeed(){
  if(eodMarqueeCycleWidth>0)track.style.animationDuration=Math.max(45,eodMarqueeCycleWidth/speed)+'s';
 }
 eodSpeedSlider.addEventListener('input',applyEodMarqueeSpeed);
-async function refreshEodMarquee(){
+let eodMarqueeData=null;
+let eodMarqueeView='all';
+let upstoxQuotesByIsin=new Map();
+let upstoxLiveEnabled=false;
+let upstoxLastReceivedAt=null;
+const eodMoney=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function setEodMarqueeView(view){
+ eodMarqueeView=view==='holdings'?'holdings':'all';
+ document.querySelectorAll('[data-eod-view]').forEach(button=>{
+  const active=button.dataset.eodView===eodMarqueeView;
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+ });
+ renderEodMarquee();
+}
+document.querySelectorAll('[data-eod-view]').forEach(button=>button.addEventListener('click',()=>setEodMarqueeView(button.dataset.eodView)));
+async function refreshUpstoxHoldingQuotes(){
+ upstoxQuotesByIsin=new Map();upstoxLastReceivedAt=null;
+ if(!upstoxLiveEnabled)return;
+ const positions=window.__vtrPortfolioPositions||[];
+ const keys=[...new Set(positions.filter(p=>p.isin&&p.quantity>0).map(p=>'NSE_EQ|'+p.isin))];
+ if(!keys.length)return;
+ if(keys.length>50){document.getElementById('eod-live-state').textContent='Live holdings exceed one quote batch';return;}
+ const params=new URLSearchParams({instrument_key:keys.join(',')});
+ const response=await fetch('/api/market-data/quotes?'+params,{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
+ if(!response.ok)throw new Error('Upstox live quote request failed ('+response.status+')');
+ const body=await response.json();
+ for(const quote of body.quotes||[])upstoxQuotesByIsin.set(quote.instrumentKey.split('|')[1],quote);
+ upstoxLastReceivedAt=body.receivedAt||null;
+}
+function renderEodMarquee(){
  const meta=document.getElementById('eod-marquee-meta'),track=document.getElementById('eod-marquee-items');
+ const data=eodMarqueeData;
+ if(!data?.marketRows?.length){meta.textContent='Awaiting market-wide NSE EQ EOD import';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices available.</span></div>';return;}
+ const rows=eodMarqueeView==='holdings'?(data.marketRows.filter(item=>item.isPortfolio)):data.marketRows;
+ if(!rows.length){meta.textContent='No holdings match the latest NSE EQ market data';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No matched holdings to display.</span></div>';return;}
+ const liveCount=rows.filter(item=>upstoxQuotesByIsin.has(item.isin)).length;
+ meta.textContent=(eodMarqueeView==='holdings'?'HOLDINGS · '+rows.length+' positions':'ALL NSE EQ · '+data.market.count+' stocks')+' · EOD '+data.market.date+(liveCount?' · '+liveCount+' live':'');
+ document.getElementById('eod-live-state').textContent=upstoxLiveEnabled?(upstoxLastReceivedAt?'LIVE · '+new Date(upstoxLastReceivedAt).toLocaleTimeString('en-IN'):'Live enabled · awaiting quotes'):'Live quotes disabled';
+ const fragment=document.createDocumentFragment();
+ for(const item of rows){
+  const quote=upstoxQuotesByIsin.get(item.isin);
+  const priceValue=quote?.lastPrice??item.closePrice;
+  const previous=quote?.previousClose??item.previousClose;
+  const change=previous==null?null:priceValue-previous;
+  const changePercent=previous==null||!previous?null:change/previous*100;
+  const node=document.createElement('div');node.className='eod-marquee-item'+(item.isPortfolio?' portfolio-holding':'');
+  const symbol=document.createElement('span');symbol.className='eod-marquee-symbol';symbol.textContent=item.symbol;
+  const price=document.createElement('span');price.className='eod-marquee-price';price.textContent=eodMoney(priceValue);
+  const changeNode=document.createElement('span');changeNode.className='eod-marquee-change';
+  if(change==null)changeNode.textContent='Change n/a';
+  else{changeNode.textContent=(change>=0?'▲ +':'▼ −')+eodMoney(Math.abs(change))+' ('+(change>=0?'+':'')+changePercent.toFixed(2)+'%)';changeNode.classList.add(change>=0?'green':'red');}
+  node.append(symbol,price,changeNode);
+  const flag=document.createElement('span');flag.className='eod-marquee-flag';flag.textContent=quote?'LIVE':item.isPortfolio?'HELD':'EOD';node.append(flag);
+  fragment.append(node);
+ }
+ track.replaceChildren(fragment);
+ if(rows.length>1){
+  for(const item of [...track.children])track.append(item.cloneNode(true));
+  requestAnimationFrame(()=>{eodMarqueeCycleWidth=track.scrollWidth/2;applyEodMarqueeSpeed();});
+ }else{eodMarqueeCycleWidth=0;track.style.animationDuration='';}
+}
+async function refreshEodMarquee(){
+ const meta=document.getElementById('eod-marquee-meta');
  try{
-  const response=await fetch('/api/portfolio/eod-marquee',{headers:{Accept:'application/json'},cache:'no-store'});
+  const response=await fetch('/api/portfolio/eod-marquee',{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
   if(response.status===401||response.status===403){meta.textContent='Owner sign-in required';return;}
   if(!response.ok)throw new Error('EOD market data unavailable');
-  const data=await response.json();
-  if(!data.marketRows?.length){meta.textContent='Awaiting market-wide NSE EQ EOD import';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div>';return;}
-  meta.textContent='EOD · '+data.market.date+' · '+data.market.count.toLocaleString('en-IN')+' NSE EQ stocks · '+data.market.portfolioCount+' EQ portfolio matches highlighted';
-  const money=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const fragment=document.createDocumentFragment();
-  for(const item of data.marketRows){
-   const node=document.createElement('div');node.className='eod-marquee-item'+(item.isPortfolio?' portfolio-holding':'');
-   const symbol=document.createElement('span');symbol.className='eod-marquee-symbol';symbol.textContent=item.symbol;
-   const price=document.createElement('span');price.className='eod-marquee-price';price.textContent=money(item.closePrice);
-   const change=document.createElement('span');change.className='eod-marquee-change';
-   if(item.change==null){change.textContent='Change n/a';}
-   else{change.textContent=(item.change>=0?'▲ +':'▼ −')+money(Math.abs(item.change))+' ('+(item.change>=0?'+':'')+Number(item.changePercent).toFixed(2)+'%)';change.classList.add(item.change>=0?'green':'red');}
-   node.append(symbol,price,change);
-   if(item.isPortfolio){const flag=document.createElement('span');flag.className='eod-marquee-flag';flag.textContent='HELD';node.append(flag);}
-   fragment.append(node);
-  }
-  track.replaceChildren(fragment);
-  if(data.marketRows.length>1){
-   const firstItems=[...track.children];
-   for(const item of firstItems)track.append(item.cloneNode(true));
-   // The animation moves the duplicated track by exactly half its width.
-   // Set duration on the animated element itself so the CSS always receives it.
-   requestAnimationFrame(()=>{
-    eodMarqueeCycleWidth=track.scrollWidth/2;
-    applyEodMarqueeSpeed();
-   });
-  }
+  eodMarqueeData=await response.json();
+  const statusResponse=await fetch('/api/market-data/status',{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
+  if(statusResponse.ok){const status=await statusResponse.json();upstoxLiveEnabled=status.capabilities?.quotes==='enabled'&&status.credentialConfigured===true;}
+  if(upstoxLiveEnabled){try{await refreshUpstoxHoldingQuotes();}catch(error){document.getElementById('eod-live-state').textContent='Live quote unavailable · EOD retained';}}
+  renderEodMarquee();
  }catch(error){meta.textContent='NSE EOD ticker unavailable';}
 }
+
 refreshEodMarquee();
 
 Promise.all([fetch('/VERSION',{credentials:'same-origin',cache:'no-store'}),fetch('/build-meta.json',{credentials:'same-origin',cache:'no-store'})]).then(async([versionResponse,buildResponse])=>{if(!versionResponse.ok||!buildResponse.ok)throw new Error('Build identity unavailable');const version=(await versionResponse.text()).trim();const info=await buildResponse.json();if(!/^\d+\.\d+\.\d+$/.test(version))throw new Error('Invalid application version');const envLabel=info.environment==='production'?'PRODUCTION':'PREVIEW';const shortSha=String(info.commit||'').slice(0,7);document.title=envLabel+' · VTR Trading Desk';document.querySelector('link[rel=icon]').href=info.environment==='production'?'/favicon-production.svg':'/favicon.svg';document.getElementById('build-label').textContent=envLabel+' · v'+version+' · '+(shortSha||'build identity unavailable');}).catch(()=>{document.getElementById('build-label').textContent=(isProduction?'PRODUCTION':'PREVIEW')+' · v0.1.0 · build identity unavailable';});
