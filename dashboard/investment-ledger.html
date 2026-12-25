@@ -6,6 +6,7 @@
 </style></head><body><main class="wrap">
 <header class="top"><div><h1>Investment Ledger</h1><div class="muted">Preview · Immutable transaction journal · Moving weighted-average cost</div></div><a href="/" style="color:var(--blue)">← Dashboard</a></header>
 <section class="panel"><h2>Ledger overview</h2><div class="cards"><div class="metric"><span class="muted">Registered instruments</span><b id="count">—</b></div><div class="metric"><span class="muted">Open ledger positions</span><b id="open">—</b></div><div class="metric"><span class="muted">Realised P&amp;L</span><b id="realised">—</b></div></div><p class="muted">Opening HDFC statement holdings remain the authoritative opening snapshot. This ledger records transactions entered from the point of adoption; it does not fabricate historical trades.</p></section>
+<section class="panel"><h2>Opening balance</h2><p class="muted">Import the latest reconciled HDFC statement snapshot once as the ledger starting point. Existing AI-derived cost basis remains explicitly unverified; no historical trades are fabricated.</p><div class="actions"><button id="import-opening">Import latest HDFC opening balance</button><span id="opening-info" class="muted">Checking opening snapshot…</span></div><div id="opening-status" class="status" role="status">No opening balance imported by this workflow yet.</div></section>
 <section class="panel"><h2>Add instrument</h2><form id="instrument-form"><div class="grid">
 <div class="field"><label for="isin">ISIN *</label><input id="isin" name="isin" required maxlength="12" placeholder="INE..."></div>
 <div class="field"><label for="symbol">NSE symbol</label><input id="symbol" name="symbol" maxlength="40"></div>
@@ -62,6 +63,8 @@ async function refresh(){
   message('instrument-status',ins.count+' instruments loaded. Provider classification is displayed separately from official NSE classification.','ok');
  }catch(e){message('instrument-status',e.message,'error');message('transaction-status','Sign in via Cloudflare Access, then reload.','error');}
 }
+async function loadOpening(){try{const r=await api('/api/portfolio/opening-balance');const s=r.latestSnapshot;if(!s){$('opening-info').textContent='No statement snapshot available';$('import-opening').disabled=true;return}const imported=Number(s.imported_count||0);$('opening-info').textContent=s.valuation_date+' · '+s.position_count+' positions · '+imported+' imported';$('import-opening').disabled=imported>0;$('import-opening').textContent=imported>0?'Opening balance already imported':'Import latest HDFC opening balance'}catch(e){$('opening-info').textContent=e.message;$('import-opening').disabled=true}}
+$('import-opening').addEventListener('click',async()=>{const button=$('import-opening');button.disabled=true;try{const r=await api('/api/portfolio/opening-balance');const s=r.latestSnapshot;if(!s)throw Error('No opening snapshot available');if(Number(s.imported_count)>0)throw Error('This snapshot is already imported');if(!confirm('Import '+s.position_count+' positions from the HDFC snapshot dated '+s.valuation_date+' as the ledger opening balance? Cost-basis confidence will be preserved. No historical trades will be created.'))return;const result=await api('/api/portfolio/opening-balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshotId:s.snapshot_id})});message('opening-status','Opening balance imported: '+result.positionsImported+' positions · '+result.asOfDate+'. Cost-basis confidence: '+JSON.stringify(result.costBasisConfidenceCounts),'ok');await refresh();await loadOpening()}catch(e){message('opening-status',e.message,'error')}finally{await loadOpening()}});
 $('instrument-form').addEventListener('submit',async e=>{
  e.preventDefault();const button=$('add-instrument');button.disabled=true;
  try{const body={isin:$('isin').value.trim().toUpperCase(),symbol:$('symbol').value.trim()||null,instrumentName:$('instrumentName').value.trim()||null,assetClass:$('assetClass').value};
@@ -91,5 +94,5 @@ $('asset-review-form').addEventListener('submit',async e=>{
  }catch(err){message('transaction-status',err.message,'error');}finally{button.disabled=false;}
 });
 const now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());$('tradeTimestamp').value=now.toISOString().slice(0,16);
-refresh();
+refresh();loadOpening();
 </script></body></html>

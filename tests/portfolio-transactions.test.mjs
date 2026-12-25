@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequestPost, onRequestGet } from "../functions/api/portfolio/transactions.js";
 
-function makeDb({instrument=true,transactions=[]}={}) {
+function makeDb({instrument=true,transactions=[],opening=null}={}) {
  const writes=[]; const txs=[...transactions];
  return {writes,prepare(sql){return {values:[],bind(...v){this.values=v;return this;},
   async first(){
    if(sql.includes("idempotency_key")) { const row=txs.find(x=>x.idempotency_key===this.values[0]); return row?{transaction_id:row.transaction_id}:null; }
+   if(sql.includes("FROM portfolio_opening_balances")) return opening;
    if(sql.includes("FROM portfolio_instruments")) return instrument?{instrument_id:this.values[0]}:null;
    return null;
   },
@@ -58,4 +59,17 @@ test("GET returns only derived instrument positions",async()=>{
  const database=makeDb();
  const response=await onRequestGet(ctx(database)); const result=await response.json();
  assert.equal(response.status,200); assert.equal(result.status,"ok"); assert.deepEqual(result.positions,[]);
+});
+
+test("opening balance transaction date boundary is enforced",async()=>{
+ const opening={as_of_date:"2026-12-23",quantity:20,average_cost:100,cost_basis_provenance:"provider_ai_analysis",cost_basis_confidence:"unverified"};
+ const database=makeDb({opening});
+ const response=await onRequestPost(ctx(database,{request:req({...body,tradeTimestamp:"2026-12-23T12:00:00+05:30"})}));
+ const result=await response.json();assert.equal(response.status,409);assert.equal(result.error,"transaction_must_follow_opening_balance_date");assert.equal(database.writes.length,0);
+});
+test("opening balance seeds sell quantity and preserves unverified cost basis",async()=>{
+ const opening={as_of_date:"2026-12-23",quantity:20,average_cost:100,cost_basis_provenance:"provider_ai_analysis",cost_basis_confidence:"unverified"};
+ const database=makeDb({opening});
+ const response=await onRequestPost(ctx(database,{request:req({...body,side:"sell",quantity:5,unitPrice:120,tradeTimestamp:"2026-12-24T12:00:00+05:30",idempotencyKey:"sell-from-open-001"})}));
+ const result=await response.json();assert.equal(response.status,201);assert.equal(result.position.quantity,15);assert.equal(result.position.averageCost,100);assert.equal(result.position.realisedPnl,80);assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
 });

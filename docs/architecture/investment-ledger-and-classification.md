@@ -1,6 +1,6 @@
 # Investment instrument, transaction and classification model
 
-**Status:** Approved architecture; implementation pending  
+**Status:** Partially implemented in Preview; opening-balance integration PR in progress  
 **Environment:** Preview-first  
 **Decision date:** 2026-12-25
 
@@ -58,8 +58,8 @@ Corrections use a compensating/reversal transaction with an audit reference; exi
 
 1. Instrument master and append-only classification observations, including a Preview-only Upstox profile adapter and deterministic mocked tests.
 2. Append-only transaction schema and transaction APIs with validation/idempotency.
-3. Derived holdings/accounting projection and reconciliation against the opening snapshot.
-4. Add holding-entry workflow to the Investment Desk; classification is fetched once at instrument creation and displayed with provenance.
+3. Import the opening snapshot once into an append-only opening-balance table; seed weighted-average ledger replay from those balances while preserving original cost-basis provenance and confidence.
+4. Integrate ledger-derived quantity/cost/P&L with the main Investment Desk summary and valuation pipeline; classification is fetched once at instrument creation and displayed with provenance.
 5. Backfill existing 19 instruments through an explicit Preview-only owner-triggered job after endpoint response and entitlement are validated. No synthetic classification values.
 6. Reconcile classification coverage and sector concentration calculations. Unknown exposure remains visible.
 
