@@ -187,18 +187,19 @@ export async function onRequestGet({ env, data }) {
     for (const instrument of ledgerInstruments.results || []) {
       if (!instrument.instrument_id || includedInstrumentIds.has(instrument.instrument_id)) continue;
       const ledger = await replayLedger(env.TRADING_DB, instrument.instrument_id);
-      if (ledger.quantity <= 1e-8) continue;
+      const closed = ledger.quantity <= 1e-8;
+      if (closed && ledger.transactionCount === 0) continue;
       positions.push({
         id: null, instrumentId: instrument.instrument_id, isin: instrument.isin,
         symbol: instrument.symbol, instrumentName: instrument.instrument_name,
         quantity: ledger.quantity, averageCost: ledger.averageCost, investedValue: ledger.investedValue,
-        closePrice: null, marketValue: null, pnl: null, pnlPercent: null,
+        closePrice: null, marketValue: closed ? 0 : null, pnl: null, pnlPercent: null,
         realisedPnl: ledger.realisedPnl, ledgerTransactionCount: ledger.transactionCount,
         ledgerOpeningBalance: ledger.openingBalance, priceDate: null, priceSource: null,
         costBasisConfidence: ledger.openingBalance?.costBasisConfidence || null,
         costBasisReview: null,
         costBasisProvenance: ledger.openingBalance?.costBasisProvenance || null,
-        costBasisSource: null, valuationStatus: "unvalued_ledger_position",
+        costBasisSource: null, valuationStatus: closed ? "closed_ledger_position" : "unvalued_ledger_position",
         assetClass: instrument.asset_class, sector: instrument.sector,
         sectorClassificationVersion: null, ownerClassification: null
       });
@@ -254,7 +255,7 @@ export async function onRequestGet({ env, data }) {
         isin: position.isin, marketValue: Number(position.marketValue),
         percentage: portfolioTotal > 0 ? Number(position.marketValue) / portfolioTotal * 100 : null
       })).sort((a, b) => b.marketValue - a.marketValue);
-    const costedPositions = positions.filter((position) => position.investedValue != null && position.marketValue != null);
+    const costedPositions = positions.filter((position) => Number(position.quantity) > 1e-8 && position.investedValue != null && position.marketValue != null);
     const investedValue = costedPositions.length
       ? costedPositions.reduce((sum, position) => sum + Number(position.investedValue), 0) : null;
     const marketValueWithCostBasis = costedPositions.length
@@ -308,6 +309,7 @@ export async function onRequestGet({ env, data }) {
         realisedPnl: positions.some((position) => position.realisedPnl != null)
           ? positions.reduce((sum, position) => sum + Number(position.realisedPnl || 0), 0) : null,
         realisedPnlPositionCount: positions.filter((position) => position.realisedPnl != null).length,
+        realisedPnlUnknownPositionCount: positions.filter((position) => position.ledgerTransactionCount > 0 && position.realisedPnl == null).length,
         confidence: costBasisConfidence,
         provenance: costBasisProvenanceValues.length === 1 ? costBasisProvenanceValues[0]
           : (costBasisProvenanceValues.length > 1 ? "mixed" : null),
