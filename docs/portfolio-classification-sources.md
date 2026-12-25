@@ -1,0 +1,42 @@
+# Portfolio classification sources and operating rules
+
+## Asset class is not sector
+
+Asset class describes the instrument held: equity, ETF, REIT, InvIT, debt, other, or unclassified. It must not be inferred from an Upstox company-sector label. Asset-class corrections are recorded in the append-only `portfolio_asset_class_reviews` table with reviewer, evidence type, evidence reference, timestamp and note.
+
+Owner-confirmed classification requires a non-empty explanation. Provider instrument-master evidence and broker-statement descriptions must identify their source. Never turn a missing provider response into an asset-class guess.
+
+## Provider company sector
+
+Upstox Company Profile observations are supplemental provider data. Preserve the provider label exactly, along with response hash, provider endpoint/schema version, retrieval timestamp and outcome. It is not the NSE Indices four-level taxonomy and must not be used as an official NSE sector field.
+
+The three ETF ISINs in the opening HDFC snapshot did not return a usable Company Profile sector. That is expected to be handled by instrument-type evidence and, where applicable, fund/ETF metadata rather than company fundamentals.
+
+## Official NSE Indices industry taxonomy
+
+Approved portfolio concentration taxonomy: NSE Indices Industry Classification, four levels:
+1. Macro-Economic Sector
+2. Sector
+3. Industry
+4. Basic Industry
+
+The public structure document currently referenced by this implementation is the July 2023 structure PDF:
+https://www.niftyindices.com/docs/default-source/default-document-library/industry-classification/nse-indices_industry-classification-structure-2023-07.pdf
+
+NSE Indices describes the framework as 12 macro-economic sectors, 22 sectors, 59 industries and 197 basic industries:
+https://www.niftyindices.com/resources/industry-classification
+
+Migration 0009 provides versioned taxonomy-version and taxonomy-node tables. The July 2023 structure is recorded as a reference source only until its effective status and a company-to-ISIN assignment file are verified. The structure PDF is a vocabulary, not a company mapping. Do not infer a company's four-level assignment from Upstox's sector text, index membership, company name, or sector similarity.
+
+## Sector concentration calculation
+
+- The approved concentration level is NSE Indices level 2, Sector.
+- Use the classification effective for the valuation date.
+- Keep source version and effective dates.
+- Unknown, ambiguous, unmapped or stale classification remains unresolved; never convert it to zero or silently drop it from coverage.
+- ETF and InvIT exposures require separate treatment. Do not assign an ETF issuer's sector to the ETF's underlying portfolio. ETF look-through requires constituent holdings and weights, with explicit coverage.
+- Do not calculate or publish a verified sector concentration when classification coverage is incomplete or stale.
+
+## Preview/Production gate
+
+All schema and UI changes target Preview first. Migration 0009 is not applied to any D1 database by this PR. No Production code, configuration or database is changed.
