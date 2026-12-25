@@ -49,12 +49,13 @@
 </div>
 <div class="grid">
 <div class="card"><div class="label">Latest EOD portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
+<div class="card"><div class="label">Live portfolio estimate</div><div class="value" id="portfolio-live-value">—</div><div class="sub" id="portfolio-live-note">Live quotes disabled or unavailable</div></div>
 <div class="card"><div class="label">Invested amount</div><div class="value" id="portfolio-cost">—</div><div class="sub" id="portfolio-cost-note">Awaiting reconciled cost-basis CSV</div></div>
 <div class="card"><div class="label">Unrealised P&amp;L</div><div class="value" id="portfolio-pnl">—</div><div class="sub" id="portfolio-pnl-note">Awaiting reconciled cost basis</div></div>
 <div class="card"><div class="label">EOD price coverage</div><div class="value" id="portfolio-completeness">—</div><div class="sub" id="portfolio-completeness-note">Awaiting portfolio import</div></div>
 
 
-<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><div class="cost-basis-legend" aria-label="Cost-basis provenance legend"><span class="cost-basis-tag verified">Owner confirmed / entered</span><span class="cost-basis-tag statement">Broker / statement sourced</span><span class="cost-basis-tag">AI-derived</span></div><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th><button class="sort-button" data-sort="instrument" type="button">Instrument <span class="sort-arrow" id="sort-arrow-instrument">↕</span></button></th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right"><button class="sort-button" data-sort="investedValue" type="button">Invested <span class="sort-arrow" id="sort-arrow-investedValue">↕</span></button></th><th class="right">EOD close</th><th class="right">EOD value</th><th class="right"><button class="sort-button" data-sort="pnl" type="button">P&amp;L <span class="sort-arrow" id="sort-arrow-pnl">↕</span></button></th><th class="right"><button class="sort-button" data-sort="pnlPercent" type="button">P&amp;L % <span class="sort-arrow" id="sort-arrow-pnlPercent">↕</span></button></th></tr></thead><tbody id="holdings-rows"><tr><td colspan="8" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
+<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><div class="cost-basis-legend" aria-label="Cost-basis provenance legend"><span class="cost-basis-tag verified">Owner confirmed / entered</span><span class="cost-basis-tag statement">Broker / statement sourced</span><span class="cost-basis-tag">AI-derived</span></div><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th><button class="sort-button" data-sort="instrument" type="button">Instrument <span class="sort-arrow" id="sort-arrow-instrument">↕</span></button></th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right"><button class="sort-button" data-sort="investedValue" type="button">Invested <span class="sort-arrow" id="sort-arrow-investedValue">↕</span></button></th><th class="right" id="holding-price-heading">EOD close</th><th class="right" id="holding-value-heading">EOD value</th><th class="right"><button class="sort-button" data-sort="pnl" type="button">P&amp;L <span class="sort-arrow" id="sort-arrow-pnl">↕</span></button></th><th class="right"><button class="sort-button" data-sort="pnlPercent" type="button">P&amp;L % <span class="sort-arrow" id="sort-arrow-pnlPercent">↕</span></button></th></tr></thead><tbody id="holdings-rows"><tr><td colspan="8" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
 <div class="card"><div class="section-head"><h2>Asset allocation</h2><span>Actual EOD values</span></div><div id="asset-allocation-rows" class="sub">Waiting for complete EOD valuation and classifications.</div><p class="sub" id="allocation-note" style="margin:8px 0 0"></p></div><div class="card"><div class="section-head"><h2>Concentration monitor</h2><span>10% name · 30% sector</span></div><div class="sub" style="font-weight:600;margin:4px 0">Largest single-name exposures</div><div id="concentration-rows" class="sub">Waiting for complete EOD valuation.</div><div class="sub" style="font-weight:600;margin:10px 0 4px">Verified sector exposures</div><div id="sector-exposure-rows" class="sub">No verified sector classifications available.</div><p class="sub" id="concentration-note" style="margin:8px 0 0">ETF look-through and verified sector classifications are shown separately when available.</p></div>
 </div></section>
 <section id="trading" class="hidden"><p class="desk-note">Systematic research and paper trading · No live orders · Sample values only.</p><div class="grid">
@@ -176,7 +177,12 @@ function renderSortedHoldings(){
  rows.innerHTML='';
  for(const item of positions){
   const tr=document.createElement('tr');
-  const cells=[item.instrumentName||item.symbol||'Unresolved instrument',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(item.closePrice),money(item.marketValue),signedMoney(item.pnl),percent(item.pnlPercent)];
+  const liveQuote=upstoxQuotesByIsin?.get(item.isin)||null;
+  const displayedPrice=liveQuote?.lastPrice??item.closePrice;
+  const displayedValue=displayedPrice==null?null:Number(item.quantity)*Number(displayedPrice);
+  const displayedPnl=displayedValue==null||item.investedValue==null?null:displayedValue-Number(item.investedValue);
+  const displayedPnlPercent=displayedPnl==null||!Number(item.investedValue)?null:displayedPnl/Number(item.investedValue)*100;
+  const cells=[item.instrumentName||item.symbol||'Unresolved instrument',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(displayedPrice),money(displayedValue),signedMoney(displayedPnl),percent(displayedPnlPercent)];
   for(let i=0;i<cells.length;i++){
    const td=document.createElement('td');td.textContent=cells[i];if(i>0)td.className='right';
    if(i===0){
@@ -205,12 +211,26 @@ function renderSortedHoldings(){
     }
     td.appendChild(wrap);
    }
-   if(i===6&&item.pnl!=null)td.classList.add(item.pnl>=0?'green':'red');
-   if(i===7&&item.pnlPercent!=null)td.classList.add(item.pnlPercent>=0?'green':'red');
+   if(i===6&&displayedPnl!=null)td.classList.add(displayedPnl>=0?'green':'red');
+   if(i===7&&displayedPnlPercent!=null)td.classList.add(displayedPnlPercent>=0?'green':'red');
+   if((i===4||i===5)&&liveQuote)td.title='Upstox live LTP · received '+(liveQuote.receivedAt||'timestamp unavailable');
    tr.appendChild(td);
   }
   rows.appendChild(tr);
  }
+ const livePositions=positions.map(item=>({item,quote:upstoxQuotesByIsin?.get(item.isin)||null}));
+ const liveValued=livePositions.filter(x=>x.quote&&Number.isFinite(Number(x.item.quantity)));
+ const liveTotal=liveValued.reduce((sum,x)=>sum+Number(x.item.quantity)*Number(x.quote.lastPrice),0);
+ const liveNode=document.getElementById('portfolio-live-value');
+ const liveNote=document.getElementById('portfolio-live-note');
+ if(liveNode&&liveNote){
+  liveNode.textContent=liveValued.length?money(liveTotal):'—';
+  liveNote.textContent=liveValued.length?liveValued.length+'/'+positions.length+' holdings with Upstox live quotes · indicative, not EOD':'Waiting for enabled live quotes';
+ }
+ const priceHeading=document.getElementById('holding-price-heading');
+ const valueHeading=document.getElementById('holding-value-heading');
+ if(priceHeading)priceHeading.textContent=liveValued.length?'Live / EOD price':'EOD close';
+ if(valueHeading)valueHeading.textContent=liveValued.length?'Live / EOD value':'EOD value';
  document.querySelectorAll('[data-sort]').forEach(button=>{
   const active=button.dataset.sort===sort.key;
   const arrow=document.getElementById('sort-arrow-'+button.dataset.sort);
@@ -309,6 +329,7 @@ async function refreshInvestmentPortfolio(){
   window.__vtrPortfolioPositions=data.positions||[];
   window.__vtrSort={key:'instrument',direction:'asc'};
   renderSortedHoldings();
+  if(upstoxLiveEnabled){try{await refreshUpstoxHoldingQuotes();renderSortedHoldings();renderEodMarquee();}catch(error){document.getElementById('portfolio-live-note').textContent='Live quotes unavailable · EOD values retained';}}
  }catch(error){message.textContent=error.message;}
 }
 refreshInvestmentPortfolio();
