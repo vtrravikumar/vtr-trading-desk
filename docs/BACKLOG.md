@@ -181,3 +181,13 @@ To avoid colliding with existing TD work-item identifiers, the dated release mil
 - **TD-010 / Upstox:** Owner approved proceeding after Production authenticated API and portfolio integrity checks passed. First implementation slice is a Preview-only, authenticated, same-origin, read-only LTP endpoint using the free Upstox Analytics Token. No quote persistence, scheduled polling, order API or Production configuration is included in this slice.
 - **Data boundary:** Upstox LTP is an intraday observation with retrieval time; it is not an official NSE EOD close. Keep the official NSE final Bhavcopy data immutable and separate. Missing or invalid quote sets fail closed.
 - **Credential:** Configure only as Cloudflare Pages Preview secret `UPSTOX_ANALYTICS_TOKEN`; never commit or paste the token into GitHub/chat. Connectivity remains unverified until a real Preview smoke test is run.
+
+
+### M12 classification-quality implementation update — 2026-12-25
+
+- Preview opening-balance Upstox enrichment completed: 19 ISINs processed, 16 successful Company Profile sector observations and 3 invalid responses (ETF instruments). D1 independently verified 19 instruments, 19 observations, 19 unchanged opening positions and zero transaction rows.
+- PR in progress adds migration 0009 for append-only asset-class review evidence and versioned NSE Indices taxonomy structure/node registry.
+- Asset class is explicitly separate from company sector. The owner review API records the chosen class, evidence type/reference, reviewer and timestamp; owner-confirmation requires a reason.
+- NSE Indices' public four-level structure PDF (July 2023) is documented as a vocabulary/reference, not a company-to-ISIN assignment source. It must not be activated as company classification until an authoritative company mapping and effective date are verified.
+- Upstox provider labels remain supplemental only. ETF fund exposure/holdings are not inferred from issuer/company-sector labels.
+- No Migration 0009 D1 application or Production operation is included in this PR.
