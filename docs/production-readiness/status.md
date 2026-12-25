@@ -1,6 +1,6 @@
 # Production Readiness Status
 
-**Last reviewed:** 2026-12-24 (after PR #134 Preview acceptance)  
+**Last reviewed:** 2026-12-25 (after PR #134 Preview acceptance)  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~65%**  
 **Target scope:** Private self-consumption v1.0 — read-only Investment Desk, research and only those paper capabilities that pass end-to-end validation. No live trading.  
@@ -339,3 +339,16 @@ This closes the authenticated Production read-only API smoke-test gate for the o
 ### Owner decision — backup/recovery deferred (2026-12-24)
 
 Owner explicitly confirmed that backup is not configured and directed: skip backup restore for now, keep it in the backlog, revisit later, and continue moving. Therefore backup configuration and restore rehearsal are **deferred backlog work, not Production-readiness blockers**. Do not schedule or perform restore work unless the owner reopens this item. This decision supersedes any checklist/status wording that treats backup verification or restore rehearsal as a release gate.
+
+
+## Evidence update — 2026-12-25
+
+Production EOD ingestion and valuation have now been verified directly against Production D1 after owner-confirmed import of the 2026-12-24 NSE final Bhavcopy:
+
+- 2,814 unique EQ market rows; 19 portfolio price observations.
+- One complete valuation, 19/19 valued lines, zero unresolved positions.
+- Valuation header and valuation-line sum both equal ₹254,327.23.
+- Latest snapshot exceptions: zero; `PRAGMA foreign_key_check` returned zero rows.
+- Production deployment and D1 binding verified. No data writes were made during the integrity checks.
+
+Remaining Investment Desk data-quality gaps: all 19 cost-basis observations are AI-derived and unverified; all 19 portfolio sector fields are null. M1.2 is now the next Preview-first milestone. This evidence update does not change the overall readiness estimate or imply paper/live trading readiness.

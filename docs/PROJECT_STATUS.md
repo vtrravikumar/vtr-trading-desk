@@ -1,6 +1,6 @@
 # VTR Trading Desk — Project Status
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-25  
 **Production application version:** 0.1.0  
 **Target release:** v1.0.0 for private self-consumption on 2027-01-01  
 **Engineering target:** Production-ready for limited self-consumption scope by 2026-12-31  
@@ -94,3 +94,13 @@ Both D1 databases return zero rows from PRAGMA foreign_key_check. Environment is
 **Production integrity is not yet fully signed off.** Remaining items are an authenticated Production portfolio API smoke test, confirmation of the live Access audience via API behaviour, and a Production backup restore rehearsal. The owner reports the backup export itself completed. No D1 writes or deployments were made during this verification.
 
 The Upstox account and API token are now ready, but no credential has been stored in Cloudflare and no provider integration is connected. Upstox integration is the next workstream after Production integrity sign-off. NSE final Bhavcopy remains the authoritative EOD source; Upstox will be a separate intraday/live-price layer and must never overwrite official EOD closes. Automated NSE retrieval remains subject to its separate permission gate.
+
+
+## Production EOD milestone — 2026-12-25
+
+- Production D1 binding corrected to the verified `vtr-trading-prod` UUID `8f0f3a7c-d88e-4b97-a8b6-083d38074dd7` via PR #141; Preview binding remains `7ee5a7f0-15f8-4cc4-a0a8-c80328d92012`.
+- Cloudflare Pages Production deployment `47b6b253` succeeded on commit `4b87d803` and serves `trading.vtrrk.in`.
+- Owner-confirmed final NSE Bhavcopy for 2026-12-24 saved in Production. D1 read-only verification confirmed 2,814 unique EQ market rows, 19 portfolio price observations, one complete valuation, 19/19 valued lines, zero unresolved positions, zero latest-snapshot exceptions and no foreign-key violations.
+- Stored valuation total `₹254,327.23` matches the sum of its 19 valuation lines. Source is `nse_udiff_final_bhavcopy`.
+- Cost basis remains 19/19 `provider_ai_analysis / unverified` observations. Sector is null for all 19 positions. These are the next data-quality work items; no Production data was modified during verification.
+- This confirms the first Production EOD end-to-end milestone. It does not certify broker-verified cost basis, sector coverage, automated daily retrieval, or trading/paper-runtime readiness.

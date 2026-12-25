@@ -7,6 +7,16 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 
 ## P0 — Next / critical path
 
+## M1.2 — Portfolio Data Confidence & Classification (Preview-first)
+
+- **M12-001 — Cost-basis evidence and confidence workflow (P0):** Preserve the existing immutable observations. Add explicit review states and provenance rules so AI-derived values remain `unverified` until matched to broker evidence or explicitly owner-entered with an audit trail. Exact ISIN + quantity matching only; show source artifact, observation date, reviewer, and any difference. Never silently overwrite an earlier observation or relabel AI output as broker-confirmed.
+- **M12-002 — NSE sector classification ingestion (P0):** Use a verified authoritative classification source only. Store taxonomy/version, effective date, source artifact/hash and ingestion time. Map by canonical ISIN; handle renamed symbols and effective-date changes. Unknown, ambiguous, stale and unmapped values remain unknown and are excluded from verified sector totals with visible coverage counts.
+- **M12-003 — Concentration calculation integrity (P0):** Calculate name and sector exposures from the same dated EOD valuation. Sector totals must disclose classified-value coverage and must not treat unknown exposure as zero. Preserve existing owner thresholds (10% name, 30% sector); alerts remain provisional if classification coverage is incomplete.
+- **M12-004 — Portfolio data-quality UI (P1):** Distinguish statement-backed, owner-entered, provider-derived and AI-derived data; show confidence and as-of/source metadata. Keep provisional P&L visibly provisional until cost basis is verified.
+
+Acceptance gate: schema/API/UI tests, exact-match and ambiguity tests, stale/effective-date tests, arithmetic reconciliation, no silent provenance promotion, and Preview D1 verification. No Production writes or migration until separately approved after Preview acceptance. No Upstox work in this milestone.
+
+
 - **REL-038 — NSE Bhavcopy series-aware reconciliation (in progress):** Scope duplicate detection by ISIN + series, surface cross-series ISIN ambiguity explicitly, and prevent a same-ISIN EQ/BE pair from being misrepresented as two independently matched portfolio instruments.
 
 - **REL-037 — Market-wide NSE EOD marquee (merged to Preview; first full-market import validation pending):** Store all unique NSE CM `EQ` rows separately from portfolio valuations; display all NSE-listed equity symbols with close/change and highlight owned holdings; apply Preview migration 0006 and verify full-market import.
