@@ -115,11 +115,13 @@ The Upstox account and API token are now ready, but no credential has been store
 - Cost basis remains 19/19 `provider_ai_analysis / unverified` observations. Sector is null for all 19 positions. These are the next data-quality work items; no Production data was modified during verification.
 - This confirms the first Production EOD end-to-end milestone. It does not certify broker-verified cost basis, sector coverage, automated daily retrieval, or trading/paper-runtime readiness.
 
+
 ## TD-034 / TD-035 — Portfolio ledger delivery update — 2026-12-25
 
 - Preview D1 migration 0012 is applied and verified. The owner-approved HDFC snapshot dated 2026-12-23 was imported as 19 append-only opening balances, with exact ISIN matches and zero reconciliation mismatches.
 - All 19 opening balances preserve `provider_ai_analysis` provenance, `unverified` confidence and the original source artifact. The original snapshot is unchanged; no historical transactions were fabricated.
 - Duplicate snapshot/instrument insertion was rejected by the database uniqueness constraint. Both append-only update/delete triggers are present.
-- PR #164 merged to Preview: weighted-average replay now keeps an unknown opening cost basis unknown and does not fabricate realised P&L. Regression tests cover weighted-average buys/sells and transaction charges.
-- PR #165 is under validation against Preview: the main Investment Desk summary derives current quantity, average cost, invested value, realised P&L and unrealised P&L from the opening ledger plus subsequent transactions. It recalculates market value from current quantity and persisted EOD close; new unpriced ledger instruments remain visible and make portfolio completeness fail closed.
-- Production code, D1, secrets and deployments remain untouched. Preview-only D1 import and Preview code validation are separate from any future Production promotion.
+- PR #164 merged to Preview: weighted-average replay keeps unknown opening cost basis unknown and does not fabricate realised P&L. Regression tests cover weighted-average buys/sells and transaction charges.
+- PR #165 merged to Preview as `d43e48e36eed9a561397abb3b5a0a6fdbc9ca839`: the main Investment Desk derives current quantity, average cost, invested value, realised P&L and unrealised P&L from opening balances plus subsequent transactions. Market value is recalculated from current ledger quantity and the latest persisted EOD close; post-opening instruments without an EOD price remain visible as unvalued and fail closed on portfolio completeness.
+- GitHub Contract Tests and Cloudflare Pages deployment succeeded for PR #165 and the merged Preview branch. Preview D1 was independently rechecked after merge: 19 opening balances, 19 instruments, zero transaction rows, unchanged source snapshot.
+- Authenticated browser/API acceptance of the deployed Investment Desk remains outstanding. No Production code, D1, secrets, or deployments were changed.
