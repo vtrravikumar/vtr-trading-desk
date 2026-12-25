@@ -18,7 +18,7 @@ export async function onRequestPost({request,env,data}){
  if(!request.headers.get("Content-Type")?.toLowerCase().includes("application/json"))return fail("json_required",415);
  let body;try{body=await request.json()}catch{return fail("invalid_json",400)}
  if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).some(k=>k!=="snapshotId")||typeof body.snapshotId!=="string"||!body.snapshotId.trim())return fail("invalid_payload",400);
- const existing=await env.TRADING_DB.prepare("SELECT COUNT(*) AS count FROM portfolio_opening_balances WHERE snapshot_id=?").bind(body.snapshotId).first();
+ const existing=await env.TRADING_DB.prepare("SELECT COUNT(*) AS count FROM portfolio_opening_balances").first();
  if(Number(existing?.count||0)>0)return fail("opening_balance_already_imported",409);
  const snapshot=await env.TRADING_DB.prepare("SELECT snapshot_id,valuation_date,source FROM portfolio_snapshots WHERE snapshot_id=?").bind(body.snapshotId).first();
  if(!snapshot)return fail("snapshot_not_found",404);
