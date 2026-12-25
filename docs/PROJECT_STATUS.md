@@ -1,6 +1,6 @@
 # VTR Trading Desk — Project Status
 
-**Last updated:** 2026-12-25  
+**Last updated:** 2026-12-25 (core Investment Desk priority reset)  
 **Production application version:** 0.1.0  
 **Target release:** v1.0.0 for private self-consumption on 2027-01-01  
 **Engineering target:** Production-ready for limited self-consumption scope by 2026-12-31  
@@ -48,6 +48,16 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 | Backtesting | Foundation implemented | Deterministic simulator and backtest RiskWall; validation/evidence gaps remain |
 | Paper accounts | Preview foundation verified | Two separate ₹1.25 lakh simulated accounts; no complete order runtime |
 | AI Copilot | Planned | Research framework documented; operational assistant not yet implemented |
+
+## Owner direction — core Investment Desk first (2026-12-25)
+
+Further NSE taxonomy development is deferred. The four-level taxonomy import and append-only company-mapping review infrastructure remain available in Preview, but they are not a release blocker. Use Upstox provider-sector metadata as a practical optional source when adding or editing an instrument; retain provenance and leave unresolved items in `Unclassified`.
+
+The next engineering work is the core Investment Desk: transaction-ledger-derived holdings, cost basis and realised/unrealised P&L, authoritative permitted NSE EOD valuation and freshness, portfolio reconciliation, concentration calculations, and a truthful data-quality experience. Paper execution remains paused until the read-only Investment Desk is accepted.
+
+**Branch state at this update:** `preview` is 37 commits ahead of `main` and 0 commits behind; no open PRs. This is commit-history distance, not a count of unreconciled features. The branches must be reconciled through focused batches, not a wholesale merge.
+
+**Production cadence:** promote small, tested code-only batches after every 2–3 accepted Preview PRs or weekly, whichever comes first. Each batch requires focused scope, green Contract Tests and Release Parity, Preview deployment/smoke acceptance, a Production PR, Production deployment verification and a reconciliation scorecard. The owner has authorised this regular code-promotion cadence. Production D1 migrations/writes, secrets, provider activation and portfolio data transfers remain separately gated by explicit approval.
 
 ## Outstanding critical path
 

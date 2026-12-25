@@ -1,6 +1,6 @@
 # Production Readiness Status
 
-**Last reviewed:** 2026-12-25 (after PR #134 Preview acceptance)  
+**Last reviewed:** 2026-12-25 (after PR #161 and Preview D1 migration 0011)  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~65%**  
 **Target scope:** Private self-consumption v1.0 — read-only Investment Desk, research and only those paper capabilities that pass end-to-end validation. No live trading.  
@@ -9,6 +9,12 @@
 **Requirements checklist:** [checklist.md](checklist.md)
 
 > These percentages are planning estimates, not a formal weighted score or a claim of operational readiness. A feature counts as complete only when implementation and evidence have been verified. The overall estimate is deliberately conservative because data connectivity, paper trading and validation evidence are not yet in place; the backtest Risk Wall does not establish runtime readiness.
+
+## Owner direction and release cadence — 2026-12-25
+
+Core Investment Desk completion is the immediate priority. Further NSE taxonomy work is deferred: taxonomy reference import and mapping review infrastructure are present in Preview, but a complete official company mapping file is not a core blocker. Upstox sector labels may be used as provider-derived metadata with provenance; unresolved instruments remain in the `Unclassified` sector bucket.
+
+Preview is 37 commits ahead of main and 0 behind, with no open PRs at the latest check. The ahead count is a history measure and must not trigger a wholesale merge. Under the owner's standing direction, prepare a small Production code-promotion batch after every 2–3 accepted Preview PRs or weekly, whichever comes first. Each batch requires green tests, Release Parity, Preview smoke evidence, focused Production PR, Production deploy verification and a reconciliation scorecard. Production D1 migrations/writes, personal portfolio data transfers, secrets and provider activation remain separately approval-gated.
 
 ## Executive summary
 
@@ -92,7 +98,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-**Owner-approved priority update (2026-12-22):** The next user-visible milestone is a connected, read-only Investment Desk. Paper order execution is deferred until the owner's actual holdings can be reconciled and displayed with latest permitted official NSE closing prices and reliable provenance.
+**Owner-approved priority update (2026-12-25):** Complete the connected, read-only Investment Desk first; defer further NSE taxonomy development. The next user-visible milestone is a correct, reconciled Investment Desk. Paper order execution is deferred until the owner's actual holdings can be reconciled and displayed with latest permitted official NSE closing prices and reliable provenance.
 
 1. Import and reconcile the owner's 18-Dec-2026 HDFC SKY statement (19 holdings) in Preview D1; verify all quantity buckets, ISINs and statement total.
 2. Establish the permitted official NSE EOD price ingestion workflow, map all 19 holdings by ISIN, and persist source/date/retrieval/freshness evidence.
