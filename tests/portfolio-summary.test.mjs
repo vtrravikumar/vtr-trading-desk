@@ -382,3 +382,32 @@ test("Investment Desk includes post-opening instruments and fails closed without
  assert.equal(body.portfolioAnalytics.status,"incomplete");
  assert.equal(body.portfolioAnalytics.totalMarketValue,null);
 });
+
+
+test("Investment Desk retains fully closed post-opening ledger positions for realised P&L",async()=>{
+ const snapshot=portfolioSnapshot();
+ const valuation={valuation_id:"v-closed",import_id:"i1",valuation_date:"2026-12-23",
+  calculated_at:"2026-12-23T12:00:00Z",total_market_value:1200,valued_position_count:1,
+  unresolved_position_count:0,completeness_status:"complete",price_source:"nse_udiff_final_bhavcopy"};
+ const rows=[position({instrument_id:"instrument-1",market_value:1200,closing_price:600})];
+ const lines=[{position_id:"p1",isin:"INE263A01024",quantity:2,close_price:600,
+  price_date:"2026-12-23",market_value:1200,status:"valued"}];
+ const extra=[{instrument_id:"instrument-2",isin:"INE020B01018",symbol:"RECLTD",
+  instrument_name:"REC LIMITED",asset_class:"equity",classification_status:"unclassified",sector:null}];
+ const transactions=[
+  {transaction_id:"buy-closed",instrument_id:"instrument-2",trade_timestamp:"2026-12-24T06:30:00.000Z",side:"buy",quantity:5,unit_price:50,charges:0},
+  {transaction_id:"sell-closed",instrument_id:"instrument-2",trade_timestamp:"2026-12-25T06:30:00.000Z",side:"sell",quantity:5,unit_price:60,charges:0}
+ ];
+ const db=makeLedgerValuationDb({snapshot,rows,valuation,lines,opening:null,transactions,ledgerInstruments:extra});
+ const response=await onRequestGet({env:{TRADING_DB:db},data:{identity:{email:"owner@example.test"}}});
+ const body=await response.json();
+ assert.equal(response.status,200);
+ const closed=body.positions.find(p=>p.instrumentId==="instrument-2");
+ assert.equal(closed.quantity,0);
+ assert.equal(closed.marketValue,0);
+ assert.equal(closed.valuationStatus,"closed_ledger_position");
+ assert.equal(closed.realisedPnl,50);
+ assert.equal(body.costBasis.realisedPnl,50);
+ assert.equal(body.costBasis.realisedPnlPositionCount,1);
+ assert.equal(body.portfolioAnalytics.status,"complete");
+});
