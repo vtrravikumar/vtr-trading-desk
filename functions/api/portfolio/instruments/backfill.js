@@ -46,7 +46,6 @@ export async function onRequestPost({request,env,data}) {
     }
     const previous = await env.TRADING_DB.prepare("SELECT classification_observation_id FROM portfolio_classification_observations WHERE instrument_id=? ORDER BY retrieved_at DESC LIMIT 1").bind(instrument.instrument_id).first();
     if (previous) { results.push({isin,instrumentId:instrument.instrument_id,outcome:"already_observed",created}); continue; }
-    if ((p.asset_class || "equity") !== "equity") { results.push({isin,instrumentId:instrument.instrument_id,outcome:"unsupported_asset_class",created}); continue; }
     const observed = await profile(isin,env.UPSTOX_ANALYTICS_TOKEN);
     const at = new Date().toISOString(), id = crypto.randomUUID();
     await env.TRADING_DB.prepare("INSERT INTO portfolio_classification_observations (classification_observation_id,instrument_id,provider,provider_endpoint,provider_sector,company_profile,response_sha256,provider_schema_version,retrieved_at,http_status,outcome) VALUES (?,?,'upstox','/v2/fundamentals/{isin}/profile',?,?,?,'upstox-company-profile-v2',?,?,?)").bind(id,instrument.instrument_id,observed.ok?observed.sector:null,observed.ok?observed.companyProfile:null,await hash(observed.raw||""),at,observed.status,observed.outcome).run();
