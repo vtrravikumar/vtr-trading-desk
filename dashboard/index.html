@@ -348,6 +348,7 @@ let eodMarqueeView='all';
 let upstoxQuotesByIsin=new Map();
 let upstoxLiveEnabled=false;
 let upstoxLastReceivedAt=null;
+let upstoxQuoteRequest=null;
 const eodMoney=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 function setEodMarqueeView(view){
  eodMarqueeView=view==='holdings'?'holdings':'all';
@@ -360,6 +361,8 @@ function setEodMarqueeView(view){
 }
 document.querySelectorAll('[data-eod-view]').forEach(button=>button.addEventListener('click',()=>setEodMarqueeView(button.dataset.eodView)));
 async function refreshUpstoxHoldingQuotes(){
+ if(upstoxQuoteRequest)return upstoxQuoteRequest;
+ upstoxQuoteRequest=(async()=>{
  upstoxQuotesByIsin=new Map();upstoxLastReceivedAt=null;
  if(!upstoxLiveEnabled)return;
  const positions=window.__vtrPortfolioPositions||[];
@@ -372,6 +375,8 @@ async function refreshUpstoxHoldingQuotes(){
  const body=await response.json();
  for(const quote of body.quotes||[])upstoxQuotesByIsin.set(quote.instrumentKey.split('|')[1],quote);
  upstoxLastReceivedAt=body.receivedAt||null;
+ })();
+ try{return await upstoxQuoteRequest;}finally{upstoxQuoteRequest=null;}
 }
 function renderEodMarquee(){
  const meta=document.getElementById('eod-marquee-meta'),track=document.getElementById('eod-marquee-items');
