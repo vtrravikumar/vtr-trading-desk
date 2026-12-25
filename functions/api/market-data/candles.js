@@ -1,6 +1,6 @@
 const API_ROOT = "https://api.upstox.com/v3/historical-candle";
-const KEY_PATTERN = /^NSE_EQ\\|[A-Z0-9]{12}$/;
-const DATE_PATTERN = /^\\d{4}-\\d{2}-\\d{2}$/;
+const KEY_PATTERN = /^NSE_EQ\|[A-Z0-9]{12}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86400000;
 const fail = (error, status) => Response.json({ error }, { status });
 
