@@ -218,7 +218,8 @@ test("portfolio summary reports partial sector coverage without treating unknown
   assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedMarketValue, 800);
   assert.equal(body.portfolioAnalytics.sectorClassification.valuedMarketValue, 2000);
   assert.equal(body.portfolioAnalytics.sectorClassification.coveragePercent, 60);
-  assert.equal(body.portfolioAnalytics.sectorExposure[0].percentage, null);
+  assert.equal(body.portfolioAnalytics.sectorExposure.find((item) => item.sector === "Unclassified").marketValue, 800);
+  assert.equal(body.portfolioAnalytics.sectorExposure.find((item) => item.sector === "Unclassified").percentage, null);
 });
 
 test("portfolio summary reports all sector exposure as unknown when no versioned classifications exist", async () => {
@@ -228,7 +229,9 @@ test("portfolio summary reports all sector exposure as unknown when no versioned
   assert.equal(body.portfolioAnalytics.sectorClassification.status, "unclassified");
   assert.equal(body.portfolioAnalytics.sectorClassification.coveragePercent, 0);
   assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedMarketValue, 1200);
-  assert.deepEqual(body.portfolioAnalytics.sectorExposure, []);
+  assert.deepEqual(body.portfolioAnalytics.sectorExposure, [{
+    sector: "Unclassified", marketValue: 1200, percentage: null, positionCount: 1
+  }]);
 });
 
 test("portfolio summary preserves mixed cost-basis confidence instead of labelling it statement", async () => {
@@ -276,4 +279,22 @@ test("portfolio summary exposes review state without promoting AI cost-basis con
   assert.equal(body.positions[0].costBasisReview.status, "accepted_as_reported");
   assert.equal(body.positions[0].costBasisReview.reviewer, "owner@example.test");
   assert.equal(body.positions[0].costBasisReview.evidenceType, "owner_attestation");
+});
+
+
+test("portfolio summary includes all three unclassified holdings in a calculated sector bucket", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [
+    position({ market_value: 1200, sector: null, sector_classification_version: null }),
+    position({ position_id: "p2", isin: "INE020B01018", symbol: "RECLTD",
+      market_value: 800, sector: null, sector_classification_version: null }),
+    position({ position_id: "p3", isin: "INE075A01022", symbol: "ZOMATO",
+      market_value: 500, sector: null, sector_classification_version: null })
+  ]);
+  const unclassified = body.portfolioAnalytics.sectorExposure.find((item) => item.sector === "Unclassified");
+  assert.equal(unclassified.positionCount, 3);
+  assert.equal(unclassified.marketValue, 2500);
+  assert.equal(unclassified.percentage, null);
+  assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedMarketValue, 2500);
+  assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedPositionCount, 3);
+  assert.equal(body.portfolioAnalytics.sectorClassification.coveragePercent, 0);
 });
