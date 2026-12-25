@@ -6,17 +6,19 @@ compatibility_date = "2026-12-21"
 APP_ENV = "production"
 CF_ACCESS_TEAM_DOMAIN = "vtr-trading-desk-pages.cloudflareaccess.com"
 OWNER_EMAIL = "vtrravikumar@gmail.com"
+ENABLE_PRODUCTION_NSE_EOD_IMPORT = "true"
 
 [[d1_databases]]
 binding = "TRADING_DB"
 database_name = "vtr-trading-prod"
-database_id = "8f0f3a7c-d88e-4b97-a8b6-083d38074dd7"
+database_id = "8f0f3a7c-d88e-4b97-a8a8-c80328d92012"
 preview_database_id = "7ee5a7f0-15f8-4cc4-a0a8-c80328d92012"
 
 # Hosted Pages preview uses a named Wrangler environment.
 [env.preview]
 [env.preview.vars]
 APP_ENV = "preview"
+ENABLE_PRODUCTION_NSE_EOD_IMPORT = "false"
 CF_ACCESS_TEAM_DOMAIN = "vtr-trading-desk-pages.cloudflareaccess.com"
 OWNER_EMAIL = "vtrravikumar@gmail.com"
 
