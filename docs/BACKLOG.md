@@ -1,6 +1,6 @@
 # Engineering Backlog
 
-**Last updated:** 2026-12-24  
+**Last updated:** 2026-12-25  
 **Current production version:** `0.1.0`
 
 This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
@@ -10,11 +10,11 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 ## M1.2 — Portfolio Data Confidence & Classification (Preview-first)
 
 - **M12-001 — Cost-basis evidence and confidence workflow (P0, implementation in PR #149):** Migration 0007 adds an append-only review ledger; a Preview-only authenticated API enforces exact ISIN + quantity matching; portfolio summary exposes latest review metadata. Review status is separate from observation provenance/confidence, so AI-derived values remain `unverified`. CI contract tests passed on the PR branch. Remaining acceptance: owner review of the contract, Preview D1 migration application/verification, and end-to-end Preview smoke test. No Production writes.
-- **M12-002 — NSE sector classification ingestion (P0):** Use a verified authoritative classification source only. Store taxonomy/version, effective date, source artifact/hash and ingestion time. Map by canonical ISIN; handle renamed symbols and effective-date changes. Unknown, ambiguous, stale and unmapped values remain unknown and are excluded from verified sector totals with visible coverage counts.
+- **M12-002 — NSE sector classification ingestion (P0):** Official NSE four-level taxonomy ingestion remains outstanding. PR #151 adds a canonical ISIN instrument master and append-only provider classification observations; Upstox Company Profile sector labels are explicitly provider-derived and are NOT treated as official NSE taxonomy. Store taxonomy/version, effective date, source artifact/hash and ingestion time for the official source. Unknown, ambiguous, stale and unmapped values remain unknown.
 - **M12-003 — Concentration calculation integrity (P0):** Calculate name and sector exposures from the same dated EOD valuation. Sector totals must disclose classified-value coverage and must not treat unknown exposure as zero. Preserve existing owner thresholds (10% name, 30% sector); alerts remain provisional if classification coverage is incomplete.
-- **M12-004 — Portfolio data-quality UI (P1):** Distinguish statement-backed, owner-entered, provider-derived and AI-derived data; show confidence and as-of/source metadata. Keep provisional P&L visibly provisional until cost basis is verified.
+- **M12-004 — Portfolio data-quality UI (P1):** Focused Investment Ledger UI merged in PR #153 with instrument register, provider classification provenance and append-only buy/sell entry. Main dashboard integration of ledger positions and full confidence/evidence display remains outstanding.
 
-Acceptance gate: schema/API/UI tests, exact-match and ambiguity tests, stale/effective-date tests, arithmetic reconciliation, no silent provenance promotion, and Preview D1 verification. No Production writes or migration until separately approved after Preview acceptance. No Upstox work in this milestone.
+Acceptance gate: schema/API/UI tests, exact-match and ambiguity tests, stale/effective-date tests, arithmetic reconciliation, no silent provenance promotion, and Preview D1 verification. No Production writes or migration until separately approved after Preview acceptance. Upstox provider-sector observations are supplementary only; they do not satisfy official NSE taxonomy ingestion.
 
 
 - **REL-038 — NSE Bhavcopy series-aware reconciliation (in progress):** Scope duplicate detection by ISIN + series, surface cross-series ISIN ambiguity explicitly, and prevent a same-ISIN EQ/BE pair from being misrepresented as two independently matched portfolio instruments.
@@ -38,7 +38,7 @@ Acceptance gate: schema/API/UI tests, exact-match and ambiguity tests, stale/eff
 | TD-009A | Replace Investment Desk sample dashboard values | Blocked on TD-008/009 | Show actual holding quantities, latest official close, current value, invested value/P&L only where cost basis is independently reconciled, daily change where valid, portfolio allocation and exceptions; display exact as-of timestamp and source; remove sample values |
 | TD-009B | Provider permission and intraday quote decision | Gated | Keep EOD official NSE valuation as baseline; verify current data rights and account/API entitlements before any automated provider feed or intraday quote integration; read-only scope only; no order permissions |
 
-| TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture documented; TD-019 schema foundation merged to Preview | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
+| TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture documented; instrument master, classification observations and transaction journal merged to Preview (PRs #151–#153) | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
 
 ## P1 — Data and risk foundations
 
