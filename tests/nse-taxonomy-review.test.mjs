@@ -30,7 +30,8 @@ test("taxonomy reference import stores version and hierarchy as reference_only",
 });
 test("NSE assignment review requires identity, same origin, note and evidence for verification",async()=>{
  const d=db();assert.equal((await postReview(ctx(d,request("/api",{assignmentId:"a",decision:"verified",note:"ok",evidenceReference:"row 1"}),{data:{}}))).status,401);
- assert.equal((await postReview(ctx(d,request("/api",{assignmentId:"a",decision:"verified",note:"ok",evidenceReference:"row 1"},"https://evil.test"))).status,403);
+  const crossOrigin = await postReview(ctx(d,request("/api",{assignmentId:"a",decision:"verified",note:"ok",evidenceReference:"row 1"},"https://evil.test")));
+  assert.equal(crossOrigin.status,403);
  assert.equal((await postReview(ctx(d,request("/api",{assignmentId:"a",decision:"verified",note:"ok"})))).status,400);
  assert.equal(d.writes.length,0);
 });
