@@ -31,8 +31,9 @@ async function replayLedger(db, instrumentId) {
       if (quantity < EPSILON) { quantity = 0; totalCost = 0; }
     }
   }
-  return { quantity, averageCost: quantity > EPSILON && opening?.average_cost != null ? totalCost / quantity : null,
-    investedValue: opening?.average_cost == null && quantity > EPSILON ? null : totalCost,
+  const costKnown = !opening || opening.average_cost != null;
+  return { quantity, averageCost: quantity > EPSILON && costKnown ? totalCost / quantity : null,
+    investedValue: costKnown ? totalCost : null,
     realisedPnl, transactionCount: transactions.length,
     openingBalance: opening ? { asOfDate: opening.as_of_date, quantity: Number(opening.quantity),
       averageCost: opening.average_cost == null ? null : Number(opening.average_cost),
