@@ -25,7 +25,9 @@ test("Upstox live quotes are Production-only and require the explicit feature fl
 });
 
 test("Upstox quote route validates keys and requires the Analytics Token", async () => {
-  let response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "preview" }, data: identity });
+  let response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: "secret" }, data: identity });
+  assert.equal(response.status, 403);
+  response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: identity });
   assert.equal(response.status, 503);
   response = await onRequestGet({
     request: makeRequest("NSE_EQ|bad"),
