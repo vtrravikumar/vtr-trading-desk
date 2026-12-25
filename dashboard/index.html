@@ -190,7 +190,7 @@ function renderSortedHoldings(){
      const provenance=String(item.costBasisProvenance||'').toLowerCase();
      const confidence=String(item.costBasisConfidence||'').toLowerCase();
      const source=item.costBasisSource||null;
-     const sourceDetails=source?[source.type,source.filename,source.observedAt?'observed '+source.observedAt:null,source.ingestedAt?'imported '+source.ingestedAt,source.sha256?'SHA-256 '+source.sha256:null].filter(Boolean).join(' · '):'Source artifact metadata unavailable';
+     const sourceDetails=source?[source.type,source.filename,source.observedAt?'observed '+source.observedAt:null,source.ingestedAt?'imported '+source.ingestedAt:null,source.sha256?'SHA-256 '+source.sha256:null].filter(Boolean).join(' · '):'Source artifact metadata unavailable';
      td.title='Cost basis · '+(confidence||'unknown')+' · '+(provenance||'unknown')+' · '+sourceDetails;
      const dot=document.createElement('span');dot.className='cost-basis-dot';
      if(provenance==='provider_ai_analysis'||confidence==='unverified'){
