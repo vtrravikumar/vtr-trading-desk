@@ -51,7 +51,7 @@ test("cost-basis review enforces same-origin and JSON payload", async () => {
 test("cost-basis review rejects malformed payload and missing observation", async () => {
   const db = dbFor();
   assert.equal((await onRequestPost(context(db, { request: request({ ...valid, status: "verified" }) }))).status, 400);
-  assert.equal((await onRequestPost(context(dbFor(null)))).status, 201);
+  assert.equal((await onRequestPost(context(dbFor(null)))).status, 404);
 });
 
 test("cost-basis review requires exact ISIN and quantity before append", async () => {
