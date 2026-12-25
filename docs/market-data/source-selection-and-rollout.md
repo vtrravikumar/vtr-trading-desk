@@ -111,7 +111,7 @@ This decision does not authorise:
 - Preview and Production use the same Upstox live-quote implementation. Environment-specific behaviour is controlled only by configuration and separately scoped credentials, not divergent code paths.
 - `ENABLE_UPSTOX_LIVE_QUOTES` is the shared switch: `true` enables live quote access in that environment; `false`, missing or invalid values keep it disabled. Preview is normally OFF and may be enabled temporarily for owner-led testing. Production is intended to remain ON after the separate owner go-live approval and credential setup.
 - Preview may call Upstox historical daily-candle (EOD) endpoints for bounded, authenticated testing and research validation.
-- Preview and Production must not run duplicate live polling. A single environment-level polling/cache service should share quote observations; browser refreshes must not trigger independent provider calls.
+- The first dashboard integration fetches one holdings quote batch on load and supports explicit manual refresh; it does not run a periodic browser polling loop. Before enabling automatic refresh, add one environment-level polling/cache service so multiple tabs and browser refreshes do not create duplicate provider calls.
 - NSE final Bhavcopy remains the authoritative Investment Desk EOD source. Upstox historical daily candles and intraday live quotes are separately attributed provider observations and must never overwrite NSE EOD records.
 - Use synthetic fixtures for automated live-quote tests. Real Preview live testing requires its own Preview secret and explicit temporary flag enablement. Production credentials and activation remain separate and require owner approval.
 
