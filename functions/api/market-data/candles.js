@@ -26,7 +26,12 @@ function validCandle(row) {
 export async function onRequestGet({ request, env, data }) {
   if (env.APP_ENV !== "preview") return fail("preview_only", 403);
   if (!data?.identity?.email) return fail("authentication_required", 401);
-  if (request.headers.get("Origin") !== new URL(request.url).origin) {
+  // Browsers omit Origin on some same-origin GET requests. Fetch Metadata
+  // provides the browser-enforced same-origin signal; validate Origin whenever
+  // the user agent sends it, and reject cross-site/unknown fetch contexts.
+  const origin = request.headers.get("Origin");
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  if ((origin && origin !== new URL(request.url).origin) || fetchSite !== "same-origin") {
     return fail("same_origin_required", 403);
   }
 
