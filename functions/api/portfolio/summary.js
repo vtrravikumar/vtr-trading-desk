@@ -169,6 +169,40 @@ export async function onRequestGet({ env, data }) {
       };
       positions.push(position);
     }
+    // Include positions created after the opening snapshot. They remain visible
+    // but make the portfolio valuation incomplete until a matching EOD price exists.
+    const ledgerInstruments = await env.TRADING_DB.prepare(
+      `SELECT i.instrument_id, i.isin, i.symbol, i.instrument_name, i.asset_class,
+              i.classification_status, c.provider_sector AS sector
+         FROM portfolio_instruments i
+         LEFT JOIN portfolio_classification_observations c ON c.classification_observation_id = (
+           SELECT c2.classification_observation_id FROM portfolio_classification_observations c2
+            WHERE c2.instrument_id = i.instrument_id ORDER BY c2.retrieved_at DESC LIMIT 1)
+        WHERE i.instrument_id IN (
+          SELECT instrument_id FROM portfolio_opening_balances
+          UNION SELECT instrument_id FROM portfolio_transactions
+        )`
+    ).all();
+    const includedInstrumentIds = new Set(positions.map((position) => position.instrumentId).filter(Boolean));
+    for (const instrument of ledgerInstruments.results || []) {
+      if (includedInstrumentIds.has(instrument.instrument_id)) continue;
+      const ledger = await replayLedger(env.TRADING_DB, instrument.instrument_id);
+      if (ledger.quantity <= 1e-8) continue;
+      positions.push({
+        id: null, instrumentId: instrument.instrument_id, isin: instrument.isin,
+        symbol: instrument.symbol, instrumentName: instrument.instrument_name,
+        quantity: ledger.quantity, averageCost: ledger.averageCost, investedValue: ledger.investedValue,
+        closePrice: null, marketValue: null, pnl: null, pnlPercent: null,
+        realisedPnl: ledger.realisedPnl, ledgerTransactionCount: ledger.transactionCount,
+        ledgerOpeningBalance: ledger.openingBalance, priceDate: null, priceSource: null,
+        costBasisConfidence: ledger.openingBalance?.costBasisConfidence || null,
+        costBasisReview: null,
+        costBasisProvenance: ledger.openingBalance?.costBasisProvenance || null,
+        costBasisSource: null, valuationStatus: "unvalued_ledger_position",
+        assetClass: instrument.asset_class, sector: instrument.sector,
+        sectorClassificationVersion: null, ownerClassification: null
+      });
+    }
     const completeEod = Boolean(valuation && valuation.completeness_status === "complete" &&
       Number(valuation.unresolved_position_count) === 0 && positions.every((position) => position.marketValue != null));
     const currentMarkedMarketValue = positions.reduce((sum, position) => sum + Number(position.marketValue || 0), 0);
@@ -238,7 +272,9 @@ export async function onRequestGet({ env, data }) {
         exceptionCount: snapshot.exception_count, source: snapshot.source },
       valuation: valuation ? {
         id: valuation.valuation_id, date: valuation.valuation_date, calculatedAt: valuation.calculated_at,
-        totalMarketValue: valuation.total_market_value,
+        totalMarketValue: portfolioTotal,
+        storedSnapshotMarketValue: valuation.total_market_value,
+        quantityBasis: "opening_balance_plus_transactions",
         valuedPositionCount: Number(valuation.valued_position_count),
         unresolvedPositionCount: Number(valuation.unresolved_position_count),
         status: valuation.completeness_status, source: valuation.price_source
