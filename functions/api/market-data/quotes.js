@@ -11,9 +11,8 @@ function parseInstrumentKeys(value) {
 }
 
 export async function onRequestGet({ request, env, data }) {
-  // Live quote requests are Production-only and remain disabled until the
-  // owner explicitly enables the Production feature flag.
-  if (env.APP_ENV !== "production") return fail("live_quotes_production_only", 403);
+  // The same live-quote implementation is available in Preview and Production.
+  // Each environment controls its own feature flag and secret independently.
   if (env.ENABLE_UPSTOX_LIVE_QUOTES !== "true") return fail("live_quotes_disabled", 503);
   if (!data?.identity?.email) return fail("authentication_required", 401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) {
