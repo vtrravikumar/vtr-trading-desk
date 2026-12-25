@@ -2,7 +2,7 @@ const fail = (error, status) => Response.json({ error }, { status });
 const uuid = () => crypto.randomUUID();
 const EPSILON = 1e-8;
 
-async function replayLedger(db, instrumentId) {
+export async function replayLedger(db, instrumentId) {
   const rows = await db.prepare(
     `SELECT transaction_id, trade_timestamp, side, quantity, unit_price, charges
        FROM portfolio_transactions WHERE instrument_id = ?
