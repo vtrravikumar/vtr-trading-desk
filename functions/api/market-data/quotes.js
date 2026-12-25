@@ -11,9 +11,15 @@ function parseInstrumentKeys(value) {
 }
 
 export async function onRequestGet({ request, env, data }) {
-  if (env.APP_ENV !== "preview") return fail("preview_only", 403);
+  // The same live-quote implementation is available in Preview and Production.
+  // Each environment controls its own feature flag and secret independently.
+  if (env.ENABLE_UPSTOX_LIVE_QUOTES !== "true") return fail("live_quotes_disabled", 503);
   if (!data?.identity?.email) return fail("authentication_required", 401);
-  if (request.headers.get("Origin") !== new URL(request.url).origin) {
+  // Same-origin GET requests may omit Origin. Require Fetch Metadata to be
+  // same-origin and validate Origin whenever the browser supplies it.
+  const origin = request.headers.get("Origin");
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  if ((origin && origin !== new URL(request.url).origin) || fetchSite !== "same-origin") {
     return fail("same_origin_required", 403);
   }
 

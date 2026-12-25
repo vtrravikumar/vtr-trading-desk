@@ -24,11 +24,14 @@ test("holdings table keeps eight headers aligned with row values and empty state
       quantity: 4, averageCost: 100, investedValue: 400, closePrice: 110,
       marketValue: 440, pnl: 40, pnlPercent: 10,
     },
+    displayedPrice: 110, displayedValue: 440, displayedPnl: 40, displayedPnlPercent: 10,
     money, percent, signedMoney,
   });
   assert.equal(cells.length, 8);
   assert.equal(cells[0], "Example Ltd");
   assert.equal(cells[1], "4");
+  assert.equal(cells[4], "₹110");
+  assert.equal(cells[5], "₹440");
   assert.equal(cells[6], "+₹40");
   assert.equal(cells[7], "+10.00%");
 });

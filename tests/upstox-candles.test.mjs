@@ -21,8 +21,10 @@ test("daily candles validate instrument and bounded date range", async () => {
     "instrument_key=NSE_EQ%7CINE848E01016&from_date=2025-02-01&to_date=2025-01-01",
     "instrument_key=NSE_EQ%7CINE848E01016&from_date=2010-01-01&to_date=2025-01-01"
   ]) {
-    const req = new Request("https://tradingpreview.vtrrk.in/api/market-data/candles?" + query, { headers: { Origin: "https://tradingpreview.vtrrk.in", "Sec-Fetch-Site": "same-origin" } });
-    const response = await onRequestGet({ request: req, env, data: identity });
+    const req = new URL("https://tradingpreview.vtrrk.in/api/market-data/candles");
+    req.search = query;
+    const validatedRequest = new Request(req, { headers: { Origin: req.origin, "Sec-Fetch-Site": "same-origin" } });
+    const response = await onRequestGet({ request: validatedRequest, env, data: identity });
     assert.equal(response.status, 400);
   }
 });
