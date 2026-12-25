@@ -39,7 +39,7 @@ test("instrument creation persists instrument and provider observation without r
   const response=await onRequestPost(ctx(database)); const body=await response.json();
   assert.equal(response.status,201); assert.equal(body.instrument.sector,"Refineries");
   assert.equal(body.instrument.classificationStatus,"classified");
-  assert.equal(JSON.stringify(body).includes("test-token"),false); assert.equal(database.writes.length,4);
+  assert.equal(JSON.stringify(body).includes("test-token"),false); assert.equal(database.writes.length,3);
  } finally { globalThis.fetch=original; }
 });
 test("provider failure is soft and does not prevent instrument creation",async()=>{
