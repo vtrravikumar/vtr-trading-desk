@@ -9,14 +9,18 @@ const makeRequest = (keys = "NSE_EQ|INE848E01016") => {
 };
 const identity = { identity: { email: "owner@example.test" } };
 
-test("Upstox quotes require Preview, authenticated identity and same origin", async () => {
-  let response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "production" }, data: identity });
+test("Upstox live quotes are Production-only and require the explicit feature flag", async () => {
+  let response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "preview", ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: identity });
   assert.equal(response.status, 403);
-  response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "preview" }, data: {} });
+  assert.equal((await response.json()).error, "live_quotes_production_only");
+  response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "production" }, data: identity });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "live_quotes_disabled");
+  response = await onRequestGet({ request: makeRequest(), env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: {} });
   assert.equal(response.status, 401);
   const request = makeRequest();
   const crossOrigin = new Request(request, { headers: { Origin: "https://attacker.example" } });
-  response = await onRequestGet({ request: crossOrigin, env: { APP_ENV: "preview" }, data: identity });
+  response = await onRequestGet({ request: crossOrigin, env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true" }, data: identity });
   assert.equal(response.status, 403);
 });
 
@@ -25,7 +29,7 @@ test("Upstox quote route validates keys and requires the Analytics Token", async
   assert.equal(response.status, 503);
   response = await onRequestGet({
     request: makeRequest("NSE_EQ|bad"),
-    env: { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: "secret" },
+    env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true", UPSTOX_ANALYTICS_TOKEN: "secret" },
     data: identity
   });
   assert.equal(response.status, 400);
@@ -53,7 +57,7 @@ test("Upstox LTP response is normalised without exposing the credential", async 
   try {
     const response = await onRequestGet({
       request: makeRequest(),
-      env: { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: secret },
+      env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true", UPSTOX_ANALYTICS_TOKEN: secret },
       data: identity
     });
     const raw = await response.text();
@@ -77,7 +81,7 @@ test("Upstox quote route fails closed on provider failures and incomplete quote 
     globalThis.fetch = async () => new Response("unauthorised", { status: 401 });
     let response = await onRequestGet({
       request: makeRequest(),
-      env: { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: "secret" },
+      env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true", UPSTOX_ANALYTICS_TOKEN: "secret" },
       data: identity
     });
     assert.equal(response.status, 502);
@@ -86,7 +90,7 @@ test("Upstox quote route fails closed on provider failures and incomplete quote 
     globalThis.fetch = async () => Response.json({ status: "success", data: {} });
     response = await onRequestGet({
       request: makeRequest(),
-      env: { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: "secret" },
+      env: { APP_ENV: "production", ENABLE_UPSTOX_LIVE_QUOTES: "true", UPSTOX_ANALYTICS_TOKEN: "secret" },
       data: identity
     });
     assert.equal(response.status, 424);
