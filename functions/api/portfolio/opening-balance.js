@@ -1,3 +1,13 @@
+export async function onRequestGet({env,data}){
+ if(env.APP_ENV!=="preview")return fail("preview_only",403);
+ if(!data?.identity?.email)return fail("authentication_required",401);
+ if(!env.TRADING_DB)return fail("database_unavailable",503);
+ const snapshot=await env.TRADING_DB.prepare(`SELECT s.snapshot_id,s.valuation_date,s.source,COUNT(p.position_id) AS position_count,
+  (SELECT COUNT(*) FROM portfolio_opening_balances b WHERE b.snapshot_id=s.snapshot_id) AS imported_count
+  FROM portfolio_snapshots s LEFT JOIN portfolio_positions p ON p.snapshot_id=s.snapshot_id
+  GROUP BY s.snapshot_id ORDER BY s.captured_at DESC LIMIT 1`).first();
+ return Response.json({status:"ok",latestSnapshot:snapshot||null});
+}
 const fail=(error,status)=>Response.json({error},{status});
 const uuid=()=>crypto.randomUUID();
 export async function onRequestPost({request,env,data}){
