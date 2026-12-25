@@ -189,6 +189,9 @@ function renderSortedHoldings(){
     if(item.averageCost!=null){
      const provenance=String(item.costBasisProvenance||'').toLowerCase();
      const confidence=String(item.costBasisConfidence||'').toLowerCase();
+     const source=item.costBasisSource||null;
+     const sourceDetails=source?[source.type,source.filename,source.observedAt?'observed '+source.observedAt:null,source.ingestedAt?'imported '+source.ingestedAt:null,source.sha256?'SHA-256 '+source.sha256:null].filter(Boolean).join(' · '):'Source artifact metadata unavailable';
+     td.title='Cost basis · '+(confidence||'unknown')+' · '+(provenance||'unknown')+' · '+sourceDetails;
      const dot=document.createElement('span');dot.className='cost-basis-dot';
      if(provenance==='provider_ai_analysis'||confidence==='unverified'){
       dot.classList.add('ai');dot.title='AI-derived';dot.setAttribute('aria-label','AI-derived');
@@ -242,10 +245,14 @@ async function refreshInvestmentPortfolio(){
     ? (eodComplete?'NSE final Bhavcopy · '+valuation.valuedPositionCount+'/'+data.positionCount+' positions':'EOD valuation incomplete · '+valuation.valuedPositionCount+'/'+data.positionCount+' valued')
     : 'No persisted NSE EOD valuation yet';
   const basis=data.costBasis||{},coverage=basis.matchedPositions||0;
+  const confidenceCounts=basis.confidenceCounts||{};
+  const confidenceSummary=Object.entries(confidenceCounts).map(([level,count])=>count+' '+level).join(' · ')||'confidence unknown';
+  const confidenceLabel=basis.confidence||'unknown';
+  const provisional=['unverified','low','mixed','unknown'].includes(confidenceLabel);
   document.getElementById('portfolio-cost').textContent=basis.investedValue==null?'—':money(basis.investedValue);
-  document.getElementById('portfolio-cost-note').textContent=coverage+' of '+data.positionCount+' positions have cost basis · '+(basis.confidence==='unverified'?'AI-derived':'statement sourced');
+  document.getElementById('portfolio-cost-note').textContent=coverage+'/'+data.positionCount+' positions · '+confidenceLabel+' confidence · '+confidenceSummary;
   document.getElementById('portfolio-pnl').textContent=basis.pnl==null?'—':signedMoney(basis.pnl);
-  document.getElementById('portfolio-pnl-note').textContent=basis.pnl==null?'Awaiting complete cost basis':percent(basis.pnlPercent)+' return · '+coverage+'/'+data.positionCount+' positions · '+(basis.confidence==='unverified'?'AI-derived cost basis':'statement cost basis');
+  document.getElementById('portfolio-pnl-note').textContent=basis.pnl==null?'Awaiting complete cost basis':percent(basis.pnlPercent)+' return · '+coverage+'/'+data.positionCount+' positions · '+(provisional?'PROVISIONAL · ':'')+confidenceLabel+' cost basis';
   const valued=valuation?.valuedPositionCount||0;
   document.getElementById('portfolio-completeness').textContent=valuation?(valued+'/'+data.positionCount):'—';
   document.getElementById('portfolio-completeness-note').textContent=valuation
@@ -274,6 +281,19 @@ async function refreshInvestmentPortfolio(){
     line.append(label,value);concentrationNode.appendChild(line);
   }
   const sectorNode=document.getElementById('sector-exposure-rows');sectorNode.innerHTML='';
+  const sectorCoverage=analytics.sectorClassification||{};
+  const coverageLine=document.createElement('div');coverageLine.className='alloc-row';
+  const coverageLabel=document.createElement('span');coverageLabel.textContent='Classification coverage · '+(sectorCoverage.status||'unknown');
+  const coverageValue=document.createElement('b');coverageValue.textContent=Number(sectorCoverage.coveragePercent||0).toFixed(1)+'%';
+  coverageLine.append(coverageLabel,coverageValue);sectorNode.appendChild(coverageLine);
+  const classifiedLine=document.createElement('div');classifiedLine.className='alloc-row';
+  const classifiedLabel=document.createElement('span');classifiedLabel.textContent='Classified market value';
+  const classifiedValue=document.createElement('b');classifiedValue.textContent=money(sectorCoverage.classifiedMarketValue);
+  classifiedLine.append(classifiedLabel,classifiedValue);sectorNode.appendChild(classifiedLine);
+  const unknownLine=document.createElement('div');unknownLine.className='alloc-row';
+  const unknownLabel=document.createElement('span');unknownLabel.textContent='Unclassified / unknown value';
+  const unknownValue=document.createElement('b');unknownValue.textContent=money(sectorCoverage.unclassifiedMarketValue);
+  unknownLine.append(unknownLabel,unknownValue);sectorNode.appendChild(unknownLine);
   for(const sector of (analytics.sectorExposure||[]).slice(0,3)){
     const line=document.createElement('div');line.className='alloc-row';
     const label=document.createElement('span');label.textContent=sector.sector;
@@ -281,10 +301,10 @@ async function refreshInvestmentPortfolio(){
     if(sector.percentage!=null&&sector.percentage>30)value.className='red';
     line.append(label,value);sectorNode.appendChild(line);
   }
-  if(!(analytics.sectorExposure||[]).length)sectorNode.textContent='No verified sector classifications available.';
-  document.getElementById('concentration-note').textContent=analytics.status==='complete'
-    ? analytics.sectorUnclassifiedPositionCount+' holdings lack verified sector classification; ETF look-through excluded.'
-    : 'Actual exposure unavailable until EOD valuation is complete.';
+  if(!(analytics.sectorExposure||[]).length){
+    const unknown=document.createElement('p');unknown.className='sub';unknown.textContent='No verified sector exposures are available. Unknown value remains visible above and is not treated as zero.';sectorNode.appendChild(unknown);
+  }
+  document.getElementById('concentration-note').textContent=(sectorCoverage.unclassifiedPositionCount||0)+' of '+data.positionCount+' holdings lack versioned sector classification · '+money(sectorCoverage.unclassifiedMarketValue)+' remains unclassified. '+(sectorCoverage.status==='complete'?'Coverage complete. ':'Sector limits are provisional until coverage is complete. ')+'ETF look-through excluded.';
   window.__vtrPortfolioPositions=data.positions||[];
   window.__vtrSort={key:'instrument',direction:'asc'};
   renderSortedHoldings();
