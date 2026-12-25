@@ -298,3 +298,116 @@ test("portfolio summary includes all three unclassified holdings in a calculated
   assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedPositionCount, 3);
   assert.equal(body.portfolioAnalytics.sectorClassification.coveragePercent, 0);
 });
+
+
+function makeLedgerValuationDb({snapshot,rows,valuation,lines,opening,transactions=[],ledgerInstruments=[]}) {
+  return {
+    prepare(sql) {
+      return {
+        sql, values:[],
+        bind(...values) { this.values=values; return this; },
+        async first() {
+          if (sql.includes("FROM portfolio_valuations")) return valuation;
+          if (sql.includes("FROM portfolio_opening_balances")) return opening;
+          return snapshot;
+        },
+        async all() {
+          if (sql.includes("FROM portfolio_valuation_lines")) return {results:lines};
+          if (sql.includes("FROM portfolio_instruments i")) return {results:ledgerInstruments};
+          if (sql.includes("FROM portfolio_transactions")) return {results:transactions.filter((tx) => tx.instrument_id === this.values[0])};
+          return {results:rows};
+        }
+      };
+    }
+  };
+}
+
+test("Investment Desk derives quantity, weighted average cost, realised and unrealised P&L from opening ledger",async()=>{
+ const snapshot=portfolioSnapshot();
+ const valuation={valuation_id:"v-ledger",import_id:"i1",valuation_date:"2026-12-23",
+  calculated_at:"2026-12-23T12:00:00Z",total_market_value:12000,valued_position_count:1,
+  unresolved_position_count:0,completeness_status:"complete",price_source:"nse_udiff_final_bhavcopy"};
+ const rows=[position({instrument_id:"instrument-1",quantity:20,imported_average_cost:100,
+  imported_invested_value:2000,cost_basis_confidence:"unverified",
+  cost_basis_provenance:"provider_ai_analysis"})];
+ const lines=[{position_id:"p1",isin:"INE263A01024",quantity:20,close_price:600,
+  price_date:"2026-12-23",market_value:12000,status:"valued"}];
+ const opening={as_of_date:"2026-12-23",quantity:20,average_cost:100,
+  cost_basis_provenance:"provider_ai_analysis",cost_basis_confidence:"unverified"};
+ const transactions=[
+  {transaction_id:"buy-1",instrument_id:"instrument-1",trade_timestamp:"2026-12-24T06:30:00.000Z",side:"buy",quantity:10,unit_price:130,charges:30},
+  {transaction_id:"sell-1",instrument_id:"instrument-1",trade_timestamp:"2026-12-25T06:30:00.000Z",side:"sell",quantity:5,unit_price:120,charges:10}
+ ];
+ const db=makeLedgerValuationDb({snapshot,rows,valuation,lines,opening,transactions});
+ const response=await onRequestGet({env:{TRADING_DB:db},data:{identity:{email:"owner@example.test"}}});
+ const body=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(body.positions[0].quantity,25);
+ assert.equal(body.positions[0].averageCost,111);
+ assert.equal(body.positions[0].investedValue,2775);
+ assert.equal(body.positions[0].marketValue,15000);
+ assert.equal(body.positions[0].pnl,12225);
+ assert.equal(body.positions[0].realisedPnl,35);
+ assert.equal(body.positions[0].costBasisConfidence,"unverified");
+ assert.equal(body.costBasis.investedValue,2775);
+ assert.equal(body.costBasis.marketValue,15000);
+ assert.equal(body.costBasis.pnl,12225);
+ assert.equal(body.costBasis.realisedPnl,35);
+ assert.equal(body.valuation.totalMarketValue,15000);
+ assert.equal(body.valuation.storedSnapshotMarketValue,12000);
+ assert.equal(body.portfolioAnalytics.totalMarketValue,15000);
+});
+
+test("Investment Desk includes post-opening instruments and fails closed without their EOD price",async()=>{
+ const snapshot=portfolioSnapshot();
+ const valuation={valuation_id:"v-new",import_id:"i1",valuation_date:"2026-12-23",
+  calculated_at:"2026-12-23T12:00:00Z",total_market_value:1200,valued_position_count:1,
+  unresolved_position_count:0,completeness_status:"complete",price_source:"nse_udiff_final_bhavcopy"};
+ const rows=[position({instrument_id:"instrument-1",market_value:1200,closing_price:600})];
+ const lines=[{position_id:"p1",isin:"INE263A01024",quantity:2,close_price:600,
+  price_date:"2026-12-23",market_value:1200,status:"valued"}];
+ const extra=[{instrument_id:"instrument-2",isin:"INE020B01018",symbol:"RECLTD",
+  instrument_name:"REC LIMITED",asset_class:"equity",classification_status:"unclassified",sector:null}];
+ const transactions=[{transaction_id:"buy-new",instrument_id:"instrument-2",trade_timestamp:"2026-12-24T06:30:00.000Z",
+  side:"buy",quantity:5,unit_price:50,charges:0}];
+ const db=makeLedgerValuationDb({snapshot,rows,valuation,lines,opening:null,transactions,ledgerInstruments:extra});
+ const response=await onRequestGet({env:{TRADING_DB:db},data:{identity:{email:"owner@example.test"}}});
+ const body=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(body.positionCount,2);
+ const newPosition=body.positions.find(p=>p.instrumentId==="instrument-2");
+ assert.equal(newPosition.quantity,5);
+ assert.equal(newPosition.marketValue,null);
+ assert.equal(newPosition.valuationStatus,"unvalued_ledger_position");
+ assert.equal(body.portfolioAnalytics.status,"incomplete");
+ assert.equal(body.portfolioAnalytics.totalMarketValue,null);
+});
+
+
+test("Investment Desk retains fully closed post-opening ledger positions for realised P&L",async()=>{
+ const snapshot=portfolioSnapshot();
+ const valuation={valuation_id:"v-closed",import_id:"i1",valuation_date:"2026-12-23",
+  calculated_at:"2026-12-23T12:00:00Z",total_market_value:1200,valued_position_count:1,
+  unresolved_position_count:0,completeness_status:"complete",price_source:"nse_udiff_final_bhavcopy"};
+ const rows=[position({instrument_id:"instrument-1",market_value:1200,closing_price:600})];
+ const lines=[{position_id:"p1",isin:"INE263A01024",quantity:2,close_price:600,
+  price_date:"2026-12-23",market_value:1200,status:"valued"}];
+ const extra=[{instrument_id:"instrument-2",isin:"INE020B01018",symbol:"RECLTD",
+  instrument_name:"REC LIMITED",asset_class:"equity",classification_status:"unclassified",sector:null}];
+ const transactions=[
+  {transaction_id:"buy-closed",instrument_id:"instrument-2",trade_timestamp:"2026-12-24T06:30:00.000Z",side:"buy",quantity:5,unit_price:50,charges:0},
+  {transaction_id:"sell-closed",instrument_id:"instrument-2",trade_timestamp:"2026-12-25T06:30:00.000Z",side:"sell",quantity:5,unit_price:60,charges:0}
+ ];
+ const db=makeLedgerValuationDb({snapshot,rows,valuation,lines,opening:null,transactions,ledgerInstruments:extra});
+ const response=await onRequestGet({env:{TRADING_DB:db},data:{identity:{email:"owner@example.test"}}});
+ const body=await response.json();
+ assert.equal(response.status,200);
+ const closed=body.positions.find(p=>p.instrumentId==="instrument-2");
+ assert.equal(closed.quantity,0);
+ assert.equal(closed.marketValue,0);
+ assert.equal(closed.valuationStatus,"closed_ledger_position");
+ assert.equal(closed.realisedPnl,50);
+ assert.equal(body.costBasis.realisedPnl,50);
+ assert.equal(body.costBasis.realisedPnlPositionCount,1);
+ assert.equal(body.portfolioAnalytics.status,"complete");
+});
