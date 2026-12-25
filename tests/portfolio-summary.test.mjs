@@ -313,7 +313,7 @@ function makeLedgerValuationDb({snapshot,rows,valuation,lines,opening,transactio
         },
         async all() {
           if (sql.includes("FROM portfolio_valuation_lines")) return {results:lines};
-          if (sql.includes("FROM portfolio_transactions")) return {results:transactions};
+          if (sql.includes("FROM portfolio_transactions")) return {results:transactions.filter((tx) => tx.instrument_id === this.values[0])};
           if (sql.includes("FROM portfolio_instruments i")) return {results:ledgerInstruments};
           return {results:rows};
         }
@@ -335,8 +335,8 @@ test("Investment Desk derives quantity, weighted average cost, realised and unre
  const opening={as_of_date:"2026-12-23",quantity:20,average_cost:100,
   cost_basis_provenance:"provider_ai_analysis",cost_basis_confidence:"unverified"};
  const transactions=[
-  {transaction_id:"buy-1",trade_timestamp:"2026-12-24T06:30:00.000Z",side:"buy",quantity:10,unit_price:130,charges:30},
-  {transaction_id:"sell-1",trade_timestamp:"2026-12-25T06:30:00.000Z",side:"sell",quantity:5,unit_price:120,charges:10}
+  {transaction_id:"buy-1",instrument_id:"instrument-1",trade_timestamp:"2026-12-24T06:30:00.000Z",side:"buy",quantity:10,unit_price:130,charges:30},
+  {transaction_id:"sell-1",instrument_id:"instrument-1",trade_timestamp:"2026-12-25T06:30:00.000Z",side:"sell",quantity:5,unit_price:120,charges:10}
  ];
  const db=makeLedgerValuationDb({snapshot,rows,valuation,lines,opening,transactions});
  const response=await onRequestGet({env:{TRADING_DB:db},data:{identity:{email:"owner@example.test"}}});
@@ -368,7 +368,7 @@ test("Investment Desk includes post-opening instruments and fails closed without
   price_date:"2026-12-23",market_value:1200,status:"valued"}];
  const extra=[{instrument_id:"instrument-2",isin:"INE020B01018",symbol:"RECLTD",
   instrument_name:"REC LIMITED",asset_class:"equity",classification_status:"unclassified",sector:null}];
- const transactions=[{transaction_id:"buy-new",trade_timestamp:"2026-12-24T06:30:00.000Z",
+ const transactions=[{transaction_id:"buy-new",instrument_id:"instrument-2",trade_timestamp:"2026-12-24T06:30:00.000Z",
   side:"buy",quantity:5,unit_price:50,charges:0}];
  const db=makeLedgerValuationDb({snapshot,rows,valuation,lines,opening:null,transactions,ledgerInstruments:extra});
  const response=await onRequestGet({env:{TRADING_DB:db},data:{identity:{email:"owner@example.test"}}});
