@@ -40,3 +40,19 @@ Migration 0009 provides versioned taxonomy-version and taxonomy-node tables. The
 ## Preview/Production gate
 
 All schema and UI changes target Preview first. Migration 0009 is not applied to any D1 database by this PR. No Production code, configuration or database is changed.
+
+
+## Company-to-ISIN mapping import
+
+Migration 0010 adds append-only `nse_company_industry_assignments`. The Preview-only authenticated import API accepts a CSV-derived JSON payload with:
+- taxonomy version ID;
+- ISIN;
+- four taxonomy node codes (Level 2 Sector required);
+- effective-from / optional effective-to;
+- source name, source reference and SHA-256 of the exact source file.
+
+The API validates taxonomy codes and parent-child relationships against the selected taxonomy version before writing. Each assignment is stored as `pending_review`; it is not consumed by portfolio concentration calculations until a separate verification/activation workflow exists. Unmatched ISINs are reported, not inserted as new instruments. Assignment records are append-only.
+
+The dashboard page `/nse-classification-import.html` hashes the selected file in-browser and submits the CSV rows. It does not download or invent any company classification data. Only use a source file whose authority, effective date and coverage are known. A taxonomy structure PDF alone is not a company mapping source.
+
+Migration 0010 is Preview-first and must be applied only after the PR passes CI and is merged, with explicit owner approval for Preview D1 schema changes.
