@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NSE Classification Import · VTR Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#293b53;--text:#e8eef7;--muted:#9aabc0;--blue:#79adf8;--amber:#f0c36c}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}.wrap{max-width:850px;margin:40px auto;padding:0 18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;margin:16px 0}h1{font-size:24px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px}.warning{background:#28251b;border-left:3px solid var(--amber);padding:12px;border-radius:5px;margin:15px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field label{font-size:13px;color:var(--muted)}input{background:#091422;color:var(--text);border:1px solid var(--line);padding:11px;border-radius:7px;font:inherit}button{background:#28517e;border:1px solid #4976a8;color:white;padding:12px 18px;border-radius:8px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.status{background:#091422;padding:12px;border:1px solid var(--line);border-radius:8px;margin-top:15px;white-space:pre-wrap;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}@media(max-width:650px){.grid{grid-template-columns:1fr}}
+</style></head><body><main class="wrap"><a href="/">← Investment Desk</a><section class="panel"><h1>NSE company classification import</h1><p class="muted">Preview only · Source-controlled · Validated before writing</p>
+<div class="warning"><strong>Important:</strong> This tool does not fetch or invent NSE mappings. Import only an official or otherwise explicitly approved source file. Every imported mapping is stored as <b>pending review</b> and is not used in sector calculations until verified.</div>
+<p>CSV headers required: <code>isin,level1Code,level2Code,level3Code,level4Code</code>. Level 2 (Sector) is required. Codes must exist in the selected taxonomy version and parent-child relationships must match. One row per ISIN per import.</p>
+<form id="form"><div class="grid">
+<div class="field"><label>Taxonomy version ID *</label><input id="version" required placeholder="Existing taxonomy version UUID"></div>
+<div class="field"><label>Source name *</label><input id="source" required placeholder="NSE Indices official classification file"></div>
+<div class="field"><label>Source reference / URL *</label><input id="reference" required placeholder="Official file URL or document reference"></div>
+<div class="field"><label>Effective from *</label><input id="effective" type="date" required></div>
+<div class="field"><label>Effective to (optional)</label><input id="end" type="date"></div>
+<div class="field"><label>CSV file *</label><input id="file" type="file" accept=".csv,text/csv" required></div>
+</div><button id="submit" disabled>Validate and import as pending review</button></form>
+<div class="status" id="status" role="status">Choose a CSV and complete source details. No database changes have been made.</div><div id="result"></div></section>
+</main><script>
+const $=id=>document.getElementById(id),required=["version","source","reference","effective","file"];
+function parseCSV(text){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++}else if(c==='"')quoted=false;else cell+=c}else if(c==='"')quoted=true;else if(c===','){row.push(cell);cell=""}else if(c==='\n'){row.push(cell.replace(/\r$/,""));rows.push(row);row=[];cell=""}else cell+=c}if(quoted)throw Error("CSV has an unclosed quote");if(cell.length||row.length){row.push(cell.replace(/\r$/,""));rows.push(row)}return rows.filter(r=>r.some(v=>v.trim()!==""))}
+function ready(){$("submit").disabled=required.some(id=>!$(id).value.trim())}required.forEach(id=>$(id).addEventListener("change",ready));required.forEach(id=>$(id).addEventListener("input",ready));
+$("form").addEventListener("submit",async e=>{e.preventDefault();$("submit").disabled=true;$("status").textContent="Reading and validating source file…";$("result").replaceChildren();try{
+const file=$("file").files[0],raw=await file.text(),parsed=parseCSV(raw);if(parsed.length<2)throw Error("CSV has no data rows");
+const headers=parsed[0].map(x=>x.trim());const expected=["isin","level1Code","level2Code","level3Code","level4Code"];if(expected.some(h=>!headers.includes(h)))throw Error("Required headers: "+expected.join(", "));
+const rows=parsed.slice(1).map((cells,i)=>{const o={};headers.forEach((h,j)=>o[h]=cells[j]?.trim()||null);return o});
+const digest=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());const hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+const payload={taxonomyVersionId:$("version").value.trim(),sourceName:$("source").value.trim(),sourceReference:$("reference").value.trim(),sourceSha256:hash,effectiveFrom:$("effective").value,effectiveTo:$("end").value||null,rows};
+if(!confirm("Import "+rows.length+" mappings from "+file.name+"? They will be pending review and will not affect portfolio calculations."))return;
+const res=await fetch("/api/portfolio/nse-classification-import",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
+const data=await res.json();$("status").textContent="HTTP "+res.status+" · "+(data.status||data.error||"unknown");const pre=document.createElement("pre");pre.textContent=JSON.stringify({httpStatus:res.status,...data},null,2);$("result").append(pre);
+}catch(err){$("status").textContent="Import not completed: "+err.message}finally{ready()}});
+</script></body></html>
