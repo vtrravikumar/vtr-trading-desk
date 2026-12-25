@@ -203,3 +203,58 @@ test("portfolio summary does not fall back to stale statement prices when an EOD
   assert.equal(body.positions[0].marketValue, null);
   assert.equal(body.positions[0].pnl, null);
 });
+
+
+test("portfolio summary reports partial sector coverage without treating unknown exposure as zero", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [
+    position({ market_value: 1200, sector: "Industrials", sector_classification_version: "NSE-2026.1" }),
+    position({ position_id: "p2", isin: "INE020B01018", symbol: "RECLTD",
+      market_value: 800, sector: null, sector_classification_version: null })
+  ]);
+  assert.equal(body.portfolioAnalytics.sectorClassification.status, "partial");
+  assert.equal(body.portfolioAnalytics.sectorClassification.classifiedPositionCount, 1);
+  assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedPositionCount, 1);
+  assert.equal(body.portfolioAnalytics.sectorClassification.classifiedMarketValue, 1200);
+  assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedMarketValue, 800);
+  assert.equal(body.portfolioAnalytics.sectorClassification.valuedMarketValue, 2000);
+  assert.equal(body.portfolioAnalytics.sectorClassification.coveragePercent, 60);
+  assert.equal(body.portfolioAnalytics.sectorExposure[0].percentage, null);
+});
+
+test("portfolio summary reports all sector exposure as unknown when no versioned classifications exist", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [
+    position({ market_value: 1200, sector: "Industrials", sector_classification_version: null })
+  ]);
+  assert.equal(body.portfolioAnalytics.sectorClassification.status, "unclassified");
+  assert.equal(body.portfolioAnalytics.sectorClassification.coveragePercent, 0);
+  assert.equal(body.portfolioAnalytics.sectorClassification.unclassifiedMarketValue, 1200);
+  assert.deepEqual(body.portfolioAnalytics.sectorExposure, []);
+});
+
+test("portfolio summary preserves mixed cost-basis confidence instead of labelling it statement", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [
+    position({ imported_average_cost: 500, imported_invested_value: 1000,
+      cost_basis_confidence: "unverified", cost_basis_provenance: "provider_ai_analysis" }),
+    position({ position_id: "p2", isin: "INE020B01018", symbol: "RECLTD",
+      imported_average_cost: 200, imported_invested_value: 400,
+      cost_basis_confidence: "high", cost_basis_provenance: "official_provider" })
+  ]);
+  assert.equal(body.costBasis.confidence, "mixed");
+  assert.equal(body.costBasis.provenance, "mixed");
+  assert.equal(body.costBasis.confidenceCounts.unverified, 1);
+  assert.equal(body.costBasis.confidenceCounts.high, 1);
+});
+
+test("portfolio summary exposes cost-basis artifact provenance metadata", async () => {
+  const { body } = await readSummary(portfolioSnapshot(), [
+    position({ imported_average_cost: 500, imported_invested_value: 1000,
+      cost_basis_confidence: "unverified", cost_basis_provenance: "provider_ai_analysis",
+      cost_basis_source_type: "ai_analysis_csv", cost_basis_source_filename: "analysis.csv",
+      cost_basis_source_sha256: "a".repeat(64), cost_basis_observed_at: "2026-12-23T10:00:00Z",
+      cost_basis_ingested_at: "2026-12-23T11:00:00Z" })
+  ]);
+  assert.equal(body.positions[0].costBasisSource.type, "ai_analysis_csv");
+  assert.equal(body.positions[0].costBasisSource.filename, "analysis.csv");
+  assert.equal(body.positions[0].costBasisSource.sha256, "a".repeat(64));
+  assert.equal(body.positions[0].costBasisSource.observedAt, "2026-12-23T10:00:00Z");
+});
