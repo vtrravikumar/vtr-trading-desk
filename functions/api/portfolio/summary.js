@@ -185,7 +185,7 @@ export async function onRequestGet({ env, data }) {
     ).all();
     const includedInstrumentIds = new Set(positions.map((position) => position.instrumentId).filter(Boolean));
     for (const instrument of ledgerInstruments.results || []) {
-      if (includedInstrumentIds.has(instrument.instrument_id)) continue;
+      if (!instrument.instrument_id || includedInstrumentIds.has(instrument.instrument_id)) continue;
       const ledger = await replayLedger(env.TRADING_DB, instrument.instrument_id);
       if (ledger.quantity <= 1e-8) continue;
       positions.push({
