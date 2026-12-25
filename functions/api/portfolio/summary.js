@@ -170,18 +170,27 @@ export async function onRequestGet({ env, data }) {
       if (!position.sector || !position.marketValue || !position.sectorClassificationVersion) continue;
       sectorMap.set(position.sector, (sectorMap.get(position.sector) || 0) + Number(position.marketValue));
     }
-    const sectorExposure = [...sectorMap.entries()].map(([sector, marketValue]) => ({
-      sector, marketValue, percentage: portfolioTotal > 0 ? marketValue / portfolioTotal * 100 : null
-    })).sort((a, b) => b.marketValue - a.marketValue);
     const valuedMarketValue = positions.reduce((sum, position) =>
       sum + (position.marketValue == null ? 0 : Number(position.marketValue)), 0);
     const classifiedSectorPositions = positions.filter((position) =>
       Boolean(position.sector && position.sectorClassificationVersion && position.marketValue != null));
     const classifiedSectorMarketValue = classifiedSectorPositions.reduce((sum, position) =>
       sum + Number(position.marketValue), 0);
-    const unclassifiedSectorMarketValue = positions.filter((position) =>
-      !(position.sector && position.sectorClassificationVersion))
+    const unclassifiedSectorPositions = positions.filter((position) =>
+      !(position.sector && position.sectorClassificationVersion));
+    const unclassifiedSectorMarketValue = unclassifiedSectorPositions
       .reduce((sum, position) => sum + (position.marketValue == null ? 0 : Number(position.marketValue)), 0);
+    const sectorExposure = [...sectorMap.entries()].map(([sector, marketValue]) => ({
+      sector, marketValue, percentage: portfolioTotal > 0 ? marketValue / portfolioTotal * 100 : null
+    }));
+    if (unclassifiedSectorPositions.length) {
+      sectorExposure.push({
+        sector: "Unclassified", marketValue: unclassifiedSectorMarketValue,
+        percentage: portfolioTotal > 0 ? unclassifiedSectorMarketValue / portfolioTotal * 100 : null,
+        positionCount: unclassifiedSectorPositions.length
+      });
+    }
+    sectorExposure.sort((a, b) => b.marketValue - a.marketValue);
     const sectorCoveragePercent = valuedMarketValue > 0
       ? classifiedSectorMarketValue / valuedMarketValue * 100 : 0;
     const sectorClassificationComplete = completeEod &&
@@ -224,7 +233,7 @@ export async function onRequestGet({ env, data }) {
         sectorClassification: {
           status: sectorClassificationComplete ? "complete" : (classifiedSectorMarketValue > 0 ? "partial" : "unclassified"),
           classifiedPositionCount: classifiedSectorPositions.length,
-          unclassifiedPositionCount: positions.filter((position) => !position.sector || !position.sectorClassificationVersion).length,
+          unclassifiedPositionCount: unclassifiedSectorPositions.length,
           classifiedMarketValue: classifiedSectorMarketValue,
           unclassifiedMarketValue: unclassifiedSectorMarketValue,
           valuedMarketValue,
@@ -232,7 +241,7 @@ export async function onRequestGet({ env, data }) {
         },
         singleNameExposure,
         unclassifiedPositionCount: positions.filter((position) => !position.assetClass || String(position.assetClass).toLowerCase() === "unclassified").length,
-        sectorUnclassifiedPositionCount: positions.filter((position) => !position.sector || !position.sectorClassificationVersion).length,
+        sectorUnclassifiedPositionCount: unclassifiedSectorPositions.length,
         note: "Sector coverage includes only positions with a classification version. Unknown exposure remains visible and is never treated as zero. ETF constituent look-through is not included."
       },
       costBasis: {
