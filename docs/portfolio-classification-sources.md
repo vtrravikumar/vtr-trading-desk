@@ -56,3 +56,15 @@ The API validates taxonomy codes and parent-child relationships against the sele
 The dashboard page `/nse-classification-import.html` hashes the selected file in-browser and submits the CSV rows. It does not download or invent any company classification data. Only use a source file whose authority, effective date and coverage are known. A taxonomy structure PDF alone is not a company mapping source.
 
 Migration 0010 is Preview-first and must be applied only after the PR passes CI and is merged, with explicit owner approval for Preview D1 schema changes.
+
+
+## Taxonomy reference import and company mapping review
+
+Migration 0011 adds `nse_company_industry_assignment_reviews`, an append-only review ledger separate from immutable imported assignment records.
+
+Preview page `/nse-taxonomy-admin.html` provides:
+- Reference taxonomy CSV import with source URL, source version, SHA-256, optional effective dates, unique codes and immediate-parent validation. Every imported version is stored as `reference_only`; no import can activate a taxonomy.
+- Pending company assignment review queue. Verification requires an evidence reference and note; rejection requires a note. Reviewer identity comes from Cloudflare Access.
+- Review decisions are appended and do not mutate source assignments.
+
+A verified review is not yet activation. Assignments remain excluded from concentration calculations until a separately tested activation path applies date-effective mappings and validates full taxonomy ancestry. The Unclassified bucket continues to include all otherwise-unmapped exposures.
