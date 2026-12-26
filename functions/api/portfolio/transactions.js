@@ -61,7 +61,9 @@ export async function onRequestPost({ request, env, data }) {
       !Number.isFinite(body.quantity) || body.quantity <= 0 ||
       !Number.isFinite(body.unitPrice) || body.unitPrice <= 0 ||
       (body.charges != null && (!Number.isFinite(body.charges) || body.charges < 0)) ||
-      typeof body.tradeTimestamp !== "string" || !Number.isFinite(Date.parse(body.tradeTimestamp)) ||
+      typeof body.tradeTimestamp !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(body.tradeTimestamp) ||
+      !Number.isFinite(Date.parse(body.tradeTimestamp)) ||
       typeof body.idempotencyKey !== "string" || body.idempotencyKey.length < 8 || body.idempotencyKey.length > 128 ||
       (body.currency != null && body.currency !== "INR") ||
       (body.broker != null && (typeof body.broker !== "string" || body.broker.length > 80)) ||
@@ -80,7 +82,9 @@ export async function onRequestPost({ request, env, data }) {
   let before;
   try { before = await replayLedger(env.TRADING_DB, body.instrumentId); }
   catch { return fail("ledger_integrity_error", 409); }
-  if (before.openingBalance && body.tradeTimestamp.slice(0,10) <= before.openingBalance.asOfDate) {
+  // Interpret the transaction calendar date in the NSE/India market timezone.
+  const tradeDateIST = new Date(Date.parse(body.tradeTimestamp) + 330 * 60 * 1000).toISOString().slice(0, 10);
+  if (before.openingBalance && tradeDateIST <= before.openingBalance.asOfDate) {
     return fail("transaction_must_follow_opening_balance_date", 409);
   }
   if (body.side === "sell" && body.quantity - before.quantity > EPSILON) {
