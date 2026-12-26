@@ -21,3 +21,15 @@ test("Pages build publishes semantic version alongside generated commit metadata
   assert.ok(script.includes('resolve(outputDir, "build-meta.json")'));
   assert.ok(script.includes("CF_PAGES_COMMIT_SHA"));
 });
+
+test("dashboard build identity validates semantic versions with the expected format", async () => {
+  const html = await readFile(new URL("../dashboard/index.html", import.meta.url), "utf8");
+  const start = html.indexOf("Promise.all([fetch('/VERSION'");
+  assert.notEqual(start, -1, "runtime identity loader should exist");
+  const end = html.indexOf("</script>", start);
+  const runtimeIdentity = html.slice(start, end);
+  assert.ok(runtimeIdentity.includes("!/^\\d+\\.\\d+\\.\\d+$/.test(version)"));
+  const versionPattern = /^\d+\.\d+\.\d+$/;
+  for (const valid of ["0.1.0", "1.0.0", "12.34.56"]) assert.match(valid, versionPattern);
+  for (const invalid of ["v1.0.0", "1.0", "1.0.0-beta", "1..0"]) assert.doesNotMatch(invalid, versionPattern);
+});

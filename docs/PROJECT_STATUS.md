@@ -60,7 +60,7 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 
 ## Operating boundaries
 
-- Preview is development; main is production. No Production promotion without explicit owner approval.
+- Preview is development; main is production. Promote small, tested code-only batches every 2–3 accepted Preview PRs or weekly, whichever comes first; never merge the full Preview branch wholesale. Each batch requires a focused PR, CI, Preview smoke evidence, deployment identity verification and a reconciliation scorecard. Production D1 migrations/writes, personal-data transfers, secrets, provider activation and environment-specific configuration remain separately approval-gated.
 - HDFC statement values are statement-backed; AI CSV cost-basis values remain unverified.
 - No market-data provider is currently connected; daily automated refresh is not yet active.
 - AI is advisory/research-only and cannot alter risk limits or execute orders.
