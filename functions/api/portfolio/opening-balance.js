@@ -35,12 +35,18 @@ export async function onRequestPost({request,env,data}){
  if(!positions.length)return fail("snapshot_has_no_positions",422);
  const unmatched=positions.filter(p=>!p.instrument_id);
  if(unmatched.length)return Response.json({error:"unmatched_instruments",unmatched:unmatched.map(p=>p.isin)},{status:409});
- const invalid=positions.filter(p=>!(Number(p.quantity)>0)||!(Number(p.average_cost)>0)||!p.observation_id);
- if(invalid.length)return Response.json({error:"opening_cost_basis_incomplete",unresolved:invalid.map(p=>({isin:p.isin,hasCostBasis:Number(p.average_cost)>0,hasObservation:!!p.observation_id}))},{status:409});
+ const invalid=positions.filter(p=>!Number.isFinite(Number(p.quantity))||Number(p.quantity)<=0);
+ if(invalid.length)return Response.json({error:"opening_quantity_invalid",unresolved:invalid.map(p=>({isin:p.isin,hasValidQuantity:false}))},{status:409});
  const now=new Date().toISOString(),owner=data.identity.email;
- const statements=positions.map(p=>env.TRADING_DB.prepare(`INSERT INTO portfolio_opening_balances
+ const statements=positions.map(p=>{
+  // A missing cost observation is valid uncertainty, not a zero-cost holding.
+  // Keep the holding quantity and persist NULL cost with explicit unknown provenance.
+  const knownCost=p.average_cost!=null&&Number.isFinite(Number(p.average_cost))&&Number(p.average_cost)>0;
+  return env.TRADING_DB.prepare(`INSERT INTO portfolio_opening_balances
  (opening_balance_id,snapshot_id,position_id,instrument_id,as_of_date,quantity,average_cost,cost_basis_provenance,cost_basis_confidence,source_artifact_id,imported_at,imported_by)
- VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(uuid(),snapshot.snapshot_id,p.position_id,p.instrument_id,snapshot.valuation_date,p.quantity,p.average_cost,p.provenance,p.confidence,p.artifact_id,now,owner));
+ VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(uuid(),snapshot.snapshot_id,p.position_id,p.instrument_id,snapshot.valuation_date,p.quantity,
+  knownCost?Number(p.average_cost):null,p.provenance||"unknown",p.confidence||"unknown",p.artifact_id||null,now,owner);
+ });
  try{await env.TRADING_DB.batch(statements)}catch(error){console.error("Opening balance import failed",{type:error?.name||"Error"});return fail("opening_balance_import_failed",503)}
  return Response.json({status:"opening_balance_imported",snapshotId:snapshot.snapshot_id,asOfDate:snapshot.valuation_date,source:snapshot.source,positionsImported:positions.length,
   costBasisConfidenceCounts:positions.reduce((a,p)=>(a[p.confidence]=(a[p.confidence]||0)+1,a),{}),owner,importedAt:now,

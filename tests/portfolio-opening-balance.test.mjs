@@ -19,3 +19,25 @@ test("opening balance import is Preview-only, authenticated and same-origin",asy
 test("opening balance imports all snapshot positions preserving cost-basis confidence",async()=>{const d=db(),r=await onRequestPost(ctx(d)),b=await r.json();assert.equal(r.status,201);assert.equal(b.positionsImported,1);assert.deepEqual(b.costBasisConfidenceCounts,{unverified:1});assert.equal(d.writes.length,1);assert.match(d.writes[0].sql,/INSERT INTO portfolio_opening_balances/)});
 test("opening balance rejects duplicate snapshot import",async()=>{const d=db();d.prepare=sql=>({bind(){return this},async first(){return {count:1}}});const r=await onRequestPost(ctx(d));assert.equal(r.status,409)});
 test("opening balance refuses unmatched instruments before writes",async()=>{const d=db();d.prepare=sql=>({bind(){return this},async first(){if(sql.includes("COUNT(*)"))return {count:0};return {snapshot_id:"s1",valuation_date:"2026-12-23",source:"hdfc"}},async all(){return {results:[{position_id:"p1",isin:"INE0",quantity:2,instrument_id:null,average_cost:100}]}}});const r=await onRequestPost(ctx(d));assert.equal(r.status,409);assert.equal(d.writes.length,0)});
+
+test("opening balance preserves quantity when cost basis is unknown",async()=>{
+ const d=db();
+ const original=d.prepare.bind(d);
+ d.prepare=(sql)=>{const q=original(sql);if(sql.includes("FROM portfolio_positions p"))q.all=async()=>({results:[
+  {position_id:"p1",isin:"INE002A01018",quantity:10,instrument_id:"i1",observation_id:null,artifact_id:null,average_cost:null,provenance:null,confidence:null}
+ ]});return q};
+ const r=await onRequestPost(ctx(d)),b=await r.json();
+ assert.equal(r.status,201);assert.equal(b.positionsImported,1);
+ assert.equal(d.writes.length,1);
+ assert.equal(d.writes[0].values[6],null);
+ assert.equal(d.writes[0].values[7],"unknown");
+ assert.equal(d.writes[0].values[8],"unknown");
+ assert.equal(d.writes[0].values[9],null);
+});
+test("opening balance still rejects invalid quantity even when cost is unknown",async()=>{
+ const d=db(),original=d.prepare.bind(d);
+ d.prepare=(sql)=>{const q=original(sql);if(sql.includes("FROM portfolio_positions p"))q.all=async()=>({results:[
+  {position_id:"p1",isin:"INE002A01018",quantity:0,instrument_id:"i1",observation_id:null,artifact_id:null,average_cost:null,provenance:null,confidence:null}
+ ]});return q};
+ const r=await onRequestPost(ctx(d));assert.equal(r.status,409);assert.equal(d.writes.length,0);
+});
