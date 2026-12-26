@@ -21,6 +21,7 @@
 .cost-basis-legend .cost-basis-tag{font-size:10px;padding:3px 7px}
 .eod-marquee{margin:0 0 10px;background:#101b2b;border:1px solid #263b56;border-radius:13px;overflow:hidden}
 .eod-marquee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #26364d;flex-wrap:wrap}.eod-marquee-controls{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}.eod-speed-slider{width:112px;accent-color:var(--blue);cursor:pointer}.eod-speed-value{min-width:48px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}.eod-marquee-hint{font-size:10px;color:var(--muted)}
+.eod-view-button{border:1px solid #41638a;background:#17283d;color:#a9c9f5;border-radius:14px;padding:3px 9px;font-size:10px;cursor:pointer}.eod-view-button.active{background:#294c70;color:#fff;border-color:#76a9fa}.eod-view-button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .eod-marquee-title{font-weight:700}.eod-marquee-meta{font-size:11px;color:var(--muted)}
 .eod-marquee-track{display:flex;overflow:hidden;white-space:nowrap}
 .eod-marquee-items{display:flex;align-items:center;flex:none;min-width:max-content;animation:eod-scroll 3600s linear infinite;will-change:transform}
@@ -43,17 +44,18 @@
 <section id="investment">
 <p class="desk-note">Long-term portfolio oversight · Read-only · HDFC statement values with separately sourced cost-basis observations and explicit confidence labels.</p>
 <div class="eod-marquee" id="eod-marquee" aria-label="Verified NSE equity end-of-day market prices">
- <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · EOD Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><div class="eod-marquee-controls"><label for="eod-speed-slider">Speed</label><span>Slow</span><input id="eod-speed-slider" class="eod-speed-slider" type="range" min="8" max="72" step="2" value="18" aria-label="Ticker speed from slow to fast"><span>Fast</span><output id="eod-speed-value" class="eod-speed-value" for="eod-speed-slider">18 px/s</output></div><span class="eod-marquee-hint">Hover to pause</span></div>
+ <div class="eod-marquee-head"><span class="eod-marquee-title">NSE EQ · Market Watch</span><span class="eod-marquee-meta" id="eod-marquee-meta">Awaiting market-wide NSE EQ EOD import</span><div class="eod-marquee-controls"><span>View</span><button type="button" class="eod-view-button active" data-eod-view="all" aria-pressed="true">All</button><button type="button" class="eod-view-button" data-eod-view="holdings" aria-pressed="false">Holdings</button><span id="eod-live-state" class="eod-marquee-meta">EOD only</span><button type="button" class="eod-view-button" id="eod-refresh-live">Refresh live</button></div><div class="eod-marquee-controls"><label for="eod-speed-slider">Speed</label><span>Slow</span><input id="eod-speed-slider" class="eod-speed-slider" type="range" min="8" max="72" step="2" value="18" aria-label="Ticker speed from slow to fast"><span>Fast</span><output id="eod-speed-value" class="eod-speed-value" for="eod-speed-slider">18 px/s</output></div><span class="eod-marquee-hint">Hover to pause</span></div>
  <div class="eod-marquee-track"><div class="eod-marquee-items" id="eod-marquee-items"><div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div></div></div>
 </div>
 <div class="grid">
 <div class="card"><div class="label">Latest EOD portfolio value</div><div class="value" id="portfolio-value">—</div><div class="sub" id="portfolio-value-note">Awaiting verified statement</div></div>
+<div class="card"><div class="label">Live portfolio estimate</div><div class="value" id="portfolio-live-value">—</div><div class="sub" id="portfolio-live-note">Live quotes disabled or unavailable</div></div>
 <div class="card"><div class="label">Invested amount</div><div class="value" id="portfolio-cost">—</div><div class="sub" id="portfolio-cost-note">Awaiting reconciled cost-basis CSV</div></div>
 <div class="card"><div class="label">Unrealised P&amp;L</div><div class="value" id="portfolio-pnl">—</div><div class="sub" id="portfolio-pnl-note">Awaiting reconciled cost basis</div></div>
 <div class="card"><div class="label">EOD price coverage</div><div class="value" id="portfolio-completeness">—</div><div class="sub" id="portfolio-completeness-note">Awaiting portfolio import</div></div>
 
 
-<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><div class="cost-basis-legend" aria-label="Cost-basis provenance legend"><span class="cost-basis-tag verified">Owner confirmed / entered</span><span class="cost-basis-tag statement">Broker / statement sourced</span><span class="cost-basis-tag">AI-derived</span></div><p class="sub"><a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a></p><div class="table-wrap"><table class="table"><thead><tr><th><button class="sort-button" data-sort="instrument" type="button">Instrument <span class="sort-arrow" id="sort-arrow-instrument">↕</span></button></th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right"><button class="sort-button" data-sort="investedValue" type="button">Invested <span class="sort-arrow" id="sort-arrow-investedValue">↕</span></button></th><th class="right">EOD close</th><th class="right">EOD value</th><th class="right"><button class="sort-button" data-sort="pnl" type="button">P&amp;L <span class="sort-arrow" id="sort-arrow-pnl">↕</span></button></th><th class="right"><button class="sort-button" data-sort="pnlPercent" type="button">P&amp;L % <span class="sort-arrow" id="sort-arrow-pnlPercent">↕</span></button></th></tr></thead><tbody id="holdings-rows"><tr><td colspan="8" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
+<div class="card wide" id="actual-holdings-card"><div class="section-head"><h2>Reconciled holdings</h2><span id="holdings-asof">Awaiting import</span></div><p class="sub" id="holdings-message">No owner-verified portfolio snapshot is connected. Sample figures above are illustrative only.</p><div class="cost-basis-legend" aria-label="Cost-basis provenance legend"><span class="cost-basis-tag verified">Owner confirmed / entered</span><span class="cost-basis-tag statement">Broker / statement sourced</span><span class="cost-basis-tag">AI-derived</span></div><p class="sub"><a href="/investment-ledger.html" style="color:var(--blue)">Open transaction ledger →</a> · <a href="/opening-backfill.html" style="color:var(--blue)">One-time opening backfill →</a> · <a href="/portfolio-import.html" style="color:var(--blue)">Upload and review HDFC statement →</a> · <a href="/cost-basis-import.html" style="color:var(--blue)">Reconcile AI cost-basis CSV →</a> · <a href="/market-data.html" style="color:var(--blue)">NSE EOD price preview →</a> · <a href="/nse-classification-import.html" style="color:var(--blue)">NSE classification import →</a> · <a href="/nse-taxonomy-admin.html" style="color:var(--blue)">NSE taxonomy &amp; review →</a></p><div class="table-wrap"><table class="table"><thead><tr><th><button class="sort-button" data-sort="instrument" type="button">Instrument <span class="sort-arrow" id="sort-arrow-instrument">↕</span></button></th><th class="right">Qty</th><th class="right">Avg. cost</th><th class="right"><button class="sort-button" data-sort="investedValue" type="button">Invested <span class="sort-arrow" id="sort-arrow-investedValue">↕</span></button></th><th class="right" id="holding-price-heading">EOD close</th><th class="right" id="holding-value-heading">EOD value</th><th class="right"><button class="sort-button" data-sort="pnl" type="button">P&amp;L <span class="sort-arrow" id="sort-arrow-pnl">↕</span></button></th><th class="right"><button class="sort-button" data-sort="pnlPercent" type="button">P&amp;L % <span class="sort-arrow" id="sort-arrow-pnlPercent">↕</span></button></th></tr></thead><tbody id="holdings-rows"><tr><td colspan="8" class="sub">No holdings imported.</td></tr></tbody></table></div></div>
 <div class="card"><div class="section-head"><h2>Asset allocation</h2><span>Actual EOD values</span></div><div id="asset-allocation-rows" class="sub">Waiting for complete EOD valuation and classifications.</div><p class="sub" id="allocation-note" style="margin:8px 0 0"></p></div><div class="card"><div class="section-head"><h2>Concentration monitor</h2><span>10% name · 30% sector</span></div><div class="sub" style="font-weight:600;margin:4px 0">Largest single-name exposures</div><div id="concentration-rows" class="sub">Waiting for complete EOD valuation.</div><div class="sub" style="font-weight:600;margin:10px 0 4px">Verified sector exposures</div><div id="sector-exposure-rows" class="sub">No verified sector classifications available.</div><p class="sub" id="concentration-note" style="margin:8px 0 0">ETF look-through and verified sector classifications are shown separately when available.</p></div>
 </div></section>
 <section id="trading" class="hidden"><p class="desk-note">Systematic research and paper trading · No live orders · Sample values only.</p><div class="grid">
@@ -64,8 +66,8 @@
 </div></section>
 <section id="system" class="hidden"><p class="desk-note">Operational readiness and data provenance. Statuses reflect current engineering stage.</p><div class="grid">
 <div class="card wide"><div class="section-head"><h2>Live API checks</h2><button class="pill" id="api-check-button" type="button">Check now</button></div><p class="sub">Checks the deployed Pages Function and authenticated portfolio endpoint. No portfolio data is changed.</p><div class="status-row"><div class="status-left"><span class="led" id="api-health-led"></span>API health</div><span id="api-health-result">Not checked</span></div><div class="status-row"><div class="status-left"><span class="led" id="portfolio-api-led"></span>Portfolio API</div><span id="portfolio-api-result">Not checked</span></div><div class="sub" id="api-check-time" aria-live="polite" style="margin-top:10px">Run a check to inspect this deployment.</div></div>
-<div class="card wide"><div class="section-head"><h2>Component status</h2><span id="component-build-label">Deployment identity loading</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Versioned data contracts</div><span class="green">Implemented · CI validated</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Strategy configuration registry</div><span class="green">Implemented · not activated</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Daily bars and indicators</div><span class="green">Deterministic core implemented</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Market data provider</div><span>Not connected · no auto refresh</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Backtest engine</div><span>Implemented · validation gaps remain</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>HDFC statement + AI CSV import</div><span class="green">Working · Preview verified</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Cost basis and P&amp;L summary</div><span class="green">Working · AI-derived cost basis</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Paper execution runtime</div><span>Not implemented · accounts only</span></div><div class="status-row"><div class="status-left"><span class="led"></span>AI Copilot</div><span>Planned · research framework documented</span></div></div>
-<div class="card"><div class="section-head"><h2>Data policy</h2></div><div class="status-row"><span>Portfolio source</span><b class="green">HDFC statement · Preview</b></div><div class="status-row"><span>AI cost basis</span><b>Unverified · 19/19</b></div><div class="status-row"><span>Market data</span><b>Not connected</b></div><div class="status-row"><span>Automated daily refresh</span><b>Not active</b></div><div class="status-row"><span>Source permissions</span><b>Pending verification</b></div><div class="status-row"><span>Live trading</span><b class="red">Disabled</b></div><div class="status-row"><span>AI execution authority</span><b class="green">None</b></div></div>
+<div class="card wide"><div class="section-head"><h2>Component status</h2><span id="component-build-label">Deployment identity loading</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Versioned data contracts</div><span class="green">Implemented · CI validated</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Strategy configuration registry</div><span class="green">Implemented · not activated</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Daily bars and indicators</div><span class="green">Deterministic core implemented</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Market data provider</div><span class="green">NSE EOD + Upstox LTP adapter · Preview live path verified; on-demand only</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Backtest engine</div><span>Implemented · validation gaps remain</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>HDFC statement + AI CSV import</div><span class="green">Working · Preview verified</span></div><div class="status-row"><div class="status-left"><span class="led ok"></span>Cost basis and P&amp;L summary</div><span class="green">Working · AI-derived cost basis</span></div><div class="status-row"><div class="status-left"><span class="led"></span>Paper execution runtime</div><span>Not implemented · accounts only</span></div><div class="status-row"><div class="status-left"><span class="led"></span>AI Copilot</div><span>Planned · research framework documented</span></div></div>
+<div class="card"><div class="section-head"><h2>Data policy</h2></div><div class="status-row"><span>Portfolio source</span><b class="green">HDFC statement · Preview</b></div><div class="status-row"><span>AI cost basis</span><b>Unverified · 19/19</b></div><div class="status-row"><span>Market data</span><b>NSE EOD + Upstox intraday (Preview)</b></div><div class="status-row"><span>Automated daily refresh</span><b>Not active</b></div><div class="status-row"><span>Source permissions</span><b>Upstox private-use reviewed · NSE automation pending</b></div><div class="status-row"><span>Live trading</span><b class="red">Disabled</b></div><div class="status-row"><span>AI execution authority</span><b class="green">None</b></div></div>
 </div></section>
 <div class="notice" id="environment-notice">Environment status loading. All displayed portfolio and market figures are illustrative sample values. No live market feed, personal holdings, broker account, or order execution is connected.</div>
 <footer class="footer"><span>VTR Trading Desk · Private research workspace</span><span id="build-label">PREVIEW · v1.0.0 · commit pending</span></footer>
@@ -175,7 +177,12 @@ function renderSortedHoldings(){
  rows.innerHTML='';
  for(const item of positions){
   const tr=document.createElement('tr');
-  const cells=[item.instrumentName||item.symbol||'Unresolved instrument',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(item.closePrice),money(item.marketValue),signedMoney(item.pnl),percent(item.pnlPercent)];
+  const liveQuote=upstoxQuotesByIsin?.get(item.isin)||null;
+  const displayedPrice=liveQuote?.lastPrice??item.closePrice;
+  const displayedValue=displayedPrice==null?null:Number(item.quantity)*Number(displayedPrice);
+  const displayedPnl=displayedValue==null||item.investedValue==null?null:displayedValue-Number(item.investedValue);
+  const displayedPnlPercent=displayedPnl==null||!Number(item.investedValue)?null:displayedPnl/Number(item.investedValue)*100;
+  const cells=[item.instrumentName||item.symbol||'Unresolved instrument',Number(item.quantity).toLocaleString('en-IN'),money(item.averageCost),money(item.investedValue),money(displayedPrice),money(displayedValue),signedMoney(displayedPnl),percent(displayedPnlPercent)];
   for(let i=0;i<cells.length;i++){
    const td=document.createElement('td');td.textContent=cells[i];if(i>0)td.className='right';
    if(i===0){
@@ -189,6 +196,9 @@ function renderSortedHoldings(){
     if(item.averageCost!=null){
      const provenance=String(item.costBasisProvenance||'').toLowerCase();
      const confidence=String(item.costBasisConfidence||'').toLowerCase();
+     const source=item.costBasisSource||null;
+     const sourceDetails=source?[source.type,source.filename,source.observedAt?'observed '+source.observedAt:null,source.ingestedAt?'imported '+source.ingestedAt:null,source.sha256?'SHA-256 '+source.sha256:null].filter(Boolean).join(' · '):'Source artifact metadata unavailable';
+     td.title='Cost basis · '+(confidence||'unknown')+' · '+(provenance||'unknown')+' · '+sourceDetails;
      const dot=document.createElement('span');dot.className='cost-basis-dot';
      if(provenance==='provider_ai_analysis'||confidence==='unverified'){
       dot.classList.add('ai');dot.title='AI-derived';dot.setAttribute('aria-label','AI-derived');
@@ -201,12 +211,27 @@ function renderSortedHoldings(){
     }
     td.appendChild(wrap);
    }
-   if(i===6&&item.pnl!=null)td.classList.add(item.pnl>=0?'green':'red');
-   if(i===7&&item.pnlPercent!=null)td.classList.add(item.pnlPercent>=0?'green':'red');
+   if(i===6&&displayedPnl!=null)td.classList.add(displayedPnl>=0?'green':'red');
+   if(i===7&&displayedPnlPercent!=null)td.classList.add(displayedPnlPercent>=0?'green':'red');
+   if((i===4||i===5)&&liveQuote)td.title='Upstox live LTP · received '+(liveQuote.receivedAt||'timestamp unavailable');
    tr.appendChild(td);
   }
   rows.appendChild(tr);
  }
+ const livePositions=positions.map(item=>({item,quote:upstoxQuotesByIsin?.get(item.isin)||null}));
+ const liveValued=livePositions.filter(x=>x.quote&&Number.isFinite(Number(x.item.quantity)));
+ const liveTotal=liveValued.reduce((sum,x)=>sum+Number(x.item.quantity)*Number(x.quote.lastPrice),0);
+ const liveNode=document.getElementById('portfolio-live-value');
+ const liveNote=document.getElementById('portfolio-live-note');
+ if(liveNode&&liveNote){
+  const completeLiveCoverage=positions.length>0&&liveValued.length===positions.length;
+  liveNode.textContent=completeLiveCoverage?money(liveTotal):'—';
+  liveNote.textContent=completeLiveCoverage?liveValued.length+'/'+positions.length+' holdings · Upstox live estimate, not EOD':liveValued.length+'/'+positions.length+' holdings quoted · total withheld until full coverage';
+ }
+ const priceHeading=document.getElementById('holding-price-heading');
+ const valueHeading=document.getElementById('holding-value-heading');
+ if(priceHeading)priceHeading.textContent=liveValued.length?'Live / EOD price':'EOD close';
+ if(valueHeading)valueHeading.textContent=liveValued.length?'Live / EOD value':'EOD value';
  document.querySelectorAll('[data-sort]').forEach(button=>{
   const active=button.dataset.sort===sort.key;
   const arrow=document.getElementById('sort-arrow-'+button.dataset.sort);
@@ -235,17 +260,23 @@ async function refreshInvestmentPortfolio(){
   if(data.status==='empty'){message.textContent='No holdings imported yet.';document.getElementById('portfolio-value').textContent='—';document.getElementById('portfolio-value-note').textContent='Awaiting verified statement';document.getElementById('portfolio-completeness').textContent='—';return;}
   if(data.status==='unavailable')throw new Error(data.message||'Portfolio data unavailable');
   const valuation=data.valuation;
-  const eodComplete=Boolean(valuation&&valuation.status==='complete'&&valuation.unresolvedPositionCount===0);
-  asof.textContent=valuation?'EOD date · '+valuation.date+' · Statement · '+data.snapshot.valuationDate:'Statement date · '+data.snapshot.valuationDate;
+  const analytics=data.portfolioAnalytics||{};
+  const eodComplete=Boolean(valuation&&valuation.status==='complete'&&valuation.unresolvedPositionCount===0&&analytics.status==='complete');
+  asof.textContent=valuation?'EOD date · '+valuation.date+' · Opening statement · '+data.snapshot.valuationDate:'Statement date · '+data.snapshot.valuationDate;
   document.getElementById('portfolio-value').textContent=eodComplete?money(valuation.totalMarketValue):'—';
   document.getElementById('portfolio-value-note').textContent=valuation
-    ? (eodComplete?'NSE final Bhavcopy · '+valuation.valuedPositionCount+'/'+data.positionCount+' positions':'EOD valuation incomplete · '+valuation.valuedPositionCount+'/'+data.positionCount+' valued')
+    ? (eodComplete?'NSE final Bhavcopy · ledger-adjusted quantities · '+valuation.valuedPositionCount+'/'+data.positionCount+' positions':'EOD valuation incomplete · '+valuation.valuedPositionCount+'/'+data.positionCount+' valued')
     : 'No persisted NSE EOD valuation yet';
   const basis=data.costBasis||{},coverage=basis.matchedPositions||0;
+  const confidenceCounts=basis.confidenceCounts||{};
+  const confidenceSummary=Object.entries(confidenceCounts).map(([level,count])=>count+' '+level).join(' · ')||'confidence unknown';
+  const confidenceLabel=basis.confidence||'unknown';
+  const provisional=['unverified','low','mixed','unknown'].includes(confidenceLabel);
   document.getElementById('portfolio-cost').textContent=basis.investedValue==null?'—':money(basis.investedValue);
-  document.getElementById('portfolio-cost-note').textContent=coverage+' of '+data.positionCount+' positions have cost basis · '+(basis.confidence==='unverified'?'AI-derived':'statement sourced');
+  document.getElementById('portfolio-cost-note').textContent=coverage+'/'+data.positionCount+' positions · '+confidenceLabel+' confidence · '+confidenceSummary;
   document.getElementById('portfolio-pnl').textContent=basis.pnl==null?'—':signedMoney(basis.pnl);
-  document.getElementById('portfolio-pnl-note').textContent=basis.pnl==null?'Awaiting complete cost basis':percent(basis.pnlPercent)+' return · '+coverage+'/'+data.positionCount+' positions · '+(basis.confidence==='unverified'?'AI-derived cost basis':'statement cost basis');
+  const realisedNote=basis.realisedPnl==null?'':' · Realised '+signedMoney(basis.realisedPnl);
+  document.getElementById('portfolio-pnl-note').textContent=(basis.pnl==null?'Awaiting complete cost basis':percent(basis.pnlPercent)+' unrealised · '+coverage+'/'+data.positionCount+' positions · '+(provisional?'PROVISIONAL · ':'')+confidenceLabel+' cost basis')+realisedNote;
   const valued=valuation?.valuedPositionCount||0;
   document.getElementById('portfolio-completeness').textContent=valuation?(valued+'/'+data.positionCount):'—';
   document.getElementById('portfolio-completeness-note').textContent=valuation
@@ -253,7 +284,6 @@ async function refreshInvestmentPortfolio(){
     : 'Awaiting persisted NSE EOD valuation';
   message.textContent=(valuation?'EOD '+valuation.date+' · '+valuation.source+' · '+(eodComplete?'complete valuation':'incomplete valuation'):'No EOD valuation available; statement snapshot retained for reference')
     +' · '+coverage+'/'+data.positionCount+' cost bases matched · '+(basis.confidence==='unverified'?'AI-derived cost basis':'cost basis statement sourced');
-  const analytics=data.portfolioAnalytics||{};
   const allocationNode=document.getElementById('asset-allocation-rows');
   allocationNode.innerHTML='';
   for(const bucket of (analytics.assetAllocation||[])){
@@ -274,6 +304,19 @@ async function refreshInvestmentPortfolio(){
     line.append(label,value);concentrationNode.appendChild(line);
   }
   const sectorNode=document.getElementById('sector-exposure-rows');sectorNode.innerHTML='';
+  const sectorCoverage=analytics.sectorClassification||{};
+  const coverageLine=document.createElement('div');coverageLine.className='alloc-row';
+  const coverageLabel=document.createElement('span');coverageLabel.textContent='Classification coverage · '+(sectorCoverage.status||'unknown');
+  const coverageValue=document.createElement('b');coverageValue.textContent=Number(sectorCoverage.coveragePercent||0).toFixed(1)+'%';
+  coverageLine.append(coverageLabel,coverageValue);sectorNode.appendChild(coverageLine);
+  const classifiedLine=document.createElement('div');classifiedLine.className='alloc-row';
+  const classifiedLabel=document.createElement('span');classifiedLabel.textContent='Classified market value';
+  const classifiedValue=document.createElement('b');classifiedValue.textContent=money(sectorCoverage.classifiedMarketValue);
+  classifiedLine.append(classifiedLabel,classifiedValue);sectorNode.appendChild(classifiedLine);
+  const unknownLine=document.createElement('div');unknownLine.className='alloc-row';
+  const unknownLabel=document.createElement('span');unknownLabel.textContent='Unclassified / unknown value';
+  const unknownValue=document.createElement('b');unknownValue.textContent=money(sectorCoverage.unclassifiedMarketValue);
+  unknownLine.append(unknownLabel,unknownValue);sectorNode.appendChild(unknownLine);
   for(const sector of (analytics.sectorExposure||[]).slice(0,3)){
     const line=document.createElement('div');line.className='alloc-row';
     const label=document.createElement('span');label.textContent=sector.sector;
@@ -281,13 +324,14 @@ async function refreshInvestmentPortfolio(){
     if(sector.percentage!=null&&sector.percentage>30)value.className='red';
     line.append(label,value);sectorNode.appendChild(line);
   }
-  if(!(analytics.sectorExposure||[]).length)sectorNode.textContent='No verified sector classifications available.';
-  document.getElementById('concentration-note').textContent=analytics.status==='complete'
-    ? analytics.sectorUnclassifiedPositionCount+' holdings lack verified sector classification; ETF look-through excluded.'
-    : 'Actual exposure unavailable until EOD valuation is complete.';
+  if(!(analytics.sectorExposure||[]).length){
+    const unknown=document.createElement('p');unknown.className='sub';unknown.textContent='No verified sector exposures are available. Unknown value remains visible above and is not treated as zero.';sectorNode.appendChild(unknown);
+  }
+  document.getElementById('concentration-note').textContent=(sectorCoverage.unclassifiedPositionCount||0)+' of '+data.positionCount+' holdings lack versioned sector classification · '+money(sectorCoverage.unclassifiedMarketValue)+' remains unclassified. '+(sectorCoverage.status==='complete'?'Coverage complete. ':'Sector limits are provisional until coverage is complete. ')+'ETF look-through excluded.';
   window.__vtrPortfolioPositions=data.positions||[];
   window.__vtrSort={key:'instrument',direction:'asc'};
   renderSortedHoldings();
+  if(upstoxLiveEnabled){try{await refreshUpstoxHoldingQuotes();renderSortedHoldings();renderEodMarquee();}catch(error){document.getElementById('portfolio-live-note').textContent='Live quotes unavailable · EOD values retained';}}
  }catch(error){message.textContent=error.message;}
 }
 refreshInvestmentPortfolio();
@@ -301,41 +345,98 @@ function applyEodMarqueeSpeed(){
  if(eodMarqueeCycleWidth>0)track.style.animationDuration=Math.max(45,eodMarqueeCycleWidth/speed)+'s';
 }
 eodSpeedSlider.addEventListener('input',applyEodMarqueeSpeed);
-async function refreshEodMarquee(){
+let eodMarqueeData=null;
+let eodMarqueeView='all';
+let upstoxQuotesByIsin=new Map();
+let upstoxLiveEnabled=false;
+let upstoxLastReceivedAt=null;
+let upstoxQuoteRequest=null;
+const eodMoney=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function setEodMarqueeView(view){
+ eodMarqueeView=view==='holdings'?'holdings':'all';
+ document.querySelectorAll('[data-eod-view]').forEach(button=>{
+  const active=button.dataset.eodView===eodMarqueeView;
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-pressed',String(active));
+ });
+ renderEodMarquee();
+}
+document.querySelectorAll('[data-eod-view]').forEach(button=>button.addEventListener('click',()=>setEodMarqueeView(button.dataset.eodView)));
+document.getElementById('eod-refresh-live').addEventListener('click',async()=>{
+ const button=document.getElementById('eod-refresh-live');
+ if(!upstoxLiveEnabled){document.getElementById('eod-live-state').textContent='Live quotes disabled';return;}
+ button.disabled=true;button.textContent='Refreshing…';
+ try{upstoxQuotesByIsin=new Map();await refreshUpstoxHoldingQuotes();renderEodMarquee();renderSortedHoldings();}
+ catch(error){document.getElementById('eod-live-state').textContent='Refresh failed · previous EOD retained';}
+ finally{button.disabled=false;button.textContent='Refresh live';}
+});
+async function refreshUpstoxHoldingQuotes(){
+ if(upstoxQuoteRequest)return upstoxQuoteRequest;
+ upstoxQuoteRequest=(async()=>{
+ upstoxQuotesByIsin=new Map();upstoxLastReceivedAt=null;
+ if(!upstoxLiveEnabled)return;
+ const positions=window.__vtrPortfolioPositions||[];
+ const keys=[...new Set(positions.filter(p=>p.isin&&p.quantity>0).map(p=>'NSE_EQ|'+p.isin))];
+ if(!keys.length)return;
+ if(keys.length>50){document.getElementById('eod-live-state').textContent='Live holdings exceed one quote batch';return;}
+ const params=new URLSearchParams({instrument_key:keys.join(',')});
+ const response=await fetch('/api/market-data/quotes?'+params,{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
+ if(!response.ok)throw new Error('Upstox live quote request failed ('+response.status+')');
+ const body=await response.json();
+ for(const quote of body.quotes||[])upstoxQuotesByIsin.set(quote.instrumentKey.split('|')[1],quote);
+ upstoxLastReceivedAt=body.receivedAt||null;
+ })();
+ try{return await upstoxQuoteRequest;}finally{upstoxQuoteRequest=null;}
+}
+function renderEodMarquee(){
  const meta=document.getElementById('eod-marquee-meta'),track=document.getElementById('eod-marquee-items');
+ const data=eodMarqueeData;
+ if(!data?.marketRows?.length){meta.textContent='Awaiting market-wide NSE EQ EOD import';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices available.</span></div>';return;}
+ const eodByIsin=new Map(data.marketRows.map(item=>[item.isin,item]));
+ const rows=eodMarqueeView==='holdings'
+  ?(window.__vtrPortfolioPositions||[]).map(position=>({...eodByIsin.get(position.isin),symbol:position.symbol||position.instrumentName||position.isin,isin:position.isin,closePrice:position.closePrice??eodByIsin.get(position.isin)?.closePrice??null,isPortfolio:true}))
+  :data.marketRows;
+ if(!rows.length){meta.textContent='No holdings match the latest NSE EQ market data';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No matched holdings to display.</span></div>';return;}
+ const liveCount=rows.filter(item=>upstoxQuotesByIsin.has(item.isin)).length;
+ meta.textContent=(eodMarqueeView==='holdings'?'HOLDINGS · '+rows.length+' positions':'ALL NSE EQ · '+data.market.count+' stocks')+' · EOD '+data.market.date+(liveCount?' · '+liveCount+' live':'');
+ document.getElementById('eod-live-state').textContent=upstoxLiveEnabled?(upstoxLastReceivedAt?'LTP received · '+new Date(upstoxLastReceivedAt).toLocaleTimeString('en-IN'):'Live enabled · awaiting quotes'):'Live quotes disabled';
+ const fragment=document.createDocumentFragment();
+ for(const item of rows){
+  const quote=upstoxQuotesByIsin.get(item.isin);
+  const priceValue=quote?.lastPrice??item.closePrice;
+  const previous=quote?.previousClose??item.previousClose;
+  const change=previous==null?null:priceValue-previous;
+  const changePercent=previous==null||!previous?null:change/previous*100;
+  const node=document.createElement('div');node.className='eod-marquee-item'+(item.isPortfolio?' portfolio-holding':'');
+  const symbol=document.createElement('span');symbol.className='eod-marquee-symbol';symbol.textContent=item.symbol;
+  const price=document.createElement('span');price.className='eod-marquee-price';price.textContent=eodMoney(priceValue);
+  const changeNode=document.createElement('span');changeNode.className='eod-marquee-change';
+  if(change==null)changeNode.textContent='Change n/a';
+  else{changeNode.textContent=(change>=0?'▲ +':'▼ −')+eodMoney(Math.abs(change))+' ('+(change>=0?'+':'')+changePercent.toFixed(2)+'%)';changeNode.classList.add(change>=0?'green':'red');}
+  node.append(symbol,price,changeNode);
+  const flag=document.createElement('span');flag.className='eod-marquee-flag';flag.textContent=quote?'LIVE':item.isPortfolio?'HELD':'EOD';node.append(flag);
+  fragment.append(node);
+ }
+ track.replaceChildren(fragment);
+ if(rows.length>1){
+  for(const item of [...track.children])track.append(item.cloneNode(true));
+  requestAnimationFrame(()=>{eodMarqueeCycleWidth=track.scrollWidth/2;applyEodMarqueeSpeed();});
+ }else{eodMarqueeCycleWidth=0;track.style.animationDuration='';}
+}
+async function refreshEodMarquee(){
+ const meta=document.getElementById('eod-marquee-meta');
  try{
-  const response=await fetch('/api/portfolio/eod-marquee',{headers:{Accept:'application/json'},cache:'no-store'});
+  const response=await fetch('/api/portfolio/eod-marquee',{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
   if(response.status===401||response.status===403){meta.textContent='Owner sign-in required';return;}
   if(!response.ok)throw new Error('EOD market data unavailable');
-  const data=await response.json();
-  if(!data.marketRows?.length){meta.textContent='Awaiting market-wide NSE EQ EOD import';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No market-wide NSE EOD prices yet. Complete an owner-confirmed Bhavcopy import to activate this ticker.</span></div>';return;}
-  meta.textContent='EOD · '+data.market.date+' · '+data.market.count.toLocaleString('en-IN')+' NSE EQ stocks · '+data.market.portfolioCount+' EQ portfolio matches highlighted';
-  const money=value=>'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const fragment=document.createDocumentFragment();
-  for(const item of data.marketRows){
-   const node=document.createElement('div');node.className='eod-marquee-item'+(item.isPortfolio?' portfolio-holding':'');
-   const symbol=document.createElement('span');symbol.className='eod-marquee-symbol';symbol.textContent=item.symbol;
-   const price=document.createElement('span');price.className='eod-marquee-price';price.textContent=money(item.closePrice);
-   const change=document.createElement('span');change.className='eod-marquee-change';
-   if(item.change==null){change.textContent='Change n/a';}
-   else{change.textContent=(item.change>=0?'▲ +':'▼ −')+money(Math.abs(item.change))+' ('+(item.change>=0?'+':'')+Number(item.changePercent).toFixed(2)+'%)';change.classList.add(item.change>=0?'green':'red');}
-   node.append(symbol,price,change);
-   if(item.isPortfolio){const flag=document.createElement('span');flag.className='eod-marquee-flag';flag.textContent='HELD';node.append(flag);}
-   fragment.append(node);
-  }
-  track.replaceChildren(fragment);
-  if(data.marketRows.length>1){
-   const firstItems=[...track.children];
-   for(const item of firstItems)track.append(item.cloneNode(true));
-   // The animation moves the duplicated track by exactly half its width.
-   // Set duration on the animated element itself so the CSS always receives it.
-   requestAnimationFrame(()=>{
-    eodMarqueeCycleWidth=track.scrollWidth/2;
-    applyEodMarqueeSpeed();
-   });
-  }
+  eodMarqueeData=await response.json();
+  const statusResponse=await fetch('/api/market-data/status',{credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
+  if(statusResponse.ok){const status=await statusResponse.json();upstoxLiveEnabled=status.capabilities?.quotes==='enabled'&&status.credentialConfigured===true;}
+  if(upstoxLiveEnabled){try{await refreshUpstoxHoldingQuotes();}catch(error){document.getElementById('eod-live-state').textContent='Live quote unavailable · EOD retained';}}
+  renderEodMarquee();
  }catch(error){meta.textContent='NSE EOD ticker unavailable';}
 }
+
 refreshEodMarquee();
 
 Promise.all([fetch('/VERSION',{credentials:'same-origin',cache:'no-store'}),fetch('/build-meta.json',{credentials:'same-origin',cache:'no-store'})]).then(async([versionResponse,buildResponse])=>{if(!versionResponse.ok||!buildResponse.ok)throw new Error('Build identity unavailable');const version=(await versionResponse.text()).trim();const info=await buildResponse.json();if(!/^\d+\.\d+\.\d+$/.test(version))throw new Error('Invalid application version');const envLabel=info.environment==='production'?'PRODUCTION':'PREVIEW';const shortSha=String(info.commit||'').slice(0,7);document.title=envLabel+' · VTR Trading Desk';document.querySelector('link[rel=icon]').href=info.environment==='production'?'/favicon-production.svg':'/favicon.svg';document.getElementById('build-label').textContent=envLabel+' · v'+version+' · '+(shortSha||'build identity unavailable');}).catch(()=>{document.getElementById('build-label').textContent=(isProduction?'PRODUCTION':'PREVIEW')+' · v0.1.0 · build identity unavailable';});
