@@ -1,5 +1,5 @@
 export async function onRequestGet({env,data}){
- if(env.APP_ENV!=="preview")return fail("preview_only",403);
+ if(env.ENABLE_INVESTMENT_LEDGER!=="true")return fail("preview_only",403);
  if(!data?.identity?.email)return fail("authentication_required",401);
  if(!env.TRADING_DB)return fail("database_unavailable",503);
  const snapshot=await env.TRADING_DB.prepare(`SELECT s.snapshot_id,s.valuation_date,s.source,COUNT(p.position_id) AS position_count,
@@ -11,7 +11,7 @@ export async function onRequestGet({env,data}){
 const fail=(error,status)=>Response.json({error},{status});
 const uuid=()=>crypto.randomUUID();
 export async function onRequestPost({request,env,data}){
- if(env.APP_ENV!=="preview")return fail("preview_only",403);
+ if(env.ENABLE_INVESTMENT_LEDGER!=="true")return fail("preview_only",403);
  if(!data?.identity?.email)return fail("authentication_required",401);
  if(request.headers.get("Origin")!==new URL(request.url).origin)return fail("same_origin_required",403);
  if(!env.TRADING_DB)return fail("database_unavailable",503);
