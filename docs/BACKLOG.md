@@ -1,11 +1,24 @@
 # Engineering Backlog
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-26  
 **Current production version:** `0.1.0`
 
 This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
 
 ## P0 — Next / critical path
+
+**Owner direction (2026-12-25): Core Investment Desk first.** Defer further NSE taxonomy work. Prioritise accurate transaction-ledger holdings, average cost and realised/unrealised P&L, permitted NSE EOD valuation/freshness, concentration including Unclassified, reconciliation and data-quality UI. Promote small validated code batches from Preview to Production regularly; target every 2–3 accepted Preview PRs or weekly, whichever comes first. Never merge the full Preview branch wholesale. Each Production batch needs a focused PR, CI, release-parity check and post-deploy smoke test. Production D1 migrations/writes, secrets, provider enablement and personal-data transfers still require separate explicit approval.
+
+
+## M1.2 — Portfolio Data Confidence & Classification (maintenance / deferred taxonomy)
+
+- **M12-001 — Cost-basis evidence and confidence workflow (P0, implementation in PR #149):** Migration 0007 adds an append-only review ledger; a Preview-only authenticated API enforces exact ISIN + quantity matching; portfolio summary exposes latest review metadata. Review status is separate from observation provenance/confidence, so AI-derived values remain `unverified`. CI contract tests passed on the PR branch. Remaining acceptance: owner review of the contract, Preview D1 migration application/verification, and end-to-end Preview smoke test. No Production writes.
+- **M12-002 — Official NSE taxonomy ingestion (deferred, not a core release blocker):** The four-level reference taxonomy and CSV import/review infrastructure exist in Preview (PRs #160–#161; migrations 0010–0011 applied to Preview D1). Do not spend further core-delivery time seeking full NSE company mappings. Use Upstox provider-sector observations as practical, explicitly provider-derived metadata when available; keep unresolved instruments in `Unclassified`. Resume official NSE mapping only when an authoritative company-to-ISIN source is obtained and the value justifies the work.
+- **M12-003 — Concentration calculation integrity (core):** Calculate name and sector exposures from the same dated EOD valuation. Include `Unclassified` in sector exposure so every valued holding contributes; disclose classified coverage and never guess a named sector. Preserve 10% single-name and 30% sector thresholds. Validate arithmetic and partial-valuation behaviour against real holdings.
+- **M12-004 — Portfolio data-quality UI (core):** Investment Ledger foundation merged in PR #153. Complete main Investment Desk integration of transaction ledger, cost-basis evidence/confidence, provider provenance, data freshness and exception visibility.
+
+Acceptance gate: schema/API/UI tests, exact-match and ambiguity tests, stale/effective-date tests, arithmetic reconciliation, no silent provenance promotion, and Preview D1 verification. Production code promotions may occur in small, tested batches after Preview acceptance under the owner's standing cadence approval. Production D1 migrations/writes, secrets, provider activation and data transfers remain separately gated. Upstox sector observations are provider-derived metadata, not official NSE taxonomy.
+
 
 - **REL-038 — NSE Bhavcopy series-aware reconciliation (in progress):** Scope duplicate detection by ISIN + series, surface cross-series ISIN ambiguity explicitly, and prevent a same-ISIN EQ/BE pair from being misrepresented as two independently matched portfolio instruments.
 
@@ -28,13 +41,13 @@ This is the prioritised work queue, not a promise that every item will ship. Sta
 | TD-009A | Replace Investment Desk sample dashboard values | Blocked on TD-008/009 | Show actual holding quantities, latest official close, current value, invested value/P&L only where cost basis is independently reconciled, daily change where valid, portfolio allocation and exceptions; display exact as-of timestamp and source; remove sample values |
 | TD-009B | Provider permission and intraday quote decision | Gated | Keep EOD official NSE valuation as baseline; verify current data rights and account/API entitlements before any automated provider feed or intraday quote integration; read-only scope only; no order permissions |
 
-| TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture documented; TD-019 schema foundation merged to Preview | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
+| TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture documented; instrument master, classification observations and transaction journal merged to Preview (PRs #151–#153) | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
 
 ## P1 — Data and risk foundations
 
 | ID | Work item | Status | Acceptance criteria / notes |
 |---|---|---|---|
-| TD-010 | Upstox read-only market-data adapter | Gated | Current account terms and permission for automated private research, historical storage, backtesting and paper trading verified; no order scope |
+| TD-010 | Upstox read-only market-data adapter | Preview implementation live-quote verified; promotion gated | Preview contains authenticated LTP quote and historical daily-candle endpoints, synthetic contract tests, owner-only Access boundary and shared environment flag. Live LTP path has returned 18 holding quotes in the authenticated Preview dashboard. Historical candle endpoint still needs a live credential smoke test and data-quality reconciliation. Confirm current private-use policy, preserve provider timestamps/receipt times, and prohibit third-party display/redistribution. No order scope; no Production promotion until acceptance. |
 | TD-011 | Market-data freshness and source registry | Not started | Provider, licence/permission, timestamps, corrections, stale-data policy and source health recorded |
 | TD-012 | NSE classification ingestion | Not started | Official four-level taxonomy, effective date and version; unknown remains unknown |
 | TD-013 | ETF holdings/AUM ingestion | Not started | Source, as-of date, completeness and freshness recorded; no incomplete look-through treated as zero |
@@ -153,3 +166,38 @@ To avoid colliding with existing TD work-item identifiers, the dated release mil
 - **P0 — Reconcile Preview D1 migration history:** compare actual schema, indexes and constraints with migration files and establish a safe, owner-approved migration-ledger recovery plan. Do not run migrations or copy data as part of this task.
 - **P0 — Branch parity:** latest comparison is 279 commits Preview-only / 59 Production-only from common base `0ba0f35a`. Continue focused promotions only; do not merge either branch wholesale.
 - **P1 — Authenticated browser acceptance:** verify the deployed Preview and Production UI, holdings column alignment, AI-derived wording, and API behaviour after successful deployment.
+
+
+## Production integrity verification follow-up — 2026-12-24
+
+- **Completed:** Production and Preview D1 migration ledgers both record 0001–0006; Production opening portfolio counts and financial reconciliation verified; both D1 foreign-key checks clean; environment-specific paper and market-wide EOD rows remain isolated.
+- **P0 — Production application acceptance:** run the authenticated Production portfolio-summary/API smoke test and confirm Access audience configuration through runtime behaviour.
+- **P0 — Recovery evidence:** confirm the Production backup export artifact and perform a restore rehearsal before release sign-off.
+- **P1 — Branch reconciliation:** current compare is Preview five commits ahead and one behind Production. Review the five Preview-only changed paths and the single Production-only commit individually; do not merge branches wholesale.
+- **Next provider milestone (gated):** after Production integrity sign-off, implement Upstox private-use market quotes in Preview. Store intraday observations separately from NSE EOD observations, with provider timestamps, freshness checks, instrument identity mapping and token-expiry handling. Do not store the API token in Git or chat; use Cloudflare secret management.
+- **Separate data-rights gate:** do not enable unattended NSE Bhavcopy retrieval until the required permission is confirmed.
+
+
+### Production recovery deferral and Upstox Phase 1A — 2026-12-24
+
+- **TD-033 / recovery:** Backup configuration is not currently present. Owner explicitly deferred backup setup and restore rehearsal; retain both as backlog work. This is not a blocker for the read-only Upstox Preview workstream. Do not claim backup/restore readiness.
+- **TD-010 / Upstox:** Owner approved proceeding after Production authenticated API and portfolio integrity checks passed. First implementation slice is a Preview-only, authenticated, same-origin, read-only LTP endpoint using the free Upstox Analytics Token. No quote persistence, scheduled polling, order API or Production configuration is included in this slice.
+- **Data boundary:** Upstox LTP is an intraday observation with retrieval time; it is not an official NSE EOD close. Keep the official NSE final Bhavcopy data immutable and separate. Missing or invalid quote sets fail closed.
+- **Credential:** Configure only as Cloudflare Pages Preview secret `UPSTOX_ANALYTICS_TOKEN`; never commit or paste the token into GitHub/chat. Connectivity remains unverified until a real Preview smoke test is run.
+
+
+### M12 classification-quality implementation update — 2026-12-25
+
+- Preview opening-balance Upstox enrichment completed: 19 ISINs processed, 16 successful Company Profile sector observations and 3 invalid responses (ETF instruments). D1 independently verified 19 instruments, 19 observations, 19 unchanged opening positions and zero transaction rows.
+- PR in progress adds migration 0009 for append-only asset-class review evidence and versioned NSE Indices taxonomy structure/node registry.
+- Asset class is explicitly separate from company sector. The owner review API records the chosen class, evidence type/reference, reviewer and timestamp; owner-confirmation requires a reason.
+- NSE Indices' public four-level structure PDF (July 2023) is documented as a vocabulary/reference, not a company-to-ISIN assignment source. It must not be activated as company classification until an authoritative company mapping and effective date are verified.
+- Upstox provider labels remain supplemental only. ETF fund exposure/holdings are not inferred from issuer/company-sector labels.
+- No Migration 0009 D1 application or Production operation is included in this PR.
+
+
+### Core ledger integration — 2026-12-25 update
+
+- **TD-034 — One-time opening-balance ledger seed:** Migration 0012 applied to Preview D1. Owner-approved HDFC snapshot 37cf37e2-a846-4465-9ab7-b3471ed4ddbe imported: 19/19 positions reconciled by exact ISIN, zero mismatches, source artifact/provenance/confidence preserved, no synthetic historical transactions. Duplicate insert rejected; append-only triggers verified. PR #164 merged to Preview with regression tests for weighted-average cost, charges and unknown opening cost.
+- **TD-035 — Main Investment Desk ledger integration:** PR #165 merged to Preview (merge commit `d43e48e36eed9a561397abb3b5a0a6fdbc9ca839`). Summary API derives quantities, average cost, invested value and realised/unrealised P&L from opening balances plus transactions; recalculates marked value using current quantities and persisted EOD closes; includes post-opening instruments and fails closed when they lack EOD prices. Contract Tests and Cloudflare Preview deployment passed. Authenticated browser/API smoke acceptance remains outstanding.
+- **TD-036 — Transaction correction and corporate-action accounting (later):** Design append-only reversal/adjustment flows for splits, bonuses, rights, dividends and corrections. No silent edits to historical transactions.
