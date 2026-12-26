@@ -1,6 +1,6 @@
 # VTR Trading Desk — Project Status
 
-**Last updated:** 2026-12-25 (core Investment Desk priority reset)  
+**Last updated:** 2026-12-26 (Preview transaction-date fix and Upstox live-quote verification)  
 **Production application version:** 0.1.0  
 **Target release:** v1.0.0 for private self-consumption on 2027-01-01  
 **Engineering target:** Production-ready for limited self-consumption scope by 2026-12-31  
@@ -125,3 +125,12 @@ The Upstox account and API token are now ready, but no credential has been store
 - PR #165 merged to Preview as `d43e48e36eed9a561397abb3b5a0a6fdbc9ca839`: the main Investment Desk derives current quantity, average cost, invested value, realised P&L and unrealised P&L from opening balances plus subsequent transactions. Market value is recalculated from current ledger quantity and the latest persisted EOD close; post-opening instruments without an EOD price remain visible as unvalued and fail closed on portfolio completeness.
 - GitHub Contract Tests and Cloudflare Pages deployment succeeded for PR #165 and the merged Preview branch. Preview D1 was independently rechecked after merge: 19 opening balances, 19 instruments, zero transaction rows, unchanged source snapshot.
 - Authenticated browser/API acceptance of the deployed Investment Desk remains outstanding. No Production code, D1, secrets, or deployments were changed.
+
+
+## Preview transaction ledger and Upstox verification — 2026-12-26
+
+- PR #167 merged to Preview as `81e6a09dbc521c4d21d5cdba28549b3a3b226611`. Contract Tests and Release Parity both passed; Cloudflare Preview deployment `de069a91-de99-4b1e-a92c-9b75b7ec2ae5` succeeded. The transaction API now requires an explicit timezone and compares opening-balance boundaries using the IST calendar date. No D1 schema or portfolio data changed.
+- Owner-authenticated Preview dashboard displays the 2,814-instrument NSE EQ EOD market watch and 18 live Upstox holding quotes. This confirms a live LTP request path in Preview, not a scheduled feed or persistent intraday history.
+- Preview code includes `GET /api/market-data/quotes` (Upstox LTP V3) and `GET /api/market-data/candles` (historical daily candles), both read-only and authenticated. Quote refresh is on dashboard load and explicit manual refresh; no periodic polling or intraday quote persistence is implemented.
+- Upstox's current published API Usage Policy allows private personal retrieval, long-term storage, research/backtesting and virtual paper trading, but prohibits displaying Upstox data to other users or redistribution. Keep the Trading Desk owner-only behind Cloudflare Access. The Analytics Token is read-only and documented as long-lived; no order API integration is in scope.
+- Production remains unchanged. Upstox code is not yet promoted to `main`; Production token/flag activation remains a separate owner-controlled step. Historical-candle live smoke test, complete quote coverage review, freshness/health semantics and owner acceptance remain before promotion.

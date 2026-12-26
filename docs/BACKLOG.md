@@ -1,6 +1,6 @@
 # Engineering Backlog
 
-**Last updated:** 2026-12-25  
+**Last updated:** 2026-12-26  
 **Current production version:** `0.1.0`
 
 This is the prioritised work queue, not a promise that every item will ship. Statuses distinguish implemented, in progress, blocked and proposed work. Owner-approved policy is not reopened by an implementation task unless new evidence requires a decision.
@@ -47,7 +47,7 @@ Acceptance gate: schema/API/UI tests, exact-match and ambiguity tests, stale/eff
 
 | ID | Work item | Status | Acceptance criteria / notes |
 |---|---|---|---|
-| TD-010 | Upstox read-only market-data adapter | Gated | Current account terms and permission for automated private research, historical storage, backtesting and paper trading verified; no order scope |
+| TD-010 | Upstox read-only market-data adapter | Preview implementation live-quote verified; promotion gated | Preview contains authenticated LTP quote and historical daily-candle endpoints, synthetic contract tests, owner-only Access boundary and shared environment flag. Live LTP path has returned 18 holding quotes in the authenticated Preview dashboard. Historical candle endpoint still needs a live credential smoke test and data-quality reconciliation. Confirm current private-use policy, preserve provider timestamps/receipt times, and prohibit third-party display/redistribution. No order scope; no Production promotion until acceptance. |
 | TD-011 | Market-data freshness and source registry | Not started | Provider, licence/permission, timestamps, corrections, stale-data policy and source health recorded |
 | TD-012 | NSE classification ingestion | Not started | Official four-level taxonomy, effective date and version; unknown remains unknown |
 | TD-013 | ETF holdings/AUM ingestion | Not started | Source, as-of date, completeness and freshness recorded; no incomplete look-through treated as zero |
