@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Investment Ledger · VTR Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878;--amber:#e8b65c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.wrap{max-width:1120px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted)}input,select,textarea{background:#0b1525;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:10px;font:inherit;min-width:0}button{background:#294c70;border:1px solid #41638a;color:#fff;border-radius:8px;padding:10px 14px;cursor:pointer;font:inherit}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px;min-width:750px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right}.status{padding:10px;border-radius:8px;background:#17283d;color:#b9c8dc;margin-top:10px}.status.error{color:#ffc1c1;background:#382329}.status.ok{color:#9ce3c3;background:#142c27}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#0b1525;padding:12px;border-radius:8px}.metric b{display:block;font-size:19px;margin-top:4px}.tag{color:var(--amber)}@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}}@media(max-width:480px){.grid{grid-template-columns:1fr}.wrap{padding:14px}}
+</style></head><body><main class="wrap">
+<header class="top"><div><h1>Investment Ledger</h1><div class="muted">Preview · Immutable transaction journal · Moving weighted-average cost</div></div><a href="/" style="color:var(--blue)">← Dashboard</a></header>
+<section class="panel"><h2>Ledger overview</h2><div class="cards"><div class="metric"><span class="muted">Registered instruments</span><b id="count">—</b></div><div class="metric"><span class="muted">Open ledger positions</span><b id="open">—</b></div><div class="metric"><span class="muted">Realised P&amp;L</span><b id="realised">—</b></div></div><p class="muted">Opening HDFC statement holdings remain the authoritative opening snapshot. This ledger records transactions entered from the point of adoption; it does not fabricate historical trades.</p></section>
+<section class="panel"><h2>Opening balance</h2><p class="muted">Import the latest reconciled HDFC statement snapshot once as the ledger starting point. Existing AI-derived cost basis remains explicitly unverified; no historical trades are fabricated.</p><div class="actions"><button id="import-opening">Import latest HDFC opening balance</button><span id="opening-info" class="muted">Checking opening snapshot…</span></div><div id="opening-status" class="status" role="status">No opening balance imported by this workflow yet.</div></section>
+<section class="panel"><h2>Add instrument</h2><form id="instrument-form"><div class="grid">
+<div class="field"><label for="isin">ISIN *</label><input id="isin" name="isin" required maxlength="12" placeholder="INE..."></div>
+<div class="field"><label for="symbol">NSE symbol</label><input id="symbol" name="symbol" maxlength="40"></div>
+<div class="field"><label for="instrumentName">Instrument name</label><input id="instrumentName" name="instrumentName" maxlength="160"></div>
+<div class="field"><label for="assetClass">Asset class</label><select id="assetClass"><option value="equity">Equity</option><option value="etf">ETF</option><option value="reit">REIT</option><option value="invit">InvIT</option><option value="debt">Debt</option><option value="other">Other</option></select></div>
+</div><div class="actions" style="margin-top:12px"><button id="add-instrument">Add instrument &amp; fetch available classification</button><span class="muted">Classification lookup is provider-sourced, not official NSE taxonomy.</span></div></form><div id="instrument-status" class="status" role="status">Loading instrument register…</div></section>
+<section class="panel"><h2>Record a buy or sell</h2><form id="transaction-form"><div class="grid">
+<div class="field"><label for="instrument">Instrument *</label><select id="instrument" required><option value="">Select instrument</option></select></div>
+<div class="field"><label for="side">Side *</label><select id="side"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+<div class="field"><label for="tradeTimestamp">Trade date/time *</label><input id="tradeTimestamp" type="datetime-local" required></div>
+<div class="field"><label for="quantity">Quantity *</label><input id="quantity" type="number" min="0.000001" step="any" required></div>
+<div class="field"><label for="unitPrice">Price per share (₹) *</label><input id="unitPrice" type="number" min="0.000001" step="any" required></div>
+<div class="field"><label for="charges">Total charges (₹)</label><input id="charges" type="number" min="0" step="any" value="0"></div>
+<div class="field"><label for="broker">Broker</label><input id="broker" maxlength="80" placeholder="HDFC Sky"></div>
+<div class="field"><label for="brokerReference">Order / contract reference</label><input id="brokerReference" maxlength="120"></div>
+</div><div class="field" style="margin-top:10px"><label for="note">Note</label><textarea id="note" rows="2" maxlength="500"></textarea></div><div class="actions" style="margin-top:12px"><button id="record-transaction">Append transaction</button><span class="muted">Entries are immutable. Corrections require a separately documented reversal or adjustment.</span></div></form><div id="transaction-status" class="status" role="status">Choose an instrument to record a trade.</div></section>
+<section class="panel"><h2>Ledger-derived positions</h2><div class="table-wrap"><table><thead><tr><th>Instrument</th><th>ISIN</th><th class="right">Quantity</th><th class="right">Average cost</th><th class="right">Invested value</th><th class="right">Realised P&amp;L</th><th class="right">Transactions</th></tr></thead><tbody id="positions"><tr><td colspan="7">Loading…</td></tr></tbody></table></div><p class="muted">These positions show ledger activity only. They are not yet merged with the opening HDFC snapshot in the main portfolio summary.</p></section>
+<section class="panel"><h2>Instrument register &amp; classification provenance</h2><div class="table-wrap"><table><thead><tr><th>Symbol / name</th><th>ISIN</th><th>Asset class</th><th>Provider sector</th><th>Status</th><th>Retrieved</th></tr></thead><tbody id="instruments"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section>
+<section class="panel"><h2>Asset-class review &amp; data quality</h2><p class="muted">Record a sourced review for instruments currently marked unclassified. This does not assign an NSE sector. Owner-confirmed reviews require a note; each review is append-only and attributed to your Access identity.</p><form id="asset-review-form"><div class="grid">
+<div class="field"><label for="review-instrument">Instrument *</label><select id="review-instrument" required><option value="">Select instrument</option></select></div>
+<div class="field"><label for="review-class">Asset class *</label><select id="review-class"><option value="equity">Equity</option><option value="etf">ETF</option><option value="reit">REIT</option><option value="invit">InvIT</option><option value="debt">Debt</option><option value="other">Other</option><option value="unclassified">Keep unclassified</option></select></div>
+<div class="field"><label for="review-evidence">Evidence type *</label><select id="review-evidence"><option value="owner_confirmation">Owner confirmation</option><option value="broker_statement_description">Broker statement description</option><option value="provider_instrument_master">Provider instrument master</option></select></div>
+<div class="field"><label for="review-reference">Evidence reference</label><input id="review-reference" maxlength="240" placeholder="Statement line, provider response, etc."></div>
+</div><div class="field"><label for="review-note">Review note *</label><textarea id="review-note" rows="2" maxlength="500" required placeholder="Explain the basis for the asset-class selection"></textarea></div><button id="save-asset-review">Save asset-class review</button></form><div id="asset-review-status" class="status" role="status">No review submitted.</div>
+<div class="table-wrap" style="margin-top:14px"><table><thead><tr><th>Instrument</th><th>Asset class</th><th>Evidence</th><th>Reviewer</th><th>Reviewed</th></tr></thead><tbody id="asset-reviews"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+<div id="global-status" class="muted">All writes are authenticated and Preview-only.</div>
+</main><script>
+const $=id=>document.getElementById(id),money=v=>v==null?'—':'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+function message(id,text,kind=''){const n=$(id);n.textContent=text;n.className='status '+kind}
+async function api(url,options={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{Accept:'application/json',...(options.headers||{})}});let b={};try{b=await r.json()}catch{}if(!r.ok)throw new Error(b.error||'Request failed ('+r.status+')');return b}
+let instruments=[];
+async function refresh(){
+ try{
+  const [ins,ledger]=await Promise.all([api('/api/portfolio/instruments'),api('/api/portfolio/transactions')]);
+  instruments=ins.instruments||[];$('count').textContent=ins.count;
+  const select=$('instrument'),chosen=select.value;select.replaceChildren(new Option('Select instrument',''));
+  for(const item of instruments)select.add(new Option((item.symbol||item.instrumentName||item.isin)+' · '+item.isin,item.instrumentId));
+  if(chosen)select.value=chosen;
+  const rows=ledger.positions||[];$('open').textContent=rows.filter(x=>x.quantity>0).length;
+  $('realised').textContent=money(rows.reduce((sum,x)=>sum+Number(x.realisedPnl||0),0));
+  $('positions').replaceChildren();
+  if(!rows.length){$('positions').innerHTML='<tr><td colspan="7">No transactions entered yet. Existing HDFC opening holdings are deliberately not copied as synthetic trades.</td></tr>';}
+  for(const p of rows){const tr=document.createElement('tr');[p.symbol||p.instrumentName||p.isin,p.isin,Number(p.quantity).toLocaleString('en-IN'),money(p.averageCost),money(p.investedValue),money(p.realisedPnl),p.transactionCount].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i>1)td.className='right';tr.append(td)});$('positions').append(tr);}
+  $('instruments').replaceChildren();
+  if(!instruments.length)$('instruments').innerHTML='<tr><td colspan="6">No instruments registered yet.</td></tr>';
+  const reviewSelect=$('review-instrument'),selectedReview=reviewSelect.value;reviewSelect.replaceChildren(new Option('Select instrument',''));
+  for(const p of instruments){const label=(p.symbol||p.instrumentName||p.isin)+' · '+p.isin;reviewSelect.add(new Option(label,p.instrumentId));
+   const tr=document.createElement('tr');[p.symbol||p.instrumentName||'—',p.isin,p.assetClass,p.providerSector||'No provider sector',p.classificationStatus,p.classificationRetrievedAt?new Date(p.classificationRetrievedAt).toLocaleString():'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});$('instruments').append(tr);}
+  if(selectedReview)reviewSelect.value=selectedReview;
+  $('asset-reviews').replaceChildren();
+  const reviewed=instruments.filter(p=>p.assetClassEvidenceType);
+  if(!reviewed.length)$('asset-reviews').innerHTML='<tr><td colspan="5">No asset-class reviews recorded yet.</td></tr>';
+  for(const p of reviewed){const tr=document.createElement('tr');[p.symbol||p.instrumentName||p.isin,p.assetClass,p.assetClassEvidenceType,p.assetClassReviewer,p.assetClassReviewedAt?new Date(p.assetClassReviewedAt).toLocaleString():'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});$('asset-reviews').append(tr);}
+  message('instrument-status',ins.count+' instruments loaded. Provider classification is displayed separately from official NSE classification.','ok');
+ }catch(e){message('instrument-status',e.message,'error');message('transaction-status','Sign in via Cloudflare Access, then reload.','error');}
+}
+async function loadOpening(){try{const r=await api('/api/portfolio/opening-balance');const s=r.latestSnapshot;if(!s){$('opening-info').textContent='No statement snapshot available';$('import-opening').disabled=true;return}const imported=Number(s.imported_count||0);$('opening-info').textContent=s.valuation_date+' · '+s.position_count+' positions · '+imported+' imported';$('import-opening').disabled=imported>0;$('import-opening').textContent=imported>0?'Opening balance already imported':'Import latest HDFC opening balance'}catch(e){$('opening-info').textContent=e.message;$('import-opening').disabled=true}}
+$('import-opening').addEventListener('click',async()=>{const button=$('import-opening');button.disabled=true;try{const r=await api('/api/portfolio/opening-balance');const s=r.latestSnapshot;if(!s)throw Error('No opening snapshot available');if(Number(s.imported_count)>0)throw Error('This snapshot is already imported');if(!confirm('Import '+s.position_count+' positions from the HDFC snapshot dated '+s.valuation_date+' as the ledger opening balance? Cost-basis confidence will be preserved. No historical trades will be created.'))return;const result=await api('/api/portfolio/opening-balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshotId:s.snapshot_id})});message('opening-status','Opening balance imported: '+result.positionsImported+' positions · '+result.asOfDate+'. Cost-basis confidence: '+JSON.stringify(result.costBasisConfidenceCounts),'ok');await refresh();await loadOpening()}catch(e){message('opening-status',e.message,'error')}finally{await loadOpening()}});
+$('instrument-form').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('add-instrument');button.disabled=true;
+ try{const body={isin:$('isin').value.trim().toUpperCase(),symbol:$('symbol').value.trim()||null,instrumentName:$('instrumentName').value.trim()||null,assetClass:$('assetClass').value};
+ const result=await api('/api/portfolio/instruments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ message('instrument-status',result.status==='exists'?'Instrument already exists; no duplicate/provider lookup created.':'Instrument added. Classification outcome: '+result.classificationOutcome+'. Sector: '+(result.instrument.sector||'not available')+'.','ok');
+ $('instrument-form').reset();await refresh();
+ }catch(err){message('instrument-status',err.message,'error');}finally{button.disabled=false;}
+});
+
+$('asset-review-form').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('save-asset-review');button.disabled=true;
+ try{
+  const body={instrumentId:$('review-instrument').value,assetClass:$('review-class').value,evidenceType:$('review-evidence').value,
+   evidenceReference:$('review-reference').value.trim()||null,note:$('review-note').value.trim()};
+  const result=await api('/api/portfolio/asset-class-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  message('asset-review-status','Review recorded: '+result.assetClass+' · '+result.evidenceType+' · '+result.reviewer,'ok');
+  $('review-note').value='';$('review-reference').value='';await refresh();
+ }catch(err){message('asset-review-status',err.message,'error');}finally{button.disabled=false;}
+});
+\n$('transaction-form').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('record-transaction');button.disabled=true;
+ try{if(!$('instrument').value)throw new Error('Select an instrument first.');
+ const body={instrumentId:$('instrument').value,tradeTimestamp:new Date($('tradeTimestamp').value).toISOString(),side:$('side').value,quantity:Number($('quantity').value),unitPrice:Number($('unitPrice').value),charges:Number($('charges').value||0),currency:'INR',broker:$('broker').value.trim()||null,brokerReference:$('brokerReference').value.trim()||null,idempotencyKey:crypto.randomUUID(),note:$('note').value.trim()||null};
+ const result=await api('/api/portfolio/transactions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ message('transaction-status','Transaction recorded. Quantity '+result.position.quantity+' · average cost '+money(result.position.averageCost)+' · realised P&L '+money(result.position.realisedPnl)+'.','ok');
+ $('quantity').value='';$('unitPrice').value='';$('charges').value='0';$('brokerReference').value='';$('note').value='';await refresh();
+ }catch(err){message('transaction-status',err.message,'error');}finally{button.disabled=false;}
+});
+const now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());$('tradeTimestamp').value=now.toISOString().slice(0,16);
+refresh();loadOpening();
+</script></body></html>
