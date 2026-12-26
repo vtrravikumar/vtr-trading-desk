@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One-time Opening Balance Backfill · VTR Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#293b53;--text:#e8eef7;--muted:#9aabc0;--blue:#79adf8;--green:#80dfb8;--red:#ff9c9c;--amber:#f0c36c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}.wrap{max-width:760px;margin:48px auto;padding:0 20px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;margin:18px 0}h1{font-size:23px;margin:0 0 6px}h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.warning{border-left:3px solid var(--amber);padding:10px 13px;background:#28251b;border-radius:5px;margin:16px 0}.field{display:flex;flex-direction:column;gap:7px;margin:18px 0}.field label{font-size:13px;color:var(--muted)}input{width:100%;background:#091422;border:1px solid var(--line);border-radius:8px;padding:12px;color:var(--text);font:inherit}button{background:#28517e;border:1px solid #4976a8;color:white;border-radius:8px;padding:12px 18px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.status{padding:12px;border-radius:8px;background:#0b1727;margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere}.status.ok{border:1px solid #28634c}.status.error{border:1px solid #874444}.status.pending{border:1px solid #80662c}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#cbd9e9}.back{color:var(--blue);text-decoration:none}.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body><main class="wrap">
+<a class="back" href="/">← Return to Investment Desk</a>
+<section class="panel">
+<h1>One-time opening-balance backfill</h1>
+<div class="muted">Preview environment · HDFC opening snapshot → instrument register · Upstox Company Profile</div>
+<div class="warning"><strong>Review before running.</strong> This operation registers instruments from the latest opening snapshot and requests available Upstox sector classifications. It does not create buy/sell transactions or modify the HDFC snapshot and cost-basis records. Provider failures remain unclassified.</div>
+<h2>What will happen</h2>
+<ul>
+<li>Read the latest opening snapshot and its ISINs.</li>
+<li>Create missing instrument records.</li>
+<li>Fetch Upstox classification for eligible equities that have no prior observation.</li>
+<li>Skip instruments already observed to avoid duplicate lookups.</li>
+<li>Return a per-instrument result for reconciliation.</li>
+</ul>
+<p class="muted">This page submits one authenticated request to the Preview-only backfill endpoint. Keep the result for reconciliation. Do not refresh or submit again until the first result has been reviewed.</p>
+<form id="run-form">
+<div class="field"><label for="confirmation">To confirm, type <strong>BACKFILL-19</strong> below</label><input id="confirmation" autocomplete="off" spellcheck="false" placeholder="BACKFILL-19" required></div>
+<button id="submit" type="submit" disabled>Run one-time Preview backfill</button>
+</form>
+<div id="status" class="status" role="status" aria-live="polite">Waiting for confirmation. No request has been sent.</div>
+<div id="details"></div>
+</section>
+<p class="small">Security: Cloudflare Access authentication is required. The server enforces Preview-only execution. Production is not targeted by this page.</p>
+</main>
+<script>
+const input=document.getElementById("confirmation"),button=document.getElementById("submit"),form=document.getElementById("run-form"),status=document.getElementById("status"),details=document.getElementById("details");
+let submitted=false;
+input.addEventListener("input",()=>{button.disabled=submitted||input.value.trim()!=="BACKFILL-19"});
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(submitted||input.value.trim()!=="BACKFILL-19")return;
+ const accepted=window.confirm("Run the one-time backfill against the latest Preview HDFC opening snapshot? This will write instrument and classification records to Preview D1 and call Upstox.");
+ if(!accepted)return;
+ submitted=true;button.disabled=true;input.disabled=true;
+ status.className="status pending";status.textContent="Backfill request submitted. Waiting for Upstox and Preview D1…";
+ try{
+  const response=await fetch("/api/portfolio/instruments/backfill",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({confirm:true})});
+  let body;try{body=await response.json()}catch{body={error:"The server returned a non-JSON response."}}
+  if(!response.ok){status.className="status error";status.textContent="Request failed (HTTP "+response.status+"). Do not retry yet; share this result for investigation."}
+  else{status.className="status ok";status.textContent="Backfill endpoint completed. Review the per-instrument results below before any retry."}
+  const pre=document.createElement("pre");pre.textContent=JSON.stringify({httpStatus:response.status,...body},null,2);details.replaceChildren(pre);
+ }catch(error){status.className="status error";status.textContent="Network or session error: "+(error?.message||"unknown")+". Do not retry until the server-side result is checked."}
+});
+</script>
+</body></html>
