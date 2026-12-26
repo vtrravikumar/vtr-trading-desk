@@ -9,7 +9,7 @@ function request(body={confirm:true},origin="https://preview.example") {
 function ctx(overrides={}) { return {request:request(),env:{ENABLE_INVESTMENT_LEDGER:"true",TRADING_DB:db,UPSTOX_ANALYTICS_TOKEN:"secret"},data:{identity:{email:"owner@example.test"}},...overrides}; }
 
 test("backfill is feature-flagged and authenticated",async()=>{
- assert.equal((await onRequestPost(ctx({env:{APP_ENV:"production",TRADING_DB:db}}))).status,403);
+ assert.equal((await onRequestPost(ctx({env:{ENABLE_INVESTMENT_LEDGER:"false",TRADING_DB:db}}))).status,403);
  assert.equal((await onRequestPost(ctx({data:{}}))).status,401);
 });
 test("backfill requires explicit owner confirmation and same origin",async()=>{
