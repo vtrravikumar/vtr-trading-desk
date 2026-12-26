@@ -38,8 +38,8 @@ Passing these gates establishes readiness only for the approved paper-trading sc
 - [x] Deterministic portfolio valuation and concentration analytics foundation.
 - [x] Four-level NSE sector classification model and version-aware classification repository.
 - [x] Incomplete and unresolved valuation states; suppress authoritative totals/alerts when required inputs are incomplete.
-- [ ] Connect and verify authoritative daily market prices for every reconciled holding, including source, timestamp, freshness and missing-price exceptions. (REL-036 owner-confirmed import implemented in Preview; awaiting live owner validation.)
-- [ ] Persist and display the full unique NSE CM equity (`EQ`) EOD universe separately from portfolio valuation; migration 0006 applied in Preview; PR #71 merged, CI and deployment passed; awaiting first full-market import validation (REL-037).
+- [x] Connect and verify authoritative daily market prices for every reconciled holding, including source, timestamp, freshness and missing-price exceptions, for the tested Preview session. (REL-036 / PR #134; owner-confirmed 2026-12-24 Bhavcopy import verified 19/19 in Preview D1. Manual upload only; unattended retrieval and Production remain gated.)
+- [x] Persist the full unique NSE CM equity (`EQ`) EOD universe separately from portfolio valuation in Preview; migration 0006 and owner-confirmed 2026-12-24 session import verified 2,814 unique ISIN rows (REL-037 / PR #134). Automated retrieval and Production ingestion remain gated.
 - [ ] Connect reliable ETF constituents, weights and AUM data.
 - [ ] Implement secure owner-controlled portfolio import and reconciliation workflow. (Authenticated API validation exists; PDF-to-import provenance workflow remains incomplete.)
 - [x] Provide an authenticated read API for the latest snapshot and its positions, including completeness and provenance metadata.
@@ -243,3 +243,36 @@ Apply independently to each approved ₹1,25,000 strategy-family allocation.
 - [ ] Verify stable Preview deployment at `tradingpreview.vtrrk.in` and complete authenticated read-only browser smoke tests.
 - [ ] Define the limited v1.0 Production promotion scope and review every candidate file/configuration/migration before promotion.
 - [ ] Keep PR #96 unmerged; do not use a wholesale branch merge to reconcile history.
+
+
+## Production portfolio integrity checkpoint — 2026-12-24
+
+- [x] Confirm Production D1 migration ledger records migrations 0001–0006.
+- [x] Confirm Preview D1 migration ledger records the same migrations 0001–0006.
+- [x] Verify Production opening import, snapshot and 19 holdings are present.
+- [x] Verify 19 cost-basis, 19 provider-value and 19 holding-price observations are present.
+- [x] Verify Production valuation header and all 19 valuation lines reconcile to ₹2,55,483.89.
+- [x] Verify all 19 imported cost-basis observations remain explicitly unverified.
+- [x] Run PRAGMA foreign_key_check against both D1 databases; both returned zero violations.
+- [x] Verify environment isolation: Production paper accounts/market-wide EOD rows are zero; Preview paper accounts/market-wide EOD rows remain isolated in Preview.
+- [x] Verify current Cloudflare Pages deployment status, APP_ENV and D1 binding for both environments.
+- [x] Read the authenticated Preview dashboard and confirm the reconciled 19-position view is displayed.
+- [ ] Complete authenticated Production portfolio-summary/API smoke test from the Production dashboard.
+- [ ] Verify the deployed Access audience configuration through successful authenticated API behaviour; secret values cannot be read back from Cloudflare settings.
+- [ ] BACKLOG — Backup is not configured; owner explicitly deferred backup configuration and restore rehearsal on 2026-12-24. Skip for now, revisit later; not a Production-readiness blocker.
+- [ ] Review the current five-commit Preview delta and one Production-only commit path-by-path; do not merge either branch wholesale.
+- [ ] After Production integrity sign-off, begin the Upstox private-use quote integration in Preview. Keep Upstox intraday observations separate from authoritative NSE EOD records.
+- [ ] Keep unattended NSE retrieval blocked until the required data-use permission is established.
+
+
+
+### NSE EOD Preview acceptance — 2026-12-24 (PR #134)
+
+- [x] Merge PR #134 into Preview only; Contract Tests 89/89 and Release Parity passed.
+- [x] Verify successful Preview Pages deployment with `APP_ENV=preview` and the Preview D1 binding.
+- [x] Complete authenticated owner-confirmed manual import of official NSE final Bhavcopy for 2026-12-24; UI reconciled all 19/19 portfolio holdings.
+- [x] Independently verify Preview D1: 19 portfolio EOD observations, 2,814 unique NSE EQ market rows, complete 19/19 valuation, zero unresolved positions and 19 valuation lines.
+- [x] Independently verify Production D1 remained untouched for 2026-12-24: zero portfolio price observations, zero market-wide EOD rows and zero valuation records.
+- [ ] Do not treat manual Preview acceptance as approval for unattended NSE retrieval or Production import; data-rights and Production release gates remain open.
+- [x] Complete authenticated Production read-only API smoke test; owner screenshot on 2026-12-25 shows API health Online and Portfolio API Connected · complete. [ ] Verify Access audience behaviour. Backup artifact/restore rehearsal: DEFERRED to backlog per owner decision on 2026-12-24; not a blocker.
+- [ ] Review all 17 changed paths and the one Production-only commit before any focused Production promotion; exclude Preview-only Upstox quote work and preserve environment-specific bindings.
