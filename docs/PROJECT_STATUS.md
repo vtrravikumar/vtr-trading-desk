@@ -134,3 +134,45 @@ The Upstox account and API token are now ready, but no credential has been store
 - Preview code includes `GET /api/market-data/quotes` (Upstox LTP V3) and `GET /api/market-data/candles` (historical daily candles), both read-only and authenticated. Quote refresh is on dashboard load and explicit manual refresh; no periodic polling or intraday quote persistence is implemented.
 - Upstox's current published API Usage Policy allows private personal retrieval, long-term storage, research/backtesting and virtual paper trading, but prohibits displaying Upstox data to other users or redistribution. Keep the Trading Desk owner-only behind Cloudflare Access. The Analytics Token is read-only and documented as long-lived; no order API integration is in scope.
 - Production remains unchanged. Upstox code is not yet promoted to `main`; Production token/flag activation remains a separate owner-controlled step. Historical-candle live smoke test, complete quote coverage review, freshness/health semantics and owner acceptance remain before promotion.
+
+
+## VTR Assets Desk architecture proposal — 2026-12-26
+
+The owner has directed that the product architecture expand to **VTR Assets Desk**, with the current Investment and Trading desks retained as modules. Ravi and Pragati are separate owner records; Ravi is the sole operator, with no separate Pragati login/access workflow in current scope. Individual/joint ownership attribution and consolidated household reporting are required.
+
+The primary architecture requirement is preservation and ongoing use of historical asset data. Each asset/valuation series must declare an update policy (event-driven/static, monthly, quarterly/half-yearly, annual, on-demand or approved provider-driven), last observed/reviewed date, next review due date and stale/overdue state. A cadence is not an automation guarantee. Historical acquisition cost, current market estimate and realisable value must remain distinct. Valuations are dated observations, not transactions; missing/stale values remain unknown and visible.
+
+The Jewellery Details workbook is proposed as the source for item-level precious-metal and diamond inventory. The Total Cost workbook is proposed as the historical current-house acquisition/setup, maintenance/CAM, electricity and appliance-utilisation source. TCO is historical expenditure, not property market value. Workbook anomalies/incomplete periods require review; no silent corrections. Furniture/appliances are linked to the property but separately represented to avoid double counting. Existing equity accounting remains authoritative and is aggregated rather than duplicated.
+
+Formal proposal: [ADR-001 — VTR Assets Desk household wealth architecture](architecture/ADR-001-assets-desk-household-wealth.md). This is documentation-only architecture planning. No code, D1 schema, personal-data import, provider activation or Production change was performed or authorised.
+
+Sensitive-data requirement added to ADR-001: classify household data and apply application-layer field/object encryption for sensitive values and documents, with envelope key management separate from D1/source control, key rotation/recovery, encrypted backups, plaintext/log/export controls and Preview/Production key isolation. This is a pre-implementation security gate; the key-management service and detailed cryptographic design remain to be selected and reviewed. No real household data has been imported into the new Assets Desk model.
+
+
+## Household contribution contract proposal — 2026-12-26
+
+ADR-003 now defines a versioned, read-only Household Contribution contract for consolidating assets and liabilities from authoritative modules. It specifies stable source and economic identities, owner shares, exact-decimal value observations, provenance, confidence/review/completeness, freshness, eligibility, liquidity, currency conversion and reproducible household snapshots.
+
+The contract preserves the Investment Desk as the equity accounting authority and prohibits duplicate counting of account wrappers, underlying securities, mirrored provider records and retirement account/component totals. It defines transfer neutrality, distinct financial value types, stale/unknown handling, asynchronous as-of disclosure and a deterministic acceptance-test catalogue.
+
+Formal proposal: [ADR-003 — Canonical household contribution contract](architecture/ADR-003-canonical-household-contribution-contract.md), alongside ADR-001 and ADR-002. Documentation only; no runtime/schema/migration, personal data, provider or Production changes. Owner approval and machine-readable schema design remain outstanding.
+
+
+## Assets Desk logical model and release synchronisation — 2026-12-26
+
+ADR-004 adds the proposed logical entity relationship model for VTR Assets Desk. It separates household owners and effective-dated ownership allocations, economic assets, financial-account containers, lifecycle events, liabilities, valuation series/observations, expenses, evidence/import/review records, household contribution and wealth snapshots, review schedules, audit events and encryption metadata. It remains architecture-only; no physical schema, D1 migration, runtime, personal-data import or Production change is authorised.
+
+**Current verified branch comparison:** GitHub reports Preview is **45 commits ahead of main and 0 commits behind**. The common/merge-base commit is 4b87d803a2aeefce431bdc68b94d82ba9c1517db, which is also the current main head. This is not a diverged-history conflict, but it is a substantial unpromoted Preview batch. Earlier status entries reporting 37 commits ahead are historical and superseded by this comparison.
+
+**Release control:** ADR-004 establishes a warning threshold of 10 Preview-ahead commits. At 45 ahead, pause net-new feature work and make release triage the next engineering task. Review the 45 commits by focused, safe promotion batches; do not merge Preview wholesale. Promote after every 2–3 accepted Preview PRs or weekly, subject to CI, Release Parity, Preview deployment/smoke checks and Production approval. Record the new branch comparison after each promotion. Back-port Production-only hotfixes immediately. Production D1 migrations/writes, secrets, personal-data transfers and provider activation remain separately gated.
+
+
+## Preview-to-Production release triage — 2026-12-26
+
+A repository-level triage of the 45 commits unique to Preview has been recorded in [release-triage-2026-12-26.md](production-readiness/release-triage-2026-12-26.md). The gap is linear (Preview 45 ahead, 0 behind; main is merge base), not divergent. The commits are grouped into build identity/environment labelling, Production EOD controls, Upstox read-only market data, portfolio confidence/concentration, instrument/transaction ledger, opening-balance/ledger integration, taxonomy and status/governance.
+
+**Recommended order:** Batch A low-risk documentation/status/build-identity reconciliation; Batch B portfolio confidence and concentration; Batch C NSE EOD default-deny workflow controls; Batch D Upstox read-only code with Production capability disabled; Batch E investment ledger code plus a separately gated migrations 0007–0012/data rollout; Batch F taxonomy deferred in accordance with owner priority. This is a proposed sequence, not Production approval.
+
+**Hard gates:** no wholesale Preview merge; no Production D1 migrations/writes or Preview data transfer; no secrets/flag/provider activation; no automated ingestion. Latest ledger UI/API authenticated smoke acceptance, Upstox historical-candle validation, current CI evidence, and backup restore rehearsal must be addressed at the relevant batch gates. The GitHub workflow-run lookup did not independently establish current checks for the sampled merged commits; fresh checks are required on each promotion PR.
+
+**Triage outcome:** prepare Batch A as a focused code/docs-only Production PR after exact file-level review. Keep Upstox, ledger migrations and taxonomy out of the first promotion. No Production PR or deployment was created during triage.
