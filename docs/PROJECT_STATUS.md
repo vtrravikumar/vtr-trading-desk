@@ -156,3 +156,12 @@ ADR-003 now defines a versioned, read-only Household Contribution contract for c
 The contract preserves the Investment Desk as the equity accounting authority and prohibits duplicate counting of account wrappers, underlying securities, mirrored provider records and retirement account/component totals. It defines transfer neutrality, distinct financial value types, stale/unknown handling, asynchronous as-of disclosure and a deterministic acceptance-test catalogue.
 
 Formal proposal: [ADR-003 — Canonical household contribution contract](architecture/ADR-003-canonical-household-contribution-contract.md), alongside ADR-001 and ADR-002. Documentation only; no runtime/schema/migration, personal data, provider or Production changes. Owner approval and machine-readable schema design remain outstanding.
+
+
+## Assets Desk logical model and release synchronisation — 2026-12-26
+
+ADR-004 adds the proposed logical entity relationship model for VTR Assets Desk. It separates household owners and effective-dated ownership allocations, economic assets, financial-account containers, lifecycle events, liabilities, valuation series/observations, expenses, evidence/import/review records, household contribution and wealth snapshots, review schedules, audit events and encryption metadata. It remains architecture-only; no physical schema, D1 migration, runtime, personal-data import or Production change is authorised.
+
+**Current verified branch comparison:** GitHub reports Preview is **45 commits ahead of main and 0 commits behind**. The common/merge-base commit is 4b87d803a2aeefce431bdc68b94d82ba9c1517db, which is also the current main head. This is not a diverged-history conflict, but it is a substantial unpromoted Preview batch. Earlier status entries reporting 37 commits ahead are historical and superseded by this comparison.
+
+**Release control:** ADR-004 establishes a warning threshold of 10 Preview-ahead commits. At 45 ahead, pause net-new feature work and make release triage the next engineering task. Review the 45 commits by focused, safe promotion batches; do not merge Preview wholesale. Promote after every 2–3 accepted Preview PRs or weekly, subject to CI, Release Parity, Preview deployment/smoke checks and Production approval. Record the new branch comparison after each promotion. Back-port Production-only hotfixes immediately. Production D1 migrations/writes, secrets, personal-data transfers and provider activation remain separately gated.
