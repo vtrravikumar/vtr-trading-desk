@@ -98,6 +98,23 @@ The household summary aggregates eligible latest valuations across asset classes
 
 Avoid double counting: a bank transfer between owned accounts, an internal owner transfer, an asset exchange and a linked appliance must not inflate total wealth. Trading paper capital and simulated positions remain outside real household assets. Equity positions are aggregated from the existing Investment Desk output, not duplicated into a second equity ledger.
 
+### Sensitive-data security and encryption
+
+Household wealth records and supporting documents may contain sensitive personal and financial information. Security is a design requirement, not a later enhancement.
+
+- Classify data before implementation. Likely sensitive fields include property addresses and ownership details, bank/FD account identifiers, policy and certificate numbers, transaction details, personal identity/contact data, jewellery inventories and appraisals, and uploaded bills/statements/certificates. Do not assume every field has the same sensitivity.
+- Apply **application-layer field-level encryption** to sensitive values before they are written to D1. Database/platform encryption at rest is useful defence in depth, but is not a substitute for protecting selected fields from database-level exposure.
+- Use envelope encryption: data is encrypted with a per-record or per-object data-encryption key; that key is itself protected by a separately managed key-encryption key. Keep key material outside D1 and outside source control. Select an appropriate managed key-management/wrapping facility before implementation; do not invent or hard-code a cryptographic key in application code.
+- Use authenticated encryption with a modern, well-reviewed AEAD construction and unique nonces; record algorithm/key version metadata needed for safe decryption and rotation. Cryptographic implementation must use maintained platform libraries and undergo review.
+- Encrypt uploaded documents and backups, and ensure temporary files, exports and logs do not leak plaintext. Avoid logging sensitive request bodies, decrypted values, tokens or document contents.
+- Keep only the minimum searchable metadata in plaintext. Where exact-match search is necessary, design it explicitly (for example, narrowly scoped keyed lookup tokens) rather than weakening encryption by storing duplicate plaintext fields.
+- Enforce owner-only Cloudflare Access and server-side authorisation for all read/write APIs. Ravi remains the only operator in current scope; this does not remove the need for authentication, least privilege, CSRF/origin protections and audit trails.
+- Define key rotation, revocation, backup/restore, disaster recovery and migration procedures before persisting sensitive household records. A lost encryption key must not silently result in unrecoverable data.
+- Test that unauthorised callers cannot read encrypted fields or documents, that secrets never appear in API errors/logs, and that environment keys/data remain isolated between Preview and Production.
+- Do not put real household data, workbook contents, decrypted exports or secrets in GitHub issues, pull requests, fixtures, telemetry or screenshots. Use synthetic test data.
+
+Encryption protects stored data; it does not protect plaintext while an authorised operator is viewing or editing it. Access, endpoint security, device security and careful export handling remain necessary.
+
 ### Architecture and technology
 
 Reuse the existing Cloudflare Pages + Workers + D1 platform and owner-only access boundary. Add shared household services and module-specific APIs. Use D1 for canonical asset metadata, ownership, events, expense entries, valuation observations, import batches and audit metadata. Store documents in an appropriate private object store with references/metadata in D1; never put sensitive documents or contents in Git. Preserve environment isolation and do not transfer personal data from Preview to Production without explicit approval.
