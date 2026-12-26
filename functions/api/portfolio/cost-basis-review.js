@@ -3,7 +3,7 @@ const STATUSES = new Set(["accepted_as_reported", "rejected", "needs_evidence"])
 const EVIDENCE = new Set(["broker_statement_reference", "transaction_ledger_reference", "owner_attestation"]);
 
 export async function onRequestPost({ request, env, data }) {
-  if (env.APP_ENV !== "preview") return err("preview_only", 403);
+  if (env.ENABLE_INVESTMENT_LEDGER !== "true") return err("preview_only", 403);
   if (!data?.identity?.email) return err("authentication_required", 401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return err("same_origin_required", 403);
   if (!env.TRADING_DB) return err("database_unavailable", 503);
