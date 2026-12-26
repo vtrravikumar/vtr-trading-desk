@@ -8,6 +8,7 @@ CF_ACCESS_TEAM_DOMAIN = "vtr-trading-desk-pages.cloudflareaccess.com"
 OWNER_EMAIL = "vtrravikumar@gmail.com"
 ENABLE_PRODUCTION_NSE_EOD_IMPORT = "true"
 ENABLE_INVESTMENT_LEDGER = "true"
+ENABLE_UPSTOX_LIVE_QUOTES = "true"
 
 [[d1_databases]]
 binding = "TRADING_DB"
