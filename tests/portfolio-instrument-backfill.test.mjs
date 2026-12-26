@@ -6,9 +6,9 @@ const db = { prepare() { return { bind() { return this; }, async first() { retur
 function request(body={confirm:true},origin="https://preview.example") {
  return new Request("https://preview.example/api/portfolio/instruments/backfill",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)});
 }
-function ctx(overrides={}) { return {request:request(),env:{APP_ENV:"preview",TRADING_DB:db,UPSTOX_ANALYTICS_TOKEN:"secret"},data:{identity:{email:"owner@example.test"}},...overrides}; }
+function ctx(overrides={}) { return {request:request(),env:{ENABLE_INVESTMENT_LEDGER:"true",TRADING_DB:db,UPSTOX_ANALYTICS_TOKEN:"secret"},data:{identity:{email:"owner@example.test"}},...overrides}; }
 
-test("backfill is Preview-only and authenticated",async()=>{
+test("backfill is feature-flagged and authenticated",async()=>{
  assert.equal((await onRequestPost(ctx({env:{APP_ENV:"production",TRADING_DB:db}}))).status,403);
  assert.equal((await onRequestPost(ctx({data:{}}))).status,401);
 });
@@ -33,7 +33,7 @@ test("unclassified opening asset is sent to provider instead of skipped",async()
  const original=globalThis.fetch;
  globalThis.fetch=async()=>new Response(JSON.stringify({status:"success",data:{sector:"Financial Services",company_profile:"Test profile"}}),{status:200});
  try{
-  const response=await onRequestPost({...ctx(),request:request(),env:{APP_ENV:"preview",TRADING_DB:database,UPSTOX_ANALYTICS_TOKEN:"test-token"}});
+  const response=await onRequestPost({...ctx(),request:request(),env:{ENABLE_INVESTMENT_LEDGER:"true",TRADING_DB:database,UPSTOX_ANALYTICS_TOKEN:"test-token"}});
   const body=await response.json();
   assert.equal(response.status,200);assert.equal(body.processed,1);assert.equal(body.classified,1);
   assert.equal(body.results[0].outcome,"success");assert.equal(body.results[0].sector,"Financial Services");
