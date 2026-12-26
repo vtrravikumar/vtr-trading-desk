@@ -1,6 +1,6 @@
 # VTR Trading Desk — Project Status
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-26 (Preview transaction-date fix and Upstox live-quote verification)  
 **Production application version:** 0.1.0  
 **Target release:** v1.0.0 for private self-consumption on 2027-01-01  
 **Engineering target:** Production-ready for limited self-consumption scope by 2026-12-31  
@@ -49,6 +49,16 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 | Paper accounts | Preview foundation verified | Two separate ₹1.25 lakh simulated accounts; no complete order runtime |
 | AI Copilot | Planned | Research framework documented; operational assistant not yet implemented |
 
+## Owner direction — core Investment Desk first (2026-12-25)
+
+Further NSE taxonomy development is deferred. The four-level taxonomy import and append-only company-mapping review infrastructure remain available in Preview, but they are not a release blocker. Use Upstox provider-sector metadata as a practical optional source when adding or editing an instrument; retain provenance and leave unresolved items in `Unclassified`.
+
+The active next engineering work is the core Investment Desk: connect the one-time HDFC opening snapshot to the append-only transaction ledger, then derive holdings, cost basis and realised/unrealised P&L consistently; continue authoritative permitted NSE EOD valuation and freshness, portfolio reconciliation, concentration calculations, and a truthful data-quality experience. Paper execution remains paused until the read-only Investment Desk is accepted.
+
+**Branch state at this update:** `preview` is 37 commits ahead of `main` and 0 commits behind; no open PRs. This is commit-history distance, not a count of unreconciled features. The branches must be reconciled through focused batches, not a wholesale merge.
+
+**Production cadence:** promote small, tested code-only batches after every 2–3 accepted Preview PRs or weekly, whichever comes first. Each batch requires focused scope, green Contract Tests and Release Parity, Preview deployment/smoke acceptance, a Production PR, Production deployment verification and a reconciliation scorecard. The owner has authorised this regular code-promotion cadence. Production D1 migrations/writes, secrets, provider activation and portfolio data transfers remain separately gated by explicit approval.
+
 ## Outstanding critical path
 
 1. Independently validate portfolio arithmetic, API edge cases and regression behaviour (REL-024).
@@ -60,7 +70,7 @@ TD-021 (PR #53) added exact ISIN-based AI CSV matching and import confirmation. 
 
 ## Operating boundaries
 
-- Preview is development; main is production. Promote small, tested code-only batches every 2–3 accepted Preview PRs or weekly, whichever comes first; never merge the full Preview branch wholesale. Each batch requires a focused PR, CI, Preview smoke evidence, deployment identity verification and a reconciliation scorecard. Production D1 migrations/writes, personal-data transfers, secrets, provider activation and environment-specific configuration remain separately approval-gated.
+- Preview is development; main is production. No Production promotion without explicit owner approval.
 - HDFC statement values are statement-backed; AI CSV cost-basis values remain unverified.
 - No market-data provider is currently connected; daily automated refresh is not yet active.
 - AI is advisory/research-only and cannot alter risk limits or execute orders.
@@ -83,3 +93,44 @@ After each milestone, update this file, [the dated v1.0 plan](roadmap/v1.0-self-
 - Production remains read-only for personal portfolio data. No live trading, paper execution, or backtesting is enabled in Production.
 
 **Gate:** pause further feature work and Production feature promotion until PR #118 passes, Preview deployment and browser checks complete, and the Preview D1 migration history is independently reconciled under explicit approval.
+
+
+## Production portfolio integrity verification — 2026-12-24
+
+Production D1 has now been directly inspected after the opening portfolio transfer. Migrations 0001–0006 are recorded in both environments. Production contains the one opening HDFC import, one 19-position snapshot, 19 cost-basis observations, 19 provider-value observations, 19 holding-price observations, one valuation and 19 valuation lines. The statement import is matched with zero difference; the statement value is ₹2,57,780.99. The 2026-12-23 NSE valuation is ₹2,55,483.89 and its 19 lines reconcile exactly. Estimated invested value is ₹2,67,914.90; all 19 cost-basis records remain unverified and AI-derived, so the -₹12,431.01 (-4.64%) P&L is indicative only.
+
+Both D1 databases return zero rows from PRAGMA foreign_key_check. Environment isolation remains intact: Production has no paper accounts or market-wide EOD rows; Preview retains its two paper accounts and 2,817 market-wide EOD rows. Current Pages deployments succeeded on Production commit f2ca9a56 and Preview commit 6439dde6, each with the expected environment and D1 binding. The authenticated Preview dashboard is confirmed accessible and displays the reconciled portfolio.
+
+**Production integrity is not yet fully signed off.** Remaining items are an authenticated Production portfolio API smoke test, confirmation of the live Access audience via API behaviour, and a Production backup restore rehearsal. The owner reports the backup export itself completed. No D1 writes or deployments were made during this verification.
+
+The Upstox account and API token are now ready, but no credential has been stored in Cloudflare and no provider integration is connected. Upstox integration is the next workstream after Production integrity sign-off. NSE final Bhavcopy remains the authoritative EOD source; Upstox will be a separate intraday/live-price layer and must never overwrite official EOD closes. Automated NSE retrieval remains subject to its separate permission gate.
+
+
+## Production EOD milestone — 2026-12-25
+
+- Production D1 binding corrected to the verified `vtr-trading-prod` UUID `8f0f3a7c-d88e-4b97-a8b6-083d38074dd7` via PR #141; Preview binding remains `7ee5a7f0-15f8-4cc4-a0a8-c80328d92012`.
+- Cloudflare Pages Production deployment `47b6b253` succeeded on commit `4b87d803` and serves `trading.vtrrk.in`.
+- Owner-confirmed final NSE Bhavcopy for 2026-12-24 saved in Production. D1 read-only verification confirmed 2,814 unique EQ market rows, 19 portfolio price observations, one complete valuation, 19/19 valued lines, zero unresolved positions, zero latest-snapshot exceptions and no foreign-key violations.
+- Stored valuation total `₹254,327.23` matches the sum of its 19 valuation lines. Source is `nse_udiff_final_bhavcopy`.
+- Cost basis remains 19/19 `provider_ai_analysis / unverified` observations. Sector is null for all 19 positions. These are the next data-quality work items; no Production data was modified during verification.
+- This confirms the first Production EOD end-to-end milestone. It does not certify broker-verified cost basis, sector coverage, automated daily retrieval, or trading/paper-runtime readiness.
+
+
+## TD-034 / TD-035 — Portfolio ledger delivery update — 2026-12-25
+
+- Preview D1 migration 0012 is applied and verified. The owner-approved HDFC snapshot dated 2026-12-23 was imported as 19 append-only opening balances, with exact ISIN matches and zero reconciliation mismatches.
+- All 19 opening balances preserve `provider_ai_analysis` provenance, `unverified` confidence and the original source artifact. The original snapshot is unchanged; no historical transactions were fabricated.
+- Duplicate snapshot/instrument insertion was rejected by the database uniqueness constraint. Both append-only update/delete triggers are present.
+- PR #164 merged to Preview: weighted-average replay keeps unknown opening cost basis unknown and does not fabricate realised P&L. Regression tests cover weighted-average buys/sells and transaction charges.
+- PR #165 merged to Preview as `d43e48e36eed9a561397abb3b5a0a6fdbc9ca839`: the main Investment Desk derives current quantity, average cost, invested value, realised P&L and unrealised P&L from opening balances plus subsequent transactions. Market value is recalculated from current ledger quantity and the latest persisted EOD close; post-opening instruments without an EOD price remain visible as unvalued and fail closed on portfolio completeness.
+- GitHub Contract Tests and Cloudflare Pages deployment succeeded for PR #165 and the merged Preview branch. Preview D1 was independently rechecked after merge: 19 opening balances, 19 instruments, zero transaction rows, unchanged source snapshot.
+- Authenticated browser/API acceptance of the deployed Investment Desk remains outstanding. No Production code, D1, secrets, or deployments were changed.
+
+
+## Preview transaction ledger and Upstox verification — 2026-12-26
+
+- PR #167 merged to Preview as `81e6a09dbc521c4d21d5cdba28549b3a3b226611`. Contract Tests and Release Parity both passed; Cloudflare Preview deployment `de069a91-de99-4b1e-a92c-9b75b7ec2ae5` succeeded. The transaction API now requires an explicit timezone and compares opening-balance boundaries using the IST calendar date. No D1 schema or portfolio data changed.
+- Owner-authenticated Preview dashboard displays the 2,814-instrument NSE EQ EOD market watch and 18 live Upstox holding quotes. This confirms a live LTP request path in Preview, not a scheduled feed or persistent intraday history.
+- Preview code includes `GET /api/market-data/quotes` (Upstox LTP V3) and `GET /api/market-data/candles` (historical daily candles), both read-only and authenticated. Quote refresh is on dashboard load and explicit manual refresh; no periodic polling or intraday quote persistence is implemented.
+- Upstox's current published API Usage Policy allows private personal retrieval, long-term storage, research/backtesting and virtual paper trading, but prohibits displaying Upstox data to other users or redistribution. Keep the Trading Desk owner-only behind Cloudflare Access. The Analytics Token is read-only and documented as long-lived; no order API integration is in scope.
+- Production remains unchanged. Upstox code is not yet promoted to `main`; Production token/flag activation remains a separate owner-controlled step. Historical-candle live smoke test, complete quote coverage review, freshness/health semantics and owner acceptance remain before promotion.
