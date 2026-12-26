@@ -215,4 +215,6 @@ To avoid colliding with existing TD work-item identifiers, the dated release mil
 - **ASSET-006 — Consolidated household wealth view (proposed):** gross assets, liabilities/net worth, owner/class allocation, liquidity, valuation coverage and stale/unknown totals; separate transaction/cash-flow changes from valuation movement where evidence supports it.
 - **ASSET-007 — Wealth Intelligence (later):** read-only AI summaries and explanations grounded in deterministic calculations and source records; no AI mutation authority.
 
+- **ASSET-008 — Sensitive household data protection (proposed, architecture gate):** classify sensitive fields and documents; implement application-layer field/object encryption with envelope key management separate from D1/source control; authenticated encryption, key versioning/rotation/recovery, encrypted backups, least-privilege APIs, no plaintext secrets in logs/exports, environment key isolation and synthetic-only tests. Select and review the key-management approach before any real household data is persisted.
+
 Architecture decision record: [ADR-001 — VTR Assets Desk household wealth architecture](architecture/ADR-001-assets-desk-household-wealth.md). All items remain proposed until owner approval; no code or schema work is authorised by the documentation proposal itself.
