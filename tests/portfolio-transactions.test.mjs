@@ -106,3 +106,17 @@ test("unknown opening cost basis never produces fabricated average cost or reali
  assert.equal(result.position.realisedPnl,null);
  assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
 });
+
+
+test("opening balance date boundary uses the IST trading date for UTC timestamps",async()=>{
+ const opening={as_of_date:"2026-12-23",quantity:20,average_cost:100,cost_basis_provenance:"provider_ai_analysis",cost_basis_confidence:"unverified"};
+ const sameISTDay=await onRequestPost(ctx(makeDb({opening}),{request:req({...body,tradeTimestamp:"2026-12-23T17:00:00Z",idempotencyKey:"utc-same-ist-day"})}));
+ assert.equal(sameISTDay.status,409);
+ const nextISTDay=await onRequestPost(ctx(makeDb({opening}),{request:req({...body,tradeTimestamp:"2026-12-23T19:00:00Z",idempotencyKey:"utc-next-ist-day"})}));
+ assert.equal(nextISTDay.status,201);
+});
+
+test("transaction timestamp must include an explicit timezone",async()=>{
+ const response=await onRequestPost(ctx(makeDb(),{request:req({...body,tradeTimestamp:"2026-12-24T12:00:00"})}));
+ assert.equal(response.status,400);
+});
