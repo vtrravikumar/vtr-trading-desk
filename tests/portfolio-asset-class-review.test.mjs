@@ -11,7 +11,7 @@ function database({instrument=true}={}) {
 }
 const body={instrumentId:"i-1",assetClass:"etf",evidenceType:"owner_confirmation",note:"Confirmed from broker statement description."};
 const request=(payload=body,origin="https://preview.example")=>new Request("https://preview.example/api/portfolio/asset-class-review",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(payload)});
-const ctx=(db,overrides={})=>({request:request(),env:{APP_ENV:"preview",TRADING_DB:db},data:{identity:{email:"owner@example.test"}},...overrides});
+const ctx=(db,overrides={})=>({request:request(),env:{ENABLE_INVESTMENT_LEDGER:"true",TRADING_DB:db},data:{identity:{email:"owner@example.test"}},...overrides});
 
 test("asset class review is Preview-only, authenticated and same-origin",async()=>{
  const db=database();
