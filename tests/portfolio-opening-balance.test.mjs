@@ -14,7 +14,7 @@ function db(){
 }
 const payload={snapshotId:"s1"};
 const request=(body=payload,origin="https://preview.test")=>new Request("https://preview.test/api/portfolio/opening-balance",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)});
-const ctx=(database,overrides={})=>({request:request(),env:{APP_ENV:"preview",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
+const ctx=(database,overrides={})=>({request:request(),env:{ENABLE_INVESTMENT_LEDGER:"true",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
 test("opening balance import is Preview-only, authenticated and same-origin",async()=>{const d=db();assert.equal((await onRequestPost(ctx(d,{env:{APP_ENV:"production",TRADING_DB:d}}))).status,403);assert.equal((await onRequestPost(ctx(d,{data:{}}))).status,401);assert.equal((await onRequestPost(ctx(d,{request:request(payload,"https://evil.test")}))).status,403);assert.equal(d.writes.length,0)});
 test("opening balance imports all snapshot positions preserving cost-basis confidence",async()=>{const d=db(),r=await onRequestPost(ctx(d)),b=await r.json();assert.equal(r.status,201);assert.equal(b.positionsImported,1);assert.deepEqual(b.costBasisConfidenceCounts,{unverified:1});assert.equal(d.writes.length,1);assert.match(d.writes[0].sql,/INSERT INTO portfolio_opening_balances/)});
 test("opening balance rejects duplicate snapshot import",async()=>{const d=db();d.prepare=sql=>({bind(){return this},async first(){return {count:1}}});const r=await onRequestPost(ctx(d));assert.equal(r.status,409)});
