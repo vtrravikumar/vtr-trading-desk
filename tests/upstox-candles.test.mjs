@@ -57,6 +57,27 @@ test("daily candles require a configured token and never expose it", async () =>
   }
 });
 
+test("daily candles reject missing volume and candles outside the requested date range", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    for (const candles of [
+      [["2025-01-02T00:00:00+05:30", 100, 110, 95, 105, null, 0]],
+      [["2025-02-02T00:00:00+05:30", 100, 110, 95, 105, 1234, 0]],
+      [
+        ["2025-01-02T00:00:00+05:30", 100, 110, 95, 105, 1234, 0],
+        ["2025-01-02T00:00:00+05:30", 101, 111, 96, 106, 1235, 0]
+      ]
+    ]) {
+      globalThis.fetch = async () => Response.json({ status: "success", data: { candles } });
+      const response = await onRequestGet({ request: request(), env, data: identity });
+      assert.equal(response.status, 502);
+      assert.equal((await response.json()).error, "upstox_invalid_candle_response");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("daily candle route rejects malformed candles and provider failures", async () => {
   const originalFetch = globalThis.fetch;
   try {

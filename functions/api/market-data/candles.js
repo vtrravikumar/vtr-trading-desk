@@ -10,15 +10,17 @@ function validDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-function validCandle(row) {
+function validCandle(row, fromDate, toDate) {
   if (!Array.isArray(row) || row.length < 6) return false;
   const [timestamp, open, high, low, close, volume, openInterest] = row;
   const prices = [open, high, low, close].map(Number);
   if (typeof timestamp !== "string" || !Number.isFinite(Date.parse(timestamp))) return false;
+  const candleDate = timestamp.slice(0, 10);
+  if (!validDate(candleDate) || candleDate < fromDate || candleDate > toDate) return false;
   if (prices.some(value => !Number.isFinite(value) || value <= 0)) return false;
   if (prices[1] < Math.max(prices[0], prices[2], prices[3])) return false;
   if (prices[2] > Math.min(prices[0], prices[1], prices[3])) return false;
-  if (!Number.isSafeInteger(Number(volume)) || Number(volume) < 0) return false;
+  if (volume == null || !Number.isSafeInteger(Number(volume)) || Number(volume) < 0) return false;
   if (openInterest != null && (!Number.isSafeInteger(Number(openInterest)) || Number(openInterest) < 0)) return false;
   return true;
 }
@@ -75,7 +77,11 @@ export async function onRequestGet({ request, env, data }) {
   let payload;
   try { payload = await response.json(); } catch { return fail("upstox_invalid_response", 502); }
   const rows = payload?.data?.candles;
-  if (payload?.status !== "success" || !Array.isArray(rows) || rows.some(row => !validCandle(row))) {
+  if (payload?.status !== "success" || !Array.isArray(rows) || rows.some(row => !validCandle(row, fromDate, toDate))) {
+    return fail("upstox_invalid_candle_response", 502);
+  }
+  const candleTimestamps = rows.map(row => row[0]);
+  if (new Set(candleTimestamps).size !== candleTimestamps.length) {
     return fail("upstox_invalid_candle_response", 502);
   }
 

@@ -23,4 +23,5 @@ test("System Health describes the implemented Upstox Preview path accurately", a
   assert.match(html, /Upstox private-use reviewed · NSE automation pending/);
   assert.match(html, /Automated daily refresh/);
   assert.doesNotMatch(html, /Not connected · no auto refresh/);
+  assert.match(html, /LTP received · '\+new Date\(upstoxLastReceivedAt\)/);
 });
