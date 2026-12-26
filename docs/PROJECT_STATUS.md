@@ -165,3 +165,14 @@ ADR-004 adds the proposed logical entity relationship model for VTR Assets Desk.
 **Current verified branch comparison:** GitHub reports Preview is **45 commits ahead of main and 0 commits behind**. The common/merge-base commit is 4b87d803a2aeefce431bdc68b94d82ba9c1517db, which is also the current main head. This is not a diverged-history conflict, but it is a substantial unpromoted Preview batch. Earlier status entries reporting 37 commits ahead are historical and superseded by this comparison.
 
 **Release control:** ADR-004 establishes a warning threshold of 10 Preview-ahead commits. At 45 ahead, pause net-new feature work and make release triage the next engineering task. Review the 45 commits by focused, safe promotion batches; do not merge Preview wholesale. Promote after every 2–3 accepted Preview PRs or weekly, subject to CI, Release Parity, Preview deployment/smoke checks and Production approval. Record the new branch comparison after each promotion. Back-port Production-only hotfixes immediately. Production D1 migrations/writes, secrets, personal-data transfers and provider activation remain separately gated.
+
+
+## Preview-to-Production release triage — 2026-12-26
+
+A repository-level triage of the 45 commits unique to Preview has been recorded in [release-triage-2026-12-26.md](production-readiness/release-triage-2026-12-26.md). The gap is linear (Preview 45 ahead, 0 behind; main is merge base), not divergent. The commits are grouped into build identity/environment labelling, Production EOD controls, Upstox read-only market data, portfolio confidence/concentration, instrument/transaction ledger, opening-balance/ledger integration, taxonomy and status/governance.
+
+**Recommended order:** Batch A low-risk documentation/status/build-identity reconciliation; Batch B portfolio confidence and concentration; Batch C NSE EOD default-deny workflow controls; Batch D Upstox read-only code with Production capability disabled; Batch E investment ledger code plus a separately gated migrations 0007–0012/data rollout; Batch F taxonomy deferred in accordance with owner priority. This is a proposed sequence, not Production approval.
+
+**Hard gates:** no wholesale Preview merge; no Production D1 migrations/writes or Preview data transfer; no secrets/flag/provider activation; no automated ingestion. Latest ledger UI/API authenticated smoke acceptance, Upstox historical-candle validation, current CI evidence, and backup restore rehearsal must be addressed at the relevant batch gates. The GitHub workflow-run lookup did not independently establish current checks for the sampled merged commits; fresh checks are required on each promotion PR.
+
+**Triage outcome:** prepare Batch A as a focused code/docs-only Production PR after exact file-level review. Keep Upstox, ledger migrations and taxonomy out of the first promotion. No Production PR or deployment was created during triage.
