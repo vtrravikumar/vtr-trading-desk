@@ -92,15 +92,29 @@ export async function onRequestPost({ request, env, data }) {
   }
   const transactionId = uuid();
   try {
-    await env.TRADING_DB.prepare(
+    // Enforce sell quantity in the INSERT statement itself. The earlier replay
+    // check is useful for a friendly response, but cannot protect against two
+    // concurrent requests that both read the same available quantity.
+    const appended = await env.TRADING_DB.prepare(
       `INSERT INTO portfolio_transactions
        (transaction_id,instrument_id,trade_timestamp,side,quantity,unit_price,charges,currency,
         broker,broker_reference,idempotency_key,note,created_by)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`
+       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?
+        WHERE ? <> 'sell' OR ? <= (
+          COALESCE((SELECT SUM(quantity) FROM portfolio_opening_balances WHERE instrument_id = ?), 0)
+          + COALESCE((SELECT SUM(quantity) FROM portfolio_transactions WHERE instrument_id = ? AND side = 'buy'), 0)
+          - COALESCE((SELECT SUM(quantity) FROM portfolio_transactions WHERE instrument_id = ? AND side = 'sell'), 0)
+          + ?
+        )`
     ).bind(transactionId, body.instrumentId, new Date(body.tradeTimestamp).toISOString(),
       body.side, body.quantity, body.unitPrice, body.charges || 0, body.currency || "INR",
       body.broker?.trim() || null, body.brokerReference?.trim() || null,
-      body.idempotencyKey, body.note?.trim() || null, data.identity.email).run();
+      body.idempotencyKey, body.note?.trim() || null, data.identity.email,
+      body.side, body.quantity, body.instrumentId, body.instrumentId, body.instrumentId, EPSILON).run();
+    if (Number(appended?.meta?.changes ?? appended?.changes ?? 0) !== 1) {
+      const current = await replayLedger(env.TRADING_DB, body.instrumentId);
+      return Response.json({ error: "insufficient_quantity", availableQuantity: current.quantity }, { status: 409 });
+    }
   } catch (error) {
     if (String(error?.message || "").toLowerCase().includes("unique")) {
       const found = await env.TRADING_DB.prepare("SELECT transaction_id FROM portfolio_transactions WHERE idempotency_key = ?").bind(body.idempotencyKey).first();

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequestPost, onRequestGet } from "../functions/api/portfolio/transactions.js";
 
-function makeDb({instrument=true,transactions=[],opening=null}={}) {
+function makeDb({instrument=true,transactions=[],opening=null,rejectAtomicSell=false}={}) {
  const writes=[]; const txs=[...transactions];
  return {writes,prepare(sql){return {values:[],bind(...v){this.values=v;return this;},
   async first(){
@@ -17,8 +17,11 @@ function makeDb({instrument=true,transactions=[],opening=null}={}) {
    return {results:[]};
   },
   async run(){writes.push({sql,values:this.values}); if(sql.includes("INSERT INTO portfolio_transactions")){
-   const v=this.values; txs.push({transaction_id:v[0],instrument_id:v[1],trade_timestamp:v[2],side:v[3],quantity:v[4],unit_price:v[5],charges:v[6],idempotency_key:v[10]});
-  } return {success:true};}
+   const v=this.values;
+   if(rejectAtomicSell && v[3]==="sell") return {success:true,meta:{changes:0}};
+   txs.push({transaction_id:v[0],instrument_id:v[1],trade_timestamp:v[2],side:v[3],quantity:v[4],unit_price:v[5],charges:v[6],idempotency_key:v[10]});
+   return {success:true,meta:{changes:1}};
+  } return {success:true,meta:{changes:1}};}
  };}};
 }
 const body={instrumentId:"i1",tradeTimestamp:"2026-12-25T10:00:00+05:30",side:"buy",quantity:10,unitPrice:100,charges:20,idempotencyKey:"buy-order-001"};
@@ -119,4 +122,14 @@ test("opening balance date boundary uses the IST trading date for UTC timestamps
 test("transaction timestamp must include an explicit timezone",async()=>{
  const response=await onRequestPost(ctx(makeDb(),{request:req({...body,tradeTimestamp:"2026-12-24T12:00:00"})}));
  assert.equal(response.status,400);
+});
+
+
+test("sell is rejected when the atomic insert guard sees a concurrent quantity change",async()=>{
+ const database=makeDb({transactions:[{transaction_id:"t1",instrument_id:"i1",trade_timestamp:"2026-12-24T10:00:00.000Z",side:"buy",quantity:10,unit_price:100,charges:0}],rejectAtomicSell:true});
+ const response=await onRequestPost(ctx(database,{request:req({...body,side:"sell",quantity:6,idempotencyKey:"race-safe-sell-01"})}));
+ const result=await response.json();
+ assert.equal(response.status,409);
+ assert.equal(result.error,"insufficient_quantity");
+ assert.equal(database.writes.length,1);
 });
