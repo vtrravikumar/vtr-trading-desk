@@ -30,6 +30,8 @@ test("holdings table keeps eight headers aligned with row values and empty state
   assert.equal(cells.length, 8);
   assert.equal(cells[0], "Example Ltd");
   assert.equal(cells[1], "4");
+  assert.equal(cells[4], "₹110");
+  assert.equal(cells[5], "₹440");
   assert.equal(cells[6], "+₹40");
   assert.equal(cells[7], "+10.00%");
 });

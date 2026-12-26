@@ -22,7 +22,7 @@ async function profile(isin, token) {
   } finally { clearTimeout(timer); }
 }
 export async function onRequestPost({request,env,data}) {
-  if (env.ENABLE_INVESTMENT_LEDGER !== "true") return fail("investment_ledger_disabled",403);
+  if (env.APP_ENV !== "preview") return fail("preview_only",403);
   if (!data?.identity?.email) return fail("authentication_required",401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return fail("same_origin_required",403);
   if (!env.TRADING_DB) return fail("database_unavailable",503);

@@ -18,7 +18,9 @@ test("market-data status reports missing token without attempting provider conne
   assert.equal(body.credentialType, "analytics_access_token");
   assert.equal(body.credentialConfigured, false);
   assert.equal(body.connected, false);
-  assert.equal(body.capabilities.historicalCandles, "pending_live_validation");
+  assert.equal(body.capabilities.historicalCandles, "not_enabled");
+  assert.equal(body.capabilities.quotes, "disabled");
+  assert.equal(body.environment, "unknown");
   assert.equal(body.capabilities.orderExecution, "not_supported");
 });
 
@@ -44,5 +46,20 @@ test("market-data status treats an empty or whitespace token as unconfigured", a
     });
     const body = await response.json();
     assert.equal(body.credentialConfigured, false);
+  }
+});
+
+test("market-data status reports the shared live quote switch in either environment", async () => {
+  for (const environment of ["preview", "production"]) {
+    const disabled = await onRequestGet({
+      env: { APP_ENV: environment, ENABLE_UPSTOX_LIVE_QUOTES: "false" },
+      data: { identity: { email: "owner@example.test" } }
+    });
+    assert.equal((await disabled.json()).capabilities.quotes, "disabled");
+    const enabled = await onRequestGet({
+      env: { APP_ENV: environment, ENABLE_UPSTOX_LIVE_QUOTES: "true" },
+      data: { identity: { email: "owner@example.test" } }
+    });
+    assert.equal((await enabled.json()).capabilities.quotes, "enabled");
   }
 });

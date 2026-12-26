@@ -1,6 +1,6 @@
 # REL-044 — Automated NSE EOD ingestion
 
-**Status:** Architecture and source-permission gate in progress  
+**Status:** NSE automation permission gate in progress; Upstox read-only Preview adapter implemented and live LTP path verified  
 **Target environment:** Cloudflare Preview only  
 **Date opened:** 2026-12-24  
 **Owner:** VTRRK
@@ -106,3 +106,34 @@ References:
 ## Current decision
 
 NSE final Bhavcopy is the primary and authoritative daily EOD source. Upstox is optional and complementary for intraday prices. Do not build an unauthorised NSE website scraper or enable a guessed endpoint. Begin with REL-044A to establish an approved automated file-retrieval route. The manual upload remains available until scheduled retrieval passes the full acceptance suite.
+
+
+## Preview implementation and policy verification — 2026-12-26
+
+The Upstox portion is no longer only a future design. Preview now contains:
+- An authenticated `GET /api/market-data/quotes` adapter using the documented LTP V3 endpoint.
+- An authenticated, bounded `GET /api/market-data/candles` adapter using historical daily candles.
+- A shared `ENABLE_UPSTOX_LIVE_QUOTES` feature flag, with per-environment configuration and secret isolation.
+- Synthetic provider-response tests for authentication, same-origin enforcement, malformed/incomplete responses, rate limits, provider errors and secret non-disclosure.
+- Dashboard-on-load and explicit manual quote refresh; no recurring browser polling or persisted intraday quote history.
+
+The authenticated Preview dashboard has returned 18 live holding quotes. This is live LTP-path evidence for Preview, not evidence of scheduled ingestion, historical-candle live validation, or Production readiness.
+
+### Current Upstox policy boundary
+
+The current Upstox API Usage Policy permits an individual account holder's private analysis, storage, historical research/backtesting and virtual paper trading within API limits. It prohibits showing the data to other users or redistributing it. The Trading Desk must therefore remain owner-only behind Cloudflare Access while Upstox-derived data is in use. The Analytics Token is documented as read-only, long-lived and without static-IP requirement for market-data APIs. No order endpoints are included.
+
+Official references:
+- https://upstox.com/developer/api-documentation/api-usage-policy/
+- https://upstox.com/developer/api-documentation/analytics-token/
+- https://upstox.com/developer/api-documentation/rate-limiting/
+- https://upstox.com/developer/api-documentation/ltp-v3/
+
+### Remaining Upstox acceptance before Production code promotion
+
+- [ ] Validate the historical daily-candle endpoint against a small set of live instruments/dates in Preview.
+- [ ] Reconcile live quote coverage against all 19 portfolio holdings and document any instrument not supported by Upstox.
+- [ ] Ensure UI distinguishes quote retrieval time from exchange last-traded time; LTP V3 response does not supply an exchange timestamp.
+- [ ] Correct System Health wording so credential configuration, last successful live request and scheduled refresh are separate states.
+- [ ] Confirm owner-only Access remains enforced on every route and no Upstox-derived data is exposed to other users.
+- [ ] Run Preview CI, deployment and authenticated smoke tests; then prepare a focused Production PR. Keep Production quote flag/secret activation separately gated.

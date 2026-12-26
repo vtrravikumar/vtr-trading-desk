@@ -106,6 +106,15 @@ This decision does not authorise:
 6. Add ingestion tests using synthetic fixtures; do not commit licensed market data.
 7. Enable Phase 1A only after the permission gate and data-quality tests pass.
 
-## 8. Revisit triggers
+## 8. Environment operating policy (owner-approved 2026-12-25)
+
+- Preview and Production use the same Upstox live-quote implementation. Environment-specific behaviour is controlled only by configuration and separately scoped credentials, not divergent code paths.
+- `ENABLE_UPSTOX_LIVE_QUOTES` is the shared switch: `true` enables live quote access in that environment; `false`, missing or invalid values keep it disabled. Preview is normally OFF and may be enabled temporarily for owner-led testing. Production is intended to remain ON after the separate owner go-live approval and credential setup.
+- Preview may call Upstox historical daily-candle (EOD) endpoints for bounded, authenticated testing and research validation.
+- The first dashboard integration fetches one holdings quote batch on load and supports explicit manual refresh; it does not run a periodic browser polling loop. Before enabling automatic refresh, add one environment-level polling/cache service so multiple tabs and browser refreshes do not create duplicate provider calls.
+- NSE final Bhavcopy remains the authoritative Investment Desk EOD source. Upstox historical daily candles and intraday live quotes are separately attributed provider observations and must never overwrite NSE EOD records.
+- Use synthetic fixtures for automated live-quote tests. Real Preview live testing requires its own Preview secret and explicit temporary flag enablement. Production credentials and activation remain separate and require owner approval.
+
+## 9. Revisit triggers
 
 Reassess this decision if Upstox terms change, permissions are unclear or withdrawn, required instruments/history are unavailable, the monthly cost exceeds the approved budget, or the system's use changes from private personal use.

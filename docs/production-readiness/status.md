@@ -1,6 +1,6 @@
 # Production Readiness Status
 
-**Last reviewed:** 2026-12-24  
+**Last reviewed:** 2026-12-25 (after PR #161 and Preview D1 migration 0011)  
 **Overall production-readiness estimate:** **~30%**  
 **Engineering-foundation estimate:** **~65%**  
 **Target scope:** Private self-consumption v1.0 — read-only Investment Desk, research and only those paper capabilities that pass end-to-end validation. No live trading.  
@@ -9,6 +9,12 @@
 **Requirements checklist:** [checklist.md](checklist.md)
 
 > These percentages are planning estimates, not a formal weighted score or a claim of operational readiness. A feature counts as complete only when implementation and evidence have been verified. The overall estimate is deliberately conservative because data connectivity, paper trading and validation evidence are not yet in place; the backtest Risk Wall does not establish runtime readiness.
+
+## Owner direction and release cadence — 2026-12-25
+
+Core Investment Desk completion is the immediate priority. Further NSE taxonomy work is deferred: taxonomy reference import and mapping review infrastructure are present in Preview, but a complete official company mapping file is not a core blocker. Upstox sector labels may be used as provider-derived metadata with provenance; unresolved instruments remain in the `Unclassified` sector bucket.
+
+Preview is 37 commits ahead of main and 0 behind, with no open PRs at the latest check. The ahead count is a history measure and must not trigger a wholesale merge. Under the owner's standing direction, prepare a small Production code-promotion batch after every 2–3 accepted Preview PRs or weekly, whichever comes first. Each batch requires green tests, Release Parity, Preview smoke evidence, focused Production PR, Production deploy verification and a reconciliation scorecard. Production D1 migrations/writes, personal portfolio data transfers, secrets and provider activation remain separately approval-gated.
 
 ## Executive summary
 
@@ -92,7 +98,7 @@ A gate is not passed based on partial implementation. Each must have testable ac
 
 ## Immediate critical path
 
-**Owner-approved priority update (2026-12-22):** The next user-visible milestone is a connected, read-only Investment Desk. Paper order execution is deferred until the owner's actual holdings can be reconciled and displayed with latest permitted official NSE closing prices and reliable provenance.
+**Owner-approved priority update (2026-12-25):** Complete the connected, read-only Investment Desk first; defer further NSE taxonomy development. The next user-visible milestone is a correct, reconciled Investment Desk. Paper order execution is deferred until the owner's actual holdings can be reconciled and displayed with latest permitted official NSE closing prices and reliable provenance.
 
 1. Import and reconcile the owner's 18-Dec-2026 HDFC SKY statement (19 holdings) in Preview D1; verify all quantity buckets, ISINs and statement total.
 2. Establish the permitted official NSE EOD price ingestion workflow, map all 19 holdings by ISIN, and persist source/date/retrieval/freshness evidence.
@@ -284,3 +290,71 @@ The readiness status must not be raised based on these UI/guard changes alone. A
 - PR #96 remains open and unmergeable; it is not an acceptable reconciliation mechanism.
 - No Production code, Production D1, Preview D1, secrets, or environment bindings were changed in this pass.
 - Next: verify the stable Preview deployment and authenticated read-only smoke tests; then define a narrow v1.0 Production scope and a file-by-file, environment-safe promotion plan. Do not merge Preview wholesale or promote gated market-data/paper runtime capabilities.
+
+
+### Production portfolio import and data-integrity verification — 2026-12-24
+
+**Result: Production D1 portfolio-data integrity checks passed. Full application/operational sign-off remains open.** This pass was read-only; no D1 writes, migrations, imports, secret changes or deployments were performed.
+
+- Direct Cloudflare D1 inspection confirms both Production and Preview record migrations 0001 through 0006; their migration ledgers match.
+- Production contains one HDFC import, one portfolio snapshot, 19 positions, 19 cost-basis observations, 19 provider-value observations, 19 holding-price observations, one valuation and 19 valuation lines.
+- The Production HDFC import is matched, with 19 parsed holdings and zero reconciliation difference. The statement-backed snapshot is complete at ₹2,57,780.99.
+- The 2026-12-23 NSE valuation is complete: 19/19 priced, zero unresolved positions, ₹2,55,483.89 total market value; the sum of valuation lines independently equals ₹2,55,483.89.
+- Imported estimated invested value is ₹2,67,914.90. All 19 cost-basis observations remain unverified and provider-AI-derived; indicative P&L is -₹12,431.01 (-4.64%), not broker-confirmed.
+- Production has one source artifact and zero portfolio exceptions. PRAGMA foreign_key_check returned zero rows in both Production and Preview.
+- Environment isolation is intact: Production has zero paper accounts and zero market-wide NSE EOD rows; Preview has two paper accounts and 2,817 market-wide EOD rows. Preview retains its 19-position opening portfolio.
+- Cloudflare Pages reports successful current deployments: Production f2ca9a56 (APP_ENV=production, Production D1 binding) and Preview 6439dde6 (APP_ENV=preview, Preview D1 binding). Cloudflare Access configuration covers the Production and Preview hostnames and its allow policy is restricted to the owner identity. Middleware validates issuer, expiry, audience, signature and owner email.
+- The authenticated Preview dashboard at tradingpreview.vtrrk.in was read in the connected browser and displayed the 19/19 holding valuation and cost-basis coverage. Production's Market Data page loads and its EOD import flow is blocked as designed; a Production authenticated portfolio-summary/API smoke test is still outstanding.
+- Owner-reported Production backup export is complete; a restore rehearsal has not been evidenced and remains open.
+- GitHub branch comparison is now small and focused: Preview is five commits ahead and one behind Production (five changed paths in the Preview delta), rather than the older large divergence figures recorded above. Do not merge branches wholesale; inspect the five-path delta and the single Production-only commit before any promotion.
+- Upstox account and API token are ready per owner update. The token has not been placed in Cloudflare secrets and no Upstox integration is connected yet. Start that work only after the remaining Production application/operational checks are signed off.
+- NSE unattended retrieval remains separately gated by the documented data-rights/permission review (PR #87); Upstox does not remove that gate.
+
+**Remaining integrity sign-off items:** authenticated Production dashboard/API smoke test; verify the live Access audience configuration through a successful authenticated API check (secret values are not readable from the Cloudflare settings response); confirm the backup artifact and complete a restore rehearsal; inspect the focused Preview/Production branch delta and record the approved release scope. Overall readiness estimate is unchanged; this data-integrity pass alone does not establish end-to-end production readiness.
+
+
+### Owner-confirmed NSE final Bhavcopy Preview acceptance — 2026-12-24
+
+**Result: PASS — authenticated owner-confirmed manual NSE EOD import completed in the stable Preview environment.** This is a manual file-upload workflow, not unattended retrieval and not Production enablement.
+
+- PR [#134](https://github.com/vtrravikumar/vtr-trading-desk/pull/134) was squash-merged into `preview` as `6a60d010014374952cb984358284f7a194c19bc9`. It adds owner-gated Production preview/reconciliation and a default-off Production import flag; it does not enable the flag or make any Production changes.
+- Contract Tests passed: 89/89; Release Parity passed. The PR-branch Pages deployment and the post-merge stable Preview deployment succeeded. The stable Preview deployment used `APP_ENV=preview` and the Preview D1 binding.
+- Owner uploaded the official NSE final Bhavcopy for 2026-12-24, reviewed the matched holdings, checked the explicit owner-confirmation acknowledgement and confirmed the import.
+- UI reported 19/19 portfolio holdings matched, 3,728 non-portfolio/exception rows excluded, 19 portfolio prices saved and 2,814 NSE EQ market prices saved.
+- Independent read-only Preview D1 verification confirmed 19 `portfolio_price_observations` rows for 2026-12-24 with source `nse_udiff_final_bhavcopy`; 2,814 `nse_market_eod_prices` rows across 2,814 unique ISINs; one `complete` valuation for the session with 19 valued positions, zero unresolved positions and total market value ₹2,54,327.23; and 19 valuation lines.
+- Independent read-only Production D1 verification confirmed zero 2026-12-24 portfolio price observations, zero market-wide NSE EOD rows and zero valuation records. Production remains isolated and unchanged by this Preview import.
+- This proves the owner-confirmed manual EOD workflow and Preview persistence for the tested session. It does not establish unattended NSE retrieval, data-use permission for automated retrieval, Production import readiness, or the broader Trading Desk/paper-trading readiness.
+- Production promotion remains gated on Access audience behaviour verification and a reviewed file-by-file release scope. Backup configuration and restore rehearsal were explicitly deferred by owner on 2026-12-24: backup is not configured; skip restore work for now, retain it in the backlog, and continue. Backup/recovery is not a current Production promotion blocker.
+- Current GitHub comparison (`main` → `preview`) reports Preview 8 commits ahead and 1 behind, with 17 changed paths. The delta includes environment-specific UI/build/config changes and the separate Preview Upstox quote endpoint; do not merge branches wholesale. Review exact file semantics and keep Upstox out of the EOD promotion.
+- No Production deployment, D1 write/migration, secret change or feature-flag change was performed in this pass. Upstox integration remains deferred until Production integrity sign-off; any later intraday observations must remain separate from official NSE EOD closes.
+
+**Next:** update the release checklist evidence, complete the Access audience behaviour check, and prepare a narrowly scoped Production promotion proposal. Do not enable `ENABLE_PRODUCTION_NSE_EOD_IMPORT` without a separate explicit owner approval.
+
+
+### Authenticated Production System Health smoke test — 2026-12-25
+
+**Result: PASS — owner-provided screenshot evidence.** The Production dashboard's System Health page shows:
+- API health: `Online · vtr-trading-desk-api`.
+- Portfolio API: `Connected · complete`.
+- Last checked: `25/12/2026, 00:01:23` (as displayed in the screenshot).
+- The page explicitly describes the check as a deployed Pages Function and authenticated portfolio endpoint check that does not change portfolio data.
+
+This closes the authenticated Production read-only API smoke-test gate for the observed deployment. It does not verify the Cloudflare Access audience configuration independently or authorize Production NSE import. Backup/recovery remains explicitly deferred by owner (2026-12-24), is a backlog item, and is not a current blocker. The Production dashboard still reports market data provider not connected/no auto refresh; automated daily refresh remains inactive. Production promotion remains gated on Access audience behaviour verification and focused release-diff review. Backup configuration and restore rehearsal are explicitly deferred to the backlog and are not current blockers.
+
+
+### Owner decision — backup/recovery deferred (2026-12-24)
+
+Owner explicitly confirmed that backup is not configured and directed: skip backup restore for now, keep it in the backlog, revisit later, and continue moving. Therefore backup configuration and restore rehearsal are **deferred backlog work, not Production-readiness blockers**. Do not schedule or perform restore work unless the owner reopens this item. This decision supersedes any checklist/status wording that treats backup verification or restore rehearsal as a release gate.
+
+
+## Evidence update — 2026-12-25
+
+Production EOD ingestion and valuation have now been verified directly against Production D1 after owner-confirmed import of the 2026-12-24 NSE final Bhavcopy:
+
+- 2,814 unique EQ market rows; 19 portfolio price observations.
+- One complete valuation, 19/19 valued lines, zero unresolved positions.
+- Valuation header and valuation-line sum both equal ₹254,327.23.
+- Latest snapshot exceptions: zero; `PRAGMA foreign_key_check` returned zero rows.
+- Production deployment and D1 binding verified. No data writes were made during the integrity checks.
+
+Remaining Investment Desk data-quality gaps: all 19 cost-basis observations are AI-derived and unverified; all 19 portfolio sector fields are null. M1.2 is now the next Preview-first milestone. This evidence update does not change the overall readiness estimate or imply paper/live trading readiness.
