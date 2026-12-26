@@ -10,7 +10,7 @@ const safeProviderOutcome = (status) => status === 401 || status === 403 ? "unau
   : status >= 500 ? "provider_error" : "invalid_response";
 
 export async function onRequestGet({ env, data }) {
-  if (env.APP_ENV !== "preview") return fail("preview_only", 403);
+  if (env.ENABLE_INVESTMENT_LEDGER !== "true") return fail("preview_only", 403);
   if (!data?.identity?.email) return fail("authentication_required", 401);
   if (!env.TRADING_DB) return fail("database_unavailable", 503);
   const result = await env.TRADING_DB.prepare(`SELECT i.instrument_id,i.isin,i.exchange,i.symbol,i.instrument_name,i.asset_class,i.instrument_status,i.classification_status,
@@ -49,7 +49,7 @@ async function lookupUpstox(isin, token) {
 }
 
 export async function onRequestPost({ request, env, data }) {
-  if (env.APP_ENV !== "preview") return fail("preview_only", 403);
+  if (env.ENABLE_INVESTMENT_LEDGER !== "true") return fail("preview_only", 403);
   if (!data?.identity?.email) return fail("authentication_required", 401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return fail("same_origin_required", 403);
   if (!env.TRADING_DB) return fail("database_unavailable", 503);
