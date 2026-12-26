@@ -134,3 +134,12 @@ The Upstox account and API token are now ready, but no credential has been store
 - Preview code includes `GET /api/market-data/quotes` (Upstox LTP V3) and `GET /api/market-data/candles` (historical daily candles), both read-only and authenticated. Quote refresh is on dashboard load and explicit manual refresh; no periodic polling or intraday quote persistence is implemented.
 - Upstox's current published API Usage Policy allows private personal retrieval, long-term storage, research/backtesting and virtual paper trading, but prohibits displaying Upstox data to other users or redistribution. Keep the Trading Desk owner-only behind Cloudflare Access. The Analytics Token is read-only and documented as long-lived; no order API integration is in scope.
 - Production remains unchanged. Upstox code is not yet promoted to `main`; Production token/flag activation remains a separate owner-controlled step. Historical-candle live smoke test, complete quote coverage review, freshness/health semantics and owner acceptance remain before promotion.
+
+
+## E1 ledger hardening update — 2026-12-26
+
+- PR #175 merged to Preview as `533e548905bd5dfc01ccdae21dc6fe51eb2d5ccc`. The transaction API retains the friendly pre-check and adds a conditional database INSERT quantity guard to prevent stale concurrent sell checks from both appending. Regression coverage simulates a failed atomic insert.
+- Post-merge Contract Tests #545 and Release Parity #180 passed. Cloudflare Preview deployment `9ae7a773-2b14-4acc-a74f-2e122f2cc67b` succeeded. Preview branch is 51 commits ahead and 0 behind Production.
+- No D1 schema/data writes, Production changes or live transactions occurred.
+- Decimal-safe accounting remains open: transaction, opening-balance, position and cost-basis values still use SQLite REAL. ADR-005 proposes integer paise plus an explicit scaled quantity contract, additive migration and exact reconciliation gates. No migration is authorised.
+- Additional E2 finding: `functions/api/portfolio/opening-balance.js` currently rejects any opening position with missing/non-positive average cost, although replayLedger supports NULL unknown cost. Preserve quantity and NULL cost instead of blocking the entire opening import; align acceptance before further imports.
