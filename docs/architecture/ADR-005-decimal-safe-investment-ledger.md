@@ -13,7 +13,7 @@ Relevant tables include `portfolio_positions`, `portfolio_opening_balances`, `po
 ## Decision proposed
 
 1. Persist INR money as integer paise (signed 64-bit integer), never binary floating point. Preserve the original source decimal string and currency where provenance requires exact source reproduction.
-2. Persist quantity as an integer scaled-unit count under a documented per-instrument quantity scale. Default candidate: 6 decimal places; confirm NSE instrument/contract requirements and corporate-action handling before freezing the scale. Do not silently round a legitimate fractional quantity.
+2. Persist quantity as an integer scaled-unit count with a baseline scale of 6 decimal places. Enforce instrument-specific quantity rules at the API boundary; do not silently round a legitimate fractional quantity. Before migration, verify supported NSE instrument/contract precision and corporate-action handling against the actual instrument universe.
 3. Persist traded price and official EOD price as integer paise per unit. If a future instrument class requires finer-than-paise quotation, it needs an explicit currency/price-scale extension rather than implicit REAL.
 4. Calculate trade notional using integer/rational arithmetic and a single documented rounding rule. Charges remain integer paise. Weighted-average cost is derived from integer total cost and scaled quantity; do not round the average cost on every replay step. Round only at defined presentation/settlement boundaries.
 5. Keep unknown cost basis as NULL/unknown. Never convert unknown to zero during backfill, replay or display.
@@ -50,7 +50,7 @@ Relevant tables include `portfolio_positions`, `portfolio_opening_balances`, `po
 
 ## Open decisions before implementation
 
-- Confirm the quantity scale and allowed fractional quantities for each supported instrument class.
+- Verify instrument-specific quantity limits and fractional-quantity rules against the supported instrument universe; the baseline storage scale is 6 decimal places.
 - Confirm maximum supported money/quantity bounds and SQLite integer overflow headroom.
 - Confirm the exact rounding rule for per-unit derived cost, transaction notional and presentation.
 - Decide whether legacy REAL backfill uses original source artifact decimals as authority where available, rather than the already-rounded REAL column.
