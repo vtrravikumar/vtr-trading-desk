@@ -26,7 +26,7 @@ function makeDb({instrument=true,transactions=[],opening=null,rejectAtomicSell=f
 }
 const body={instrumentId:"i1",tradeTimestamp:"2026-12-25T10:00:00+05:30",side:"buy",quantity:10,unitPrice:100,charges:20,idempotencyKey:"buy-order-001"};
 const req=(payload=body,origin="https://preview.example")=>new Request("https://preview.example/api/portfolio/transactions",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(payload)});
-const ctx=(database,overrides={})=>({request:req(),env:{APP_ENV:"preview",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
+const ctx=(database,overrides={})=>({request:req(),env:{ENABLE_INVESTMENT_LEDGER:"true",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
 
 test("transaction append requires Preview, identity and same-origin",async()=>{
  const database=makeDb();
