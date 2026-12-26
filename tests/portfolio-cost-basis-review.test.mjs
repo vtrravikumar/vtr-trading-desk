@@ -27,7 +27,7 @@ const valid = {
   observedIsin: "INE263A01024", observedQuantity: 10
 };
 const context = (db, overrides = {}) => ({
-  request: request(valid), env: { APP_ENV: "preview", TRADING_DB: db },
+  request: request(valid), env: { ENABLE_INVESTMENT_LEDGER: "true", TRADING_DB: db },
   data: { identity: { email: "owner@example.test" } }, ...overrides
 });
 
