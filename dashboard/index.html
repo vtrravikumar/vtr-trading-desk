@@ -399,7 +399,7 @@ function renderEodMarquee(){
  if(!rows.length){meta.textContent='No holdings match the latest NSE EQ market data';track.innerHTML='<div class="eod-marquee-item"><span class="eod-marquee-meta">No matched holdings to display.</span></div>';return;}
  const liveCount=rows.filter(item=>upstoxQuotesByIsin.has(item.isin)).length;
  meta.textContent=(eodMarqueeView==='holdings'?'HOLDINGS · '+rows.length+' positions':'ALL NSE EQ · '+data.market.count+' stocks')+' · EOD '+data.market.date+(liveCount?' · '+liveCount+' live':'');
- document.getElementById('eod-live-state').textContent=upstoxLiveEnabled?(upstoxLastReceivedAt?'LIVE · '+new Date(upstoxLastReceivedAt).toLocaleTimeString('en-IN'):'Live enabled · awaiting quotes'):'Live quotes disabled';
+ document.getElementById('eod-live-state').textContent=upstoxLiveEnabled?(upstoxLastReceivedAt?'LTP received · '+new Date(upstoxLastReceivedAt).toLocaleTimeString('en-IN'):'Live enabled · awaiting quotes'):'Live quotes disabled';
  const fragment=document.createDocumentFragment();
  for(const item of rows){
   const quote=upstoxQuotesByIsin.get(item.isin);
