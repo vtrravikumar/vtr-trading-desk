@@ -43,6 +43,10 @@ Acceptance gate: schema/API/UI tests, exact-match and ambiguity tests, stale/eff
 
 | TD-018 | Broker-neutral portfolio data model and provider adapters | Architecture documented; instrument master, classification observations and transaction journal merged to Preview (PRs #151–#153) | Canonical provider-independent instrument, position, cost-basis, price and provenance contracts; HDFC SKY PDF/AI CSV as first adapters; future brokers plug in without dashboard/core analytics changes; preserve source confidence and immutable observations. |
 
+- **LEDGER-001 — Decimal-safe accounting contract (P0):** Proposed in [ADR-005](architecture/ADR-005-decimal-safe-investment-ledger.md). Inventory all numeric fields and consumers; decide quantity scale, money scale, rounding and legacy backfill authority before implementation. No migration authorised.
+- **LEDGER-002 — Atomic sell guard (E1.1):** Merged to Preview in PR #175; post-merge Contract Tests #545 and Release Parity #180 passed. Production not changed.
+- **LEDGER-003 — Opening-balance unknown-cost compatibility (P0):** Current opening-balance import rejects missing average cost despite ledger replay supporting unknown cost. Align import to preserve quantity with NULL cost and unverified provenance; test exact snapshot completeness and duplicate protection.
+
 ## P1 — Data and risk foundations
 
 | ID | Work item | Status | Acceptance criteria / notes |
