@@ -147,3 +147,12 @@ The Jewellery Details workbook is proposed as the source for item-level precious
 Formal proposal: [ADR-001 — VTR Assets Desk household wealth architecture](architecture/ADR-001-assets-desk-household-wealth.md). This is documentation-only architecture planning. No code, D1 schema, personal-data import, provider activation or Production change was performed or authorised.
 
 Sensitive-data requirement added to ADR-001: classify household data and apply application-layer field/object encryption for sensitive values and documents, with envelope key management separate from D1/source control, key rotation/recovery, encrypted backups, plaintext/log/export controls and Preview/Production key isolation. This is a pre-implementation security gate; the key-management service and detailed cryptographic design remain to be selected and reviewed. No real household data has been imported into the new Assets Desk model.
+
+
+## Household contribution contract proposal — 2026-12-26
+
+ADR-003 now defines a versioned, read-only Household Contribution contract for consolidating assets and liabilities from authoritative modules. It specifies stable source and economic identities, owner shares, exact-decimal value observations, provenance, confidence/review/completeness, freshness, eligibility, liquidity, currency conversion and reproducible household snapshots.
+
+The contract preserves the Investment Desk as the equity accounting authority and prohibits duplicate counting of account wrappers, underlying securities, mirrored provider records and retirement account/component totals. It defines transfer neutrality, distinct financial value types, stale/unknown handling, asynchronous as-of disclosure and a deterministic acceptance-test catalogue.
+
+Formal proposal: [ADR-003 — Canonical household contribution contract](architecture/ADR-003-canonical-household-contribution-contract.md), alongside ADR-001 and ADR-002. Documentation only; no runtime/schema/migration, personal data, provider or Production changes. Owner approval and machine-readable schema design remain outstanding.
