@@ -14,3 +14,13 @@ test("dashboard inline JavaScript parses without syntax errors", async () => {
     );
   }
 });
+
+
+test("System Health describes the implemented Upstox Preview path accurately", async () => {
+  const html = await readFile(new URL("../dashboard/index.html", import.meta.url), "utf8");
+  assert.match(html, /NSE EOD \+ Upstox LTP adapter · Preview live path verified; on-demand only/);
+  assert.match(html, /NSE EOD \+ Upstox intraday \(Preview\)/);
+  assert.match(html, /Upstox private-use reviewed · NSE automation pending/);
+  assert.match(html, /Automated daily refresh/);
+  assert.doesNotMatch(html, /Not connected · no auto refresh/);
+});
