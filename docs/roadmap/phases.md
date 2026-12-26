@@ -104,3 +104,18 @@ Prerequisites:
 - Explicit owner sign-off.
 
 The first live pilot, if ever approved, must be small, constrained, observable and easy to stop. Passing earlier phases does not automatically approve this phase.
+
+
+## Proposed Phase A — VTR Assets Desk household wealth foundation
+
+**Status: Architecture proposed; implementation not started.** This workstream is additive to the existing Trading Desk roadmap and must not interrupt current Investment Desk correctness work.
+
+1. **A0 — Architecture/data contracts:** approve ADR-001; define owner attribution, asset identity, lifecycle events, immutable valuation observations, expense history, source/import provenance, update cadence, freshness and no-double-counting rules.
+2. **A1 — Household foundation:** asset registry, Ravi/Pragati owner records (Ravi sole operator), consolidated dashboard, data-quality and review-due views.
+3. **A2 — Jewellery:** review/import item-level gold, silver and diamond history; retain exchanged records as historical; distinguish purchase, market and realisable values.
+4. **A3 — Real Estate:** property register plus acquisition/setup costs, improvements, maintenance/CAM, electricity bills/consumption and linked movable assets. Historical TCO is not market value.
+5. **A4 — Financial assets:** cash/bank balances, FDs, insurance and retirement assets with suitable update schedules and value semantics.
+6. **A5 — Consolidated wealth:** liabilities, liquidity bands, historical snapshots, owner/class allocation and reconciliation.
+7. **A6 — Wealth Intelligence:** read-only AI explanations after deterministic accounting and source-quality foundations are accepted.
+
+**Cross-cutting rule:** each asset or valuation series declares its refresh cadence and method. Preserve original historical observations; append new values rather than overwriting. A missed update marks data stale/overdue; never fabricate a refreshed value. Provider-driven updates require approved sources and rights. Preview-first implementation; no personal-data transfer, Production migration or provider activation without separate explicit approval.
