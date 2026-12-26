@@ -13,7 +13,7 @@ function req(body=payload, origin="https://preview.example") {
  return new Request("https://preview.example/api/portfolio/instruments",{method:"POST",
   headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(body)});
 }
-function ctx(database, overrides={}) { return {request:req(),env:{APP_ENV:"preview",TRADING_DB:database,
+function ctx(database, overrides={}) { return {request:req(),env:{ENABLE_INVESTMENT_LEDGER:"true",TRADING_DB:database,
  UPSTOX_ANALYTICS_TOKEN:"test-token"},data:{identity:{email:"owner@example.test"}},...overrides}; }
 
 test("instrument creation is Preview-only, authenticated and same-origin",async()=>{
