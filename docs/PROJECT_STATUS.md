@@ -134,3 +134,14 @@ The Upstox account and API token are now ready, but no credential has been store
 - Preview code includes `GET /api/market-data/quotes` (Upstox LTP V3) and `GET /api/market-data/candles` (historical daily candles), both read-only and authenticated. Quote refresh is on dashboard load and explicit manual refresh; no periodic polling or intraday quote persistence is implemented.
 - Upstox's current published API Usage Policy allows private personal retrieval, long-term storage, research/backtesting and virtual paper trading, but prohibits displaying Upstox data to other users or redistribution. Keep the Trading Desk owner-only behind Cloudflare Access. The Analytics Token is read-only and documented as long-lived; no order API integration is in scope.
 - Production remains unchanged. Upstox code is not yet promoted to `main`; Production token/flag activation remains a separate owner-controlled step. Historical-candle live smoke test, complete quote coverage review, freshness/health semantics and owner acceptance remain before promotion.
+
+
+## VTR Assets Desk architecture proposal — 2026-12-26
+
+The owner has directed that the product architecture expand to **VTR Assets Desk**, with the current Investment and Trading desks retained as modules. Ravi and Pragati are separate owner records; Ravi is the sole operator, with no separate Pragati login/access workflow in current scope. Individual/joint ownership attribution and consolidated household reporting are required.
+
+The primary architecture requirement is preservation and ongoing use of historical asset data. Each asset/valuation series must declare an update policy (event-driven/static, monthly, quarterly/half-yearly, annual, on-demand or approved provider-driven), last observed/reviewed date, next review due date and stale/overdue state. A cadence is not an automation guarantee. Historical acquisition cost, current market estimate and realisable value must remain distinct. Valuations are dated observations, not transactions; missing/stale values remain unknown and visible.
+
+The Jewellery Details workbook is proposed as the source for item-level precious-metal and diamond inventory. The Total Cost workbook is proposed as the historical current-house acquisition/setup, maintenance/CAM, electricity and appliance-utilisation source. TCO is historical expenditure, not property market value. Workbook anomalies/incomplete periods require review; no silent corrections. Furniture/appliances are linked to the property but separately represented to avoid double counting. Existing equity accounting remains authoritative and is aggregated rather than duplicated.
+
+Formal proposal: [ADR-001 — VTR Assets Desk household wealth architecture](architecture/ADR-001-assets-desk-household-wealth.md). This is documentation-only architecture planning. No code, D1 schema, personal-data import, provider activation or Production change was performed or authorised.
