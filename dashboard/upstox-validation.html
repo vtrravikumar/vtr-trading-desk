@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220"><title>Upstox Validation · VTR Trading Desk Preview</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878;--amber:#e8b65c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:900px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.muted{color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}input{display:block;margin-top:7px;padding:9px;background:#0b1220;border:1px solid var(--line);border-radius:7px;color:var(--text);width:min(100%,320px)}label{display:block;margin:12px 0}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin:14px 0}.good{color:var(--green)}.bad{color:var(--red)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:420px;overflow:auto}.metric{display:inline-block;margin:8px 18px 8px 0}.metric b{display:block;font-size:19px}
+</style>
+</head>
+<body><main class="shell">
+<header class="row"><div><h1>Upstox · Read-only validation</h1><div class="muted">VTR Trading Desk · Preview environment only</div></div><a href="/market-data.html" class="muted">← Market Data</a></header>
+<div class="notice">This test calls the authenticated Preview Pages Function using the server-side Cloudflare secret. The token is never sent to the browser, displayed, or stored here. The endpoint does not write to D1. No orders or account APIs are called.</div>
+<section class="card">
+ <div class="row"><h2>1. Credential configuration check</h2><button id="statusButton" type="button">Check configuration</button></div>
+ <p id="statusText" class="muted" role="status" aria-live="polite">Not checked yet.</p>
+</section>
+<section class="card">
+ <h2>2. Historical daily candle test</h2>
+ <p class="muted">Default instrument: ITC Limited (NSE EQ, ISIN INE154A01025). This is a short historical range to minimise API usage.</p>
+ <label>Upstox instrument key<input id="instrumentKey" value="NSE_EQ|INE154A01025" autocomplete="off" spellcheck="false"></label>
+ <div class="row">
+  <label>From date<input id="fromDate" type="date" value="2026-12-22"></label>
+  <label>To date<input id="toDate" type="date" value="2026-12-24"></label>
+ </div>
+ <button id="testButton" type="button">Run read-only candle test</button>
+ <p id="testText" class="muted" role="status" aria-live="polite">No request sent.</p>
+ <div id="results" hidden>
+  <div class="metric"><span class="muted">Provider</span><b id="provider">—</b></div>
+  <div class="metric"><span class="muted">Candles returned</span><b id="count">—</b></div>
+  <div class="metric"><span class="muted">Source</span><b id="source">—</b></div>
+  <pre id="payload"></pre>
+ </div>
+</section>
+<p class="muted">Interpretation: HTTP 200 with valid candles confirms the Preview secret is readable by the Pages Function and accepted by Upstox for historical daily candles. HTTP 502 credential rejection means Upstox rejected the credential or its access scope. HTTP 503 may indicate missing configuration or provider rate limiting. This page never changes portfolio or market-data records.</p>
+</main>
+<script>
+const statusButton=document.getElementById('statusButton');
+const testButton=document.getElementById('testButton');
+const statusText=document.getElementById('statusText');
+const testText=document.getElementById('testText');
+const results=document.getElementById('results');
+statusButton.addEventListener('click',async()=>{
+ statusButton.disabled=true;statusText.textContent='Checking Preview configuration…';statusText.className='muted';
+ try{
+  const response=await fetch('/api/market-data/status',{method:'GET',cache:'no-store',headers:{Accept:'application/json'}});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+  statusText.textContent='Credential configured: '+(data.credentialConfigured?'YES':'NO')+'. Connectivity: '+(data.connected?'connected':'not yet validated')+'. Mode: '+data.mode+'.';
+  statusText.className=data.credentialConfigured?'good':'bad';
+ }catch(error){statusText.textContent='Configuration check failed: '+error.message;statusText.className='bad';}
+ finally{statusButton.disabled=false;}
+});
+testButton.addEventListener('click',async()=>{
+ const key=document.getElementById('instrumentKey').value.trim();
+ const from=document.getElementById('fromDate').value;
+ const to=document.getElementById('toDate').value;
+ results.hidden=true;testButton.disabled=true;testText.textContent='Calling Upstox historical daily candle API through Preview…';testText.className='muted';
+ try{
+  const query=new URLSearchParams({instrument_key:key,from_date:from,to_date:to});
+  const response=await fetch('/api/market-data/candles?'+query.toString(),{method:'GET',cache:'no-store',headers:{Accept:'application/json'}});
+  let data;try{data=await response.json();}catch{throw new Error('Non-JSON response (HTTP '+response.status+').');}
+  if(!response.ok)throw new Error((data.error||'Request failed')+' (HTTP '+response.status+').');
+  document.getElementById('provider').textContent=data.provider;
+  document.getElementById('count').textContent=String(data.candleCount);
+  document.getElementById('source').textContent=data.candles?.[0]?.source||'—';
+  document.getElementById('payload').textContent=JSON.stringify(data,null,2);
+  results.hidden=false;testText.textContent='SUCCESS — Upstox returned validated daily candles. No database writes were performed.';testText.className='good';
+ }catch(error){testText.textContent='VALIDATION FAILED — '+error.message+' No database writes were performed.';testText.className='bad';}
+ finally{testButton.disabled=false;}
+});
+</script></body></html>
