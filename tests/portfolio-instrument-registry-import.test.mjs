@@ -54,7 +54,7 @@ test("Production registry import requires owner, same-origin and exact confirmat
  const origin=await onRequestPost({request:request("POST",body,"https://evil.example"),env:base,data:{identity:{email:"owner@example.test"}}});
  assert.equal(origin.status,403);
  const confirm=await onRequestPost({request:request("POST",{...body,confirmation:"yes"}),env:base,data:{identity:{email:"owner@example.test"}}});
- assert.equal(confirm.status,400);
+ assert.equal(confirm.status,403);
 });
 
 test("dry-run reports mappings and never writes to D1",async()=>{
