@@ -176,3 +176,8 @@ A repository-level triage of the 45 commits unique to Preview has been recorded 
 **Hard gates:** no wholesale Preview merge; no Production D1 migrations/writes or Preview data transfer; no secrets/flag/provider activation; no automated ingestion. Latest ledger UI/API authenticated smoke acceptance, Upstox historical-candle validation, current CI evidence, and backup restore rehearsal must be addressed at the relevant batch gates. The GitHub workflow-run lookup did not independently establish current checks for the sampled merged commits; fresh checks are required on each promotion PR.
 
 **Triage outcome:** prepare Batch A as a focused code/docs-only Production PR after exact file-level review. Keep Upstox, ledger migrations and taxonomy out of the first promotion. No Production PR or deployment was created during triage.
+
+
+## Owner-confirmed Assets Desk valuation policy — 2026-12-27
+
+The owner confirmed that VTR Assets Desk should maintain both estimated current market value and estimated realisable/liquidation value for each asset category wherever a defensible basis exists, in addition to historical acquisition cost. These are separate dated observations with independent source/method, confidence and freshness. Where a defensible realisable estimate is unavailable (notably some diamonds), show unknown/not assessed rather than zero or a fabricated discount. The consolidated dashboard should expose market-estimated and conservative realisable net-worth views with separate valuation coverage and unknown totals. Class-specific methods remain an architecture/design task; no implementation or personal-data import is authorised by this decision.
