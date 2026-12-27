@@ -1,3 +1,5 @@
+import { canWritePortfolioLedger } from "../../_shared/portfolio-ledger-access.js";
+
 const fail = (error, status) => Response.json({ error }, { status });
 const uuid = () => crypto.randomUUID();
 const EPSILON = 1e-8;
@@ -46,8 +48,8 @@ export async function replayLedger(db, instrumentId) {
 }
 
 export async function onRequestPost({ request, env, data }) {
-  if (env.APP_ENV !== "preview") return fail("preview_only", 403);
   if (!data?.identity?.email) return fail("authentication_required", 401);
+  if (!canWritePortfolioLedger(env, data)) return fail("portfolio_ledger_writes_disabled", 403);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return fail("same_origin_required", 403);
   if (!env.TRADING_DB) return fail("database_unavailable", 503);
   if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) return fail("json_required", 415);
