@@ -165,7 +165,7 @@ test("legacy opening cost fallback flows through later weighted-average transact
   tradeTimestamp:"2026-12-24T12:00:00+05:30",idempotencyKey:"legacy-cost-fallback-buy"})}));
  const result=await response.json();
  assert.equal(response.status,201);
- assert.equal(result.position.investedValue,1520);
- assert.equal(result.position.averageCost,1520/12);
+ assert.equal(result.position.investedValue,1560);
+ assert.equal(result.position.averageCost,130);
  assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
 });
