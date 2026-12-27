@@ -12,15 +12,22 @@ function makeWorkbook() {
   summary[36][2] = 25.27856;
 
   const diamond = Array.from({ length: 9 }, () => []);
+  diamond[0] = ["AED", 25.27856];
+  diamond[1] = [null, "Total purchase value", 300];
   diamond[4] = ["Code", "Name", "Description", "Status", "Brand", "Place", "Diamond Carat", "Diamond Color", "Diamond Clarity", "Gold Carat", "Purchase Date", "/gm", "GM", "AED", "Total Amount", "Current price", "Difference", "Bill", "Certificate"];
   for (let i = 6; i < 9; i++) diamond[i] = [null, "Diamond " + i, "stud", "Y", "GRT", "Chennai", 1, "E-F", "VVS", 22, "01/01/2024", null, 2, null, 100, null, null, "Yes", null];
 
   const gold = Array.from({ length: 30 }, () => []);
+  gold[0] = [null, 25.27856, "Current Gold price"];
+  gold[1] = [null, "Total Grams", 31];
+  gold[2] = [null, "Total purchase value", null, 2300];
   gold[5] = ["Code", "Name", "Description", "Brand", "Place", "Gold Carat", "Purchase Date", "/gm", "GM", "AED", "Total Amount", "Current price", "Difference", "Bill", "Certificate"];
   gold[6] = [null, "Digital Gold", "SafeGold", "SafeGold", "Online", 24, null, null, 8, null, 100, null, null, "Yes", null];
   for (let i = 7; i < 30; i++) gold[i] = [null, "Gold " + i, "coin", "GRT", "Chennai", 22, "01/01/2024", 100, 1, null, 100, null, null, null, null];
 
   const silver = Array.from({ length: 26 }, () => []);
+  silver[0] = [25.27856, "Current Silver price", 165.1];
+  silver[1] = ["Total purchase value", null, 400];
   silver[4] = ["Code", "Name", "Description", "Status", "Brand", "Place", "Silver Purity", "Purchase Date", "/gm", "GM", "AED", "Total Amount", "Current price", "Difference", "Bill", "Certificate"];
   silver[5] = [null, "Digital Silver", "SafeGold", "SafeGold", "Online", "SafeGold", 99.9, null, null, 51, null, 100, null, null, "Yes", null];
   for (let i = 6; i < 26; i++) silver[i] = [null, "Silver " + i, "coin", "Y", "GRT", "Chennai", null, "01/01/2024", 10, 2, null, 20, null, null, null, null];
