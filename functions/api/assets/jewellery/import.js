@@ -72,8 +72,10 @@ export async function onRequestPost({ request, env, data }) {
     sourceFingerprint: fingerprint,
     mappingVersion: MAPPING_VERSION,
     counts: { ...parsed.counts, total: parsed.items.length, exchangedExcluded: parsed.exchangedCount },
-    purchaseInrEquivalent: parsed.totals.purchaseInrEquivalent,
-    recordedWeightG: parsed.totals.recordedWeightG,
+    physicalPurchaseInrEquivalent: parsed.totals.physicalPurchaseInrEquivalent,
+    digitalPurchaseInrEquivalent: parsed.totals.digitalPurchaseInrEquivalent,
+    physicalRecordedWeightG: parsed.totals.physicalRecordedWeightG,
+    digitalRecordedWeightG: parsed.totals.digitalRecordedWeightG,
     diamondCarat: Number(parsed.totals.diamondCarat.toFixed(4)),
     aedPurchase: Number(parsed.totals.aedPurchase.toFixed(2)),
     aedRows: parsed.totals.aedRows,
@@ -180,7 +182,8 @@ export async function onRequestPost({ request, env, data }) {
     exchangedExcluded: parsed.exchangedCount,
     sourceFingerprint: fingerprint,
     reconciliation: {
-      purchaseInrEquivalent: parsed.totals.purchaseInrEquivalent,
+      physicalPurchaseInrEquivalent: parsed.totals.physicalPurchaseInrEquivalent,
+      digitalPurchaseInrEquivalent: parsed.totals.digitalPurchaseInrEquivalent,
       summaryDifferenceInr: parsed.summaryDifference,
       exceptions: parsed.exceptions
     }
