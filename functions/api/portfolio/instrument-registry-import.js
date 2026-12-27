@@ -16,12 +16,12 @@ async function loadLatestStatement(db, snapshotId) {
        LEFT JOIN nse_market_eod_prices e
          ON e.isin=p.isin AND e.price_date=(
            SELECT MAX(e2.price_date) FROM nse_market_eod_prices e2
-            WHERE e2.isin=p.isin AND e2.price_date<=?
+            WHERE e2.isin=p.isin
          )
        LEFT JOIN portfolio_instruments i ON i.isin=p.isin
       WHERE p.snapshot_id=?
       ORDER BY p.isin`
-  ).bind(snapshot.valuation_date,snapshot.snapshot_id).all();
+  ).bind(snapshot.snapshot_id).all();
   return { snapshot, positions: rows.results || [] };
 }
 
