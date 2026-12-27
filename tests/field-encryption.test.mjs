@@ -72,3 +72,32 @@ test("invalid key sizes and unsupported envelopes fail closed", async () => {
     /Unsupported encrypted field envelope/
   );
 });
+
+test("tampering with either nonce fails authentication", async () => {
+  const envelope = await encryptSensitiveField("private", context);
+  const flipFirstByte = (value) => {
+    const bytes = Buffer.from(value, "base64");
+    bytes[0] ^= 0x01;
+    return bytes.toString("base64");
+  };
+  await assert.rejects(
+    decryptSensitiveField({ ...envelope, nonce: flipFirstByte(envelope.nonce) }, context)
+  );
+  await assert.rejects(
+    decryptSensitiveField(
+      { ...envelope, wrapped_dek_nonce: flipFirstByte(envelope.wrapped_dek_nonce) },
+      context
+    )
+  );
+});
+
+test("wrong key version and entity type fail closed", async () => {
+  const envelope = await encryptSensitiveField("private", context);
+  await assert.rejects(
+    decryptSensitiveField(envelope, { ...context, keyVersion: "test-v2" }),
+    /key version mismatch/
+  );
+  await assert.rejects(
+    decryptSensitiveField(envelope, { ...context, entityType: "property" })
+  );
+});
