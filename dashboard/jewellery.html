@@ -52,6 +52,7 @@ const confirmBox=document.getElementById("confirm-workbook");
 const reviewOutput=document.getElementById("workbook-review");
 const workbookInput=document.getElementById("jewellery-workbook");
 function showWorkbookResult(value){reviewOutput.style.display="block";reviewOutput.textContent=JSON.stringify(value,null,2);}
+workbookInput.addEventListener("change",()=>{reviewedWorkbook=null;reviewedFingerprint=null;confirmBox.checked=false;confirmBox.disabled=true;commitButton.disabled=true;reviewOutput.style.display="none";});
 reviewButton.addEventListener("click",async()=>{
   const file=workbookInput.files?.[0];
   if(!file){showWorkbookResult({error:"Choose the Jewellery Details .xlsx workbook first."});return;}
