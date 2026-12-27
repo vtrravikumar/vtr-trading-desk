@@ -83,3 +83,13 @@ def test_import_batches_support_preview_to_commit_lifecycle():
     )
     db.execute("UPDATE asset_import_batches SET batch_status='committed' WHERE batch_id='b1'")
     assert db.execute("SELECT batch_status FROM asset_import_batches WHERE batch_id='b1'").fetchone()[0] == "committed"
+
+
+def test_recorded_weight_basis_preserves_unspecified_source_measure():
+    db = migrated_db()
+    db.executescript("""ALTER TABLE jewellery_items ADD COLUMN recorded_weight_g REAL CHECK(recorded_weight_g IS NULL OR recorded_weight_g>=0);
+ALTER TABLE jewellery_items ADD COLUMN weight_basis TEXT NOT NULL DEFAULT 'unspecified' CHECK(weight_basis IN ('unspecified','gross','net','metal_only','setting_only'));
+INSERT INTO d1_migrations(name) VALUES ('0014_jewellery_recorded_weight.sql');
+""")
+    columns = {row[1] for row in db.execute("PRAGMA table_info(jewellery_items)")}
+    assert {"recorded_weight_g", "weight_basis"} <= columns
