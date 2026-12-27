@@ -11,9 +11,20 @@ export async function replayLedger(db, instrumentId) {
       ORDER BY trade_timestamp, created_at, transaction_id`
   ).bind(instrumentId).all();
   const opening = await db.prepare(
-    `SELECT as_of_date,quantity,average_cost,cost_basis_provenance,cost_basis_confidence
-       FROM portfolio_opening_balances WHERE instrument_id=?
-      ORDER BY as_of_date,imported_at,opening_balance_id LIMIT 1`
+    `SELECT ob.as_of_date, ob.quantity,
+            COALESCE(ob.average_cost, c.average_cost) AS average_cost,
+            CASE WHEN ob.average_cost IS NOT NULL THEN ob.cost_basis_provenance
+                 ELSE COALESCE(c.provenance, ob.cost_basis_provenance) END AS cost_basis_provenance,
+            CASE WHEN ob.average_cost IS NOT NULL THEN ob.cost_basis_confidence
+                 ELSE COALESCE(c.confidence, ob.cost_basis_confidence) END AS cost_basis_confidence
+       FROM portfolio_opening_balances ob
+       LEFT JOIN portfolio_cost_basis_observations c ON c.observation_id = (
+         SELECT c2.observation_id FROM portfolio_cost_basis_observations c2
+          WHERE c2.snapshot_id = ob.snapshot_id AND c2.position_id = ob.position_id
+          ORDER BY c2.created_at DESC, c2.observation_id DESC LIMIT 1
+       )
+      WHERE ob.instrument_id = ?
+      ORDER BY ob.as_of_date, ob.imported_at, ob.opening_balance_id LIMIT 1`
   ).bind(instrumentId).first();
   let quantity = Number(opening?.quantity || 0);
   let currentCostKnown = !opening || opening.average_cost != null;
