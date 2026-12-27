@@ -143,8 +143,6 @@ CREATE TABLE IF NOT EXISTS asset_audit_events (
  metadata_json TEXT NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS idx_asset_audit_entity_time ON asset_audit_events(entity_type,entity_id,occurred_at DESC);
-CREATE TRIGGER IF NOT EXISTS asset_import_batches_no_update BEFORE UPDATE ON asset_import_batches BEGIN SELECT RAISE(ABORT,'asset import batches are append-only'); END;
-CREATE TRIGGER IF NOT EXISTS asset_import_batches_no_delete BEFORE DELETE ON asset_import_batches BEGIN SELECT RAISE(ABORT,'asset import batches are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS asset_import_rows_no_update BEFORE UPDATE ON asset_import_rows BEGIN SELECT RAISE(ABORT,'asset import rows are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS asset_import_rows_no_delete BEFORE DELETE ON asset_import_rows BEGIN SELECT RAISE(ABORT,'asset import rows are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS asset_valuation_observations_no_update BEFORE UPDATE ON asset_valuation_observations BEGIN SELECT RAISE(ABORT,'asset valuation observations are append-only'); END;
