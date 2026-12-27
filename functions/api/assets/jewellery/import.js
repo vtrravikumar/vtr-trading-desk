@@ -1,6 +1,6 @@
-import { parseJewelleryWorkbook } from "../../lib/jewellery-workbook-parser.js";
-import { encryptSensitiveField } from "../../lib/field-encryption.js";
-import { buildAssetEncryptionOptions } from "../../lib/asset-key-provider.js";
+import { parseJewelleryWorkbook } from "../../../lib/jewellery-workbook-parser.js";
+import { encryptSensitiveField } from "../../../lib/field-encryption.js";
+import { buildAssetEncryptionOptions } from "../../../lib/asset-key-provider.js";
 
 const MAX_WORKBOOK_BYTES = 5 * 1024 * 1024;
 const SOURCE_NAME = "jewellery_workbook";
