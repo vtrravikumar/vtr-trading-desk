@@ -1,4 +1,4 @@
-import * as XLSX from "xlsx";
+import * as XLSX from "@stackline/xlsx";
 
 const SHEET_CONFIG = {
   Diamond: { headerRow: 5, startRow: 7, subtype: "diamond" },
