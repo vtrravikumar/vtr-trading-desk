@@ -122,9 +122,11 @@ export async function onRequestPost({ request, env, data }) {
     }
   }
 
+  let failureStage = "prepare_first_chunk";
   try {
     // Keep each transactional D1 batch comfortably below the statement-count limit.
     for (let offset = 0; offset < parsed.items.length; offset += 12) {
+      failureStage = `prepare_chunk_${Math.floor(offset / 12) + 1}`;
       const chunk = parsed.items.slice(offset, offset + 12);
       const statements = [];
       for (const item of chunk) {
@@ -176,8 +178,10 @@ export async function onRequestPost({ request, env, data }) {
             item.purchaseCurrency, item.sourceSheet, item.sourceRowNumber)
       );
       }
+      failureStage = `write_chunk_${Math.floor(offset / 12) + 1}`;
       await db.batch(statements);
     }
+    failureStage = "finalize_batch";
     await db.batch([
       db.prepare("UPDATE asset_import_batches SET batch_status = 'committed', committed_at = ? WHERE batch_id = ? AND batch_status = 'previewed'").bind(now, batchId),
       db.prepare(`INSERT OR IGNORE INTO asset_audit_events
@@ -190,8 +194,30 @@ export async function onRequestPost({ request, env, data }) {
         }))
     ]);
   } catch (error) {
+    // Never log workbook contents, encryption envelopes, or key material.
+    const message = String(error?.message || "");
+    const safeDatabaseCode =
+      /FOREIGN KEY constraint failed/i.test(message) ? "foreign_key_constraint" :
+      /UNIQUE constraint failed/i.test(message) ? "unique_constraint" :
+      /NOT NULL constraint failed/i.test(message) ? "not_null_constraint" :
+      /CHECK constraint failed/i.test(message) ? "check_constraint" :
+      /no such column/i.test(message) ? "schema_column_missing" :
+      /no such table/i.test(message) ? "schema_table_missing" :
+      /too many SQL variables/i.test(message) ? "sql_parameter_limit" :
+      /D1_ERROR|SQLITE_BUSY|database is locked/i.test(message) ? "database_busy_or_d1_error" :
+      "unclassified";
+    console.error("jewellery_import_failed", {
+      batchId,
+      stage: failureStage,
+      errorName: String(error?.name || "Error").slice(0, 40),
+      databaseCode: safeDatabaseCode
+    });
     // The batch remains previewed; deterministic IDs and INSERT OR IGNORE make retry safe.
-    return Response.json({ error: "jewellery_import_incomplete_retry_same_workbook", batchId }, { status: 503 });
+    return Response.json({
+      error: "jewellery_import_incomplete_retry_same_workbook",
+      batchId,
+      diagnostic: { stage: failureStage, code: safeDatabaseCode }
+    }, { status: 503 });
   }
 
   return Response.json({

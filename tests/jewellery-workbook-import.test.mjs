@@ -80,3 +80,42 @@ test("production import endpoint requires authenticated identity", async () => {
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "authentication_required" });
 });
+
+test("production import reports a safe stage and constraint diagnostic when a D1 chunk fails", async () => {
+  const bytes = new Uint8Array(makeWorkbook());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const fingerprint = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const workbook = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const form = new FormData();
+  form.append("workbook", workbook, "Jewellery Details.xlsx");
+  form.append("action", "commit");
+  form.append("expectedSha256", fingerprint);
+  form.append("confirmImport", "IMPORT_JEWELLERY_TO_PRODUCTION");
+  const request = new Request("https://assets.example/api/assets/jewellery/import", {
+    method: "POST",
+    headers: { Origin: "https://assets.example" },
+    body: form
+  });
+  const db = {
+    prepare() {
+      return {
+        bind() {
+          return {
+            async first() { return { batch_id: "existing-batch", batch_status: "previewed" }; }
+          };
+        }
+      };
+    },
+    async batch() { throw new Error("CHECK constraint failed: jewellery_items.weight_basis"); }
+  };
+  const key = Buffer.alloc(32, 7).toString("base64");
+  const response = await onRequest({
+    request,
+    env: { APP_ENV: "production", TRADING_DB: db, ASSET_KEK_V1: key },
+    data: { identity: { email: "owner@example.test" } }
+  });
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.error, "jewellery_import_incomplete_retry_same_workbook");
+  assert.deepEqual(body.diagnostic, { stage: "write_chunk_1", code: "check_constraint" });
+});
