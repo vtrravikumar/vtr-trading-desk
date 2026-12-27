@@ -12,6 +12,14 @@ async function sha256(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+async function stableId(seed) {
+  const hex = await sha256(new TextEncoder().encode(seed));
+  const raw = hex.slice(0, 32).split("");
+  raw[12] = "4";
+  raw[16] = ((parseInt(raw[16], 16) & 3) | 8).toString(16);
+  const value = raw.join("");
+  return `${value.slice(0,8)}-${value.slice(8,12)}-${value.slice(12,16)}-${value.slice(16,20)}-${value.slice(20)}`;
+}
 async function encryptField(env, entityType, entityId, fieldName, value) {
   if (value == null || value === "") return null;
   const options = buildAssetEncryptionOptions(env, { entityType, entityId, fieldName });
@@ -93,26 +101,38 @@ export async function onRequestPost({ request, env, data }) {
   const existing = await db.prepare(
     "SELECT batch_id, batch_status FROM asset_import_batches WHERE source_fingerprint = ? AND mapping_version = ? AND environment = ?"
   ).bind(fingerprint, MAPPING_VERSION, "production").first();
-  if (existing) {
+  if (existing?.batch_status === "committed") {
     return Response.json({ error: "workbook_already_imported", batchId: existing.batch_id, batchStatus: existing.batch_status }, { status: 409 });
   }
+  if (existing && existing.batch_status !== "previewed") {
+    return Response.json({ error: "workbook_batch_not_resumable", batchId: existing.batch_id, batchStatus: existing.batch_status }, { status: 409 });
+  }
 
-  const batchId = crypto.randomUUID();
+  const batchId = existing?.batch_id || await stableId(`batch:${fingerprint}:${MAPPING_VERSION}`);
   const now = new Date().toISOString();
-  const statements = [
-    db.prepare(`INSERT INTO asset_import_batches
-      (batch_id, source_name, source_fingerprint, mapping_version, environment, batch_status,
-       source_row_count, accepted_count, rejected_count, review_count, imported_by, created_at, committed_at)
-      VALUES (?, ?, ?, ?, 'production', 'committed', ?, 0, 0, ?, 'owner', ?, ?)`)
-      .bind(batchId, SOURCE_NAME, fingerprint, MAPPING_VERSION, parsed.items.length, parsed.items.length, now, now)
-  ];
+  if (!existing) {
+    try {
+      await db.prepare(`INSERT INTO asset_import_batches
+        (batch_id, source_name, source_fingerprint, mapping_version, environment, batch_status,
+         source_row_count, accepted_count, rejected_count, review_count, imported_by, created_at)
+        VALUES (?, ?, ?, ?, 'production', 'previewed', ?, 0, 0, ?, 'owner', ?)`)
+        .bind(batchId, SOURCE_NAME, fingerprint, MAPPING_VERSION, parsed.items.length, parsed.items.length, now).run();
+    } catch {
+      return fail("jewellery_import_batch_create_failed", 503);
+    }
+  }
 
   try {
-    for (const item of parsed.items) {
-      const assetId = crypto.randomUUID();
-      const jewelleryItemId = crypto.randomUUID();
-      const importRowId = crypto.randomUUID();
-      const eventId = crypto.randomUUID();
+    // Keep each transactional D1 batch comfortably below the statement-count limit.
+    for (let offset = 0; offset < parsed.items.length; offset += 12) {
+      const chunk = parsed.items.slice(offset, offset + 12);
+      const statements = [];
+      for (const item of chunk) {
+      const seed = `${fingerprint}:${item.sourceSheet}:${item.sourceRowNumber}`;
+      const assetId = await stableId(`${seed}:asset`);
+      const jewelleryItemId = await stableId(`${seed}:jewellery`);
+      const importRowId = await stableId(`${seed}:import-row`);
+      const eventId = await stableId(`${seed}:event`);
       const [labelEnvelope, descriptionEnvelope, brandEnvelope, sourceEnvelope] = await Promise.all([
         encryptField(env, "jewellery_item", jewelleryItemId, "display_label", item.label),
         encryptField(env, "jewellery_item", jewelleryItemId, "description", item.description),
@@ -122,11 +142,11 @@ export async function onRequestPost({ request, env, data }) {
       const rowFingerprint = await sha256(new TextEncoder().encode(JSON.stringify(item.sourcePayload)));
       const flags = [...item.qualityFlags];
       statements.push(
-        db.prepare(`INSERT INTO household_assets
+        db.prepare(`INSERT OR IGNORE INTO household_assets
           (asset_id, module, asset_class, lifecycle_status, source_type, source_reference)
           VALUES (?, 'jewellery', ?, 'active', ?, ?)`)
           .bind(assetId, item.subtype, SOURCE_NAME, batchId),
-        db.prepare(`INSERT INTO jewellery_items
+        db.prepare(`INSERT OR IGNORE INTO jewellery_items
           (jewellery_item_id, asset_id, subtype, physicality, display_label_envelope,
            description_envelope, brand_envelope, recorded_weight_g, weight_basis,
            metal_type, metal_karat, silver_fineness, stone_carat, diamond_colour,
@@ -143,33 +163,35 @@ export async function onRequestPost({ request, env, data }) {
             item.historicalFxRate, item.historicalInrEquivalent,
             item.sourceSheet, item.sourceRowNumber, MAPPING_VERSION, JSON.stringify(flags)
           ),
-        db.prepare(`INSERT INTO asset_import_rows
+        db.prepare(`INSERT OR IGNORE INTO asset_import_rows
           (import_row_id, batch_id, source_sheet, source_row_number, row_fingerprint,
            source_payload_envelope, proposed_asset_id, row_status, exception_codes_json)
           VALUES (?, ?, ?, ?, ?, ?, ?, 'needs_review', ?)`)
           .bind(importRowId, batchId, item.sourceSheet, item.sourceRowNumber, rowFingerprint,
             sourceEnvelope, assetId, JSON.stringify(flags)),
-        db.prepare(`INSERT INTO asset_events
+        db.prepare(`INSERT OR IGNORE INTO asset_events
           (event_id, asset_id, event_type, effective_date, quantity, amount, currency, source_sheet, source_row_number)
           VALUES (?, ?, 'acquired', ?, ?, ?, ?, ?, ?)`)
           .bind(eventId, assetId, item.purchaseDate, item.recordedWeightG, item.purchaseAmount,
             item.purchaseCurrency, item.sourceSheet, item.sourceRowNumber)
       );
+      }
+      await db.batch(statements);
     }
-    statements.push(
-      db.prepare(`INSERT INTO asset_audit_events
+    await db.batch([
+      db.prepare("UPDATE asset_import_batches SET batch_status = 'committed', committed_at = ? WHERE batch_id = ? AND batch_status = 'previewed'").bind(now, batchId),
+      db.prepare(`INSERT OR IGNORE INTO asset_audit_events
         (audit_event_id, actor_code, action_code, entity_type, entity_id, result_code, occurred_at, metadata_json)
         VALUES (?, 'owner', 'jewellery_workbook_import', 'asset_import_batch', ?, 'committed', ?, ?)`)
-        .bind(crypto.randomUUID(), batchId, now, JSON.stringify({
+        .bind(await stableId(`audit:${fingerprint}`), batchId, now, JSON.stringify({
           sourceRows: parsed.items.length, exchangedExcluded: parsed.exchangedCount,
           gold: parsed.counts.gold, silver: parsed.counts.silver, diamond: parsed.counts.diamond,
           reviewRequired: parsed.items.length, mappingVersion: MAPPING_VERSION
         }))
-    );
-    await db.batch(statements);
+    ]);
   } catch (error) {
-    // Do not expose SQL, source values, encryption envelopes or key-related details.
-    return fail("jewellery_import_failed", 503);
+    // The batch remains previewed; deterministic IDs and INSERT OR IGNORE make retry safe.
+    return Response.json({ error: "jewellery_import_incomplete_retry_same_workbook", batchId }, { status: 503 });
   }
 
   return Response.json({
