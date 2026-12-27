@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { onRequestPost, onRequestGet } from "../functions/api/portfolio/transactions.js";
+import { onRequestPost, onRequestGet, replayLedger } from "../functions/api/portfolio/transactions.js";
 
 function makeDb({instrument=true,transactions=[],opening=null,rejectAtomicSell=false}={}) {
  const writes=[]; const txs=[...transactions];
@@ -153,4 +153,30 @@ test("Production transaction writes require the configured owner identity and le
  assert.equal((await onRequestPost(ctx(database,{env:{...base,ENABLE_INVESTMENT_LEDGER:"false"}}))).status,403);
  assert.equal((await onRequestPost(ctx(database,{env:{...base,APP_ENV:"unknown"}}))).status,403);
  assert.equal(database.writes.length,0);
+});
+
+test("unknown opening cost remains unknown while shares remain, then resets for a new position after full close",async()=>{
+ const database=makeDb({opening:{as_of_date:"2026-12-23",quantity:100,average_cost:null,cost_basis_provenance:"hdfc_statement_quantity_only",cost_basis_confidence:"high"},
+  transactions:[
+   {transaction_id:"t1",instrument_id:"i1",trade_timestamp:"2026-12-24T04:00:00.000Z",side:"sell",quantity:100,unit_price:90,charges:0},
+   {transaction_id:"t2",instrument_id:"i1",trade_timestamp:"2026-12-24T05:00:00.000Z",side:"buy",quantity:5,unit_price:100,charges:5}
+  ]});
+ const result=await replayLedger(database,"i1");
+ assert.equal(result.quantity,5);
+ assert.equal(result.averageCost,101);
+ assert.equal(result.investedValue,505);
+ assert.equal(result.realisedPnl,null);
+});
+
+test("unknown opening cost does not become known after only a partial disposal and a later buy",async()=>{
+ const database=makeDb({opening:{as_of_date:"2026-12-23",quantity:100,average_cost:null,cost_basis_provenance:"hdfc_statement_quantity_only",cost_basis_confidence:"high"},
+  transactions:[
+   {transaction_id:"t1",instrument_id:"i1",trade_timestamp:"2026-12-24T04:00:00.000Z",side:"sell",quantity:40,unit_price:90,charges:0},
+   {transaction_id:"t2",instrument_id:"i1",trade_timestamp:"2026-12-24T05:00:00.000Z",side:"buy",quantity:5,unit_price:100,charges:5}
+  ]});
+ const result=await replayLedger(database,"i1");
+ assert.equal(result.quantity,65);
+ assert.equal(result.averageCost,null);
+ assert.equal(result.investedValue,null);
+ assert.equal(result.realisedPnl,null);
 });
