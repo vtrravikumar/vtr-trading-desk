@@ -149,3 +149,13 @@ AI is read-only and explanatory. Deterministic code performs arithmetic, freshne
 - Duplicate prevention and no-double-counting rules are testable.
 - Household aggregation reconciles to module totals.
 - No Production schema, personal-data transfer or provider activation without separate explicit approval.
+
+
+## Owner-confirmed valuation presentation policy — 2026-12-27
+
+The owner confirms that the Assets Desk should maintain and present both of the following values for each asset category wherever a meaningful basis exists:
+
+- **Estimated current market value:** an evidence-backed estimate of the asset's current market worth, with source/method, as-of date and confidence.
+- **Estimated realisable / liquidation value:** a conservative estimate of proceeds that could reasonably be realised on sale, with its own source/method, as-of date and confidence.
+
+These remain separate from acquisition/historical cost. The application must not assume that market value equals resale proceeds, and must not invent a realisable value where there is no defensible basis. In that case, show it as unknown/not assessed rather than zero or a fabricated haircut. For diamonds and other assets without reliable standardised pricing, retain manual/appraisal-based estimates and clearly disclose limitations. Household reporting should show both market-estimated net worth and conservative realisable net worth where coverage permits, together with separate coverage and unknown-value totals. This is an owner-confirmed valuation requirement; detailed class-specific methods remain to be designed and reviewed before implementation.
