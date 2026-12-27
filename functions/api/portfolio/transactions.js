@@ -16,31 +16,37 @@ export async function replayLedger(db, instrumentId) {
       ORDER BY as_of_date,imported_at,opening_balance_id LIMIT 1`
   ).bind(instrumentId).first();
   let quantity = Number(opening?.quantity || 0);
-  const costKnown = !opening || opening.average_cost != null;
-  let totalCost = costKnown && opening?.average_cost != null
+  let currentCostKnown = !opening || opening.average_cost != null;
+  let totalCost = currentCostKnown && opening?.average_cost != null
     ? quantity * Number(opening.average_cost) : 0;
-  // Unknown opening cost must remain unknown: never manufacture realised P&L
-  // by treating an absent basis as zero when subsequent sells are replayed.
-  let realisedPnl = costKnown ? 0 : null;
+  // Unknown opening cost must remain unknown while any of that opening position
+  // remains. Once the position is fully closed, a later buy starts a new cycle
+  // with a known basis. Historical realised P&L remains unknown if any prior
+  // disposal had an unknown basis.
+  let realisedPnlKnown = currentCostKnown;
+  let realisedPnl = realisedPnlKnown ? 0 : null;
   const transactions = rows.results || [];
   for (const tx of transactions) {
     const q = Number(tx.quantity), price = Number(tx.unit_price), charges = Number(tx.charges);
     if (tx.side === "buy") {
       quantity += q;
-      if (costKnown) totalCost += q * price + charges;
+      if (currentCostKnown) totalCost += q * price + charges;
     } else {
       if (q - quantity > EPSILON) throw new Error("ledger_overdrawn");
-      const averageCost = costKnown && quantity > EPSILON ? totalCost / quantity : null;
-      if (realisedPnl != null && averageCost != null) {
+      const averageCost = currentCostKnown && quantity > EPSILON ? totalCost / quantity : null;
+      if (realisedPnlKnown && averageCost != null) {
         realisedPnl += q * (price - averageCost) - charges;
+      } else {
+        realisedPnl = null;
+        realisedPnlKnown = false;
       }
-      if (costKnown && averageCost != null) totalCost -= q * averageCost;
+      if (currentCostKnown && averageCost != null) totalCost -= q * averageCost;
       quantity -= q;
-      if (quantity < EPSILON) { quantity = 0; if (costKnown) totalCost = 0; }
+      if (quantity < EPSILON) { quantity = 0; totalCost = 0; currentCostKnown = true; }
     }
   }
-  return { quantity, averageCost: quantity > EPSILON && costKnown ? totalCost / quantity : null,
-    investedValue: costKnown ? totalCost : null,
+  return { quantity, averageCost: quantity > EPSILON && currentCostKnown ? totalCost / quantity : null,
+    investedValue: currentCostKnown ? totalCost : null,
     realisedPnl, transactionCount: transactions.length,
     openingBalance: opening ? { asOfDate: opening.as_of_date, quantity: Number(opening.quantity),
       averageCost: opening.average_cost == null ? null : Number(opening.average_cost),
