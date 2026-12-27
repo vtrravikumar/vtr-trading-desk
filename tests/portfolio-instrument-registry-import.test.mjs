@@ -32,8 +32,9 @@ test("registry plan resolves the official PGINVIT symbol when Series IV is absen
 });
 
 test("registry plan fails closed for missing symbol, invalid ISIN and duplicate ISIN",()=>{
- assert.throws(()=>buildInstrumentRegistryPlan([{isin:"INE947N01017",instrument_name:"A"}]),/unresolved_nse_symbol/);
- assert.throws(()=>buildInstrumentRegistryPlan([{isin:"bad",nse_symbol:"A"}]),/invalid_position_isin/);
+ assert.throws(()=>buildInstrumentRegistryPlan([{isin:"INE947N01017",instrument_name:"A",quantity:1}]),/unresolved_nse_symbol/);
+ assert.throws(()=>buildInstrumentRegistryPlan([{isin:"bad",nse_symbol:"A",quantity:1}]),/invalid_position_isin/);
+ assert.throws(()=>buildInstrumentRegistryPlan([{isin:"INE947N01017",nse_symbol:"AEQUS",quantity:0}]),/invalid_position_quantity/);
  assert.throws(()=>buildInstrumentRegistryPlan([sample[0],sample[0]]),/duplicate_position_isin/);
 });
 
