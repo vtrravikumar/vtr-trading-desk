@@ -197,6 +197,12 @@ export async function onRequestPost({ request, env, data }) {
     // Never log workbook contents, encryption envelopes, or key material.
     const message = String(error?.message || "");
     const safeDatabaseCode =
+      message === "asset_encryption_key_unavailable" ? "encryption_key_unavailable" :
+      message === "asset_encryption_environment_invalid" ? "encryption_environment_invalid" :
+      /asset_encryption_context_invalid_|Invalid encryption context/i.test(message) ? "encryption_context_invalid" :
+      /Encryption key must be valid base64/i.test(message) ? "encryption_key_invalid_base64" :
+      /Encryption key must be exactly 256 bits/i.test(message) ? "encryption_key_invalid_length" :
+      error?.name === "OperationError" ? "encryption_operation_failed" :
       /FOREIGN KEY constraint failed/i.test(message) ? "foreign_key_constraint" :
       /UNIQUE constraint failed/i.test(message) ? "unique_constraint" :
       /NOT NULL constraint failed/i.test(message) ? "not_null_constraint" :
@@ -205,6 +211,8 @@ export async function onRequestPost({ request, env, data }) {
       /no such table/i.test(message) ? "schema_table_missing" :
       /too many SQL variables/i.test(message) ? "sql_parameter_limit" :
       /D1_ERROR|SQLITE_BUSY|database is locked/i.test(message) ? "database_busy_or_d1_error" :
+      error?.name === "TypeError" ? "preparation_type_error" :
+      error?.name === "RangeError" ? "preparation_range_error" :
       "unclassified";
     console.error("jewellery_import_failed", {
       batchId,
