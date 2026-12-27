@@ -35,8 +35,8 @@ export async function onRequestGet({ env, data }) {
 
     const result = await env.TRADING_DB.prepare(
       `SELECT j.jewellery_item_id, j.asset_id, j.subtype, j.physicality,
-              j.display_label_envelope, j.description_envelope,
-              j.gross_weight_g, j.net_metal_weight_g, j.metal_type,
+              j.display_label_envelope, j.description_envelope, j.brand_envelope,
+              j.gross_weight_g, j.net_metal_weight_g, j.recorded_weight_g, j.weight_basis, j.metal_type,
               j.metal_karat, j.silver_fineness, j.stone_carat,
               j.diamond_colour, j.diamond_clarity, j.diamond_cut,
               j.recorded_purity, j.purchase_amount, j.purchase_currency,
@@ -73,6 +73,7 @@ export async function onRequestGet({ env, data }) {
     for (const row of result.results || []) {
       const label = await decryptEnvelope(row.display_label_envelope, env, row.jewellery_item_id, "display_label");
       const description = await decryptEnvelope(row.description_envelope, env, row.jewellery_item_id, "description");
+      const brand = await decryptEnvelope(row.brand_envelope, env, row.jewellery_item_id, "brand");
       items.push({
         id: row.jewellery_item_id,
         assetId: row.asset_id,
@@ -80,6 +81,9 @@ export async function onRequestGet({ env, data }) {
         physicality: row.physicality,
         label: label || `${row.subtype[0].toUpperCase()}${row.subtype.slice(1)} item · ${row.source_row_number}`,
         description,
+        brand,
+        recordedWeightG: safeNumber(row.recorded_weight_g),
+        weightBasis: row.weight_basis || "unspecified",
         grossWeightG: safeNumber(row.gross_weight_g),
         netMetalWeightG: safeNumber(row.net_metal_weight_g),
         metalType: row.metal_type,

@@ -49,8 +49,8 @@ test("jewellery API decrypts item labels server-side and returns separate valuat
   const counts = [{ subtype: "gold", review_status: "needs_review", item_count: 1, purchase_amount_total: 45000 }];
   const rows = [{
     jewellery_item_id: id, asset_id: "ast_opaque_001", subtype: "gold", physicality: "physical",
-    display_label_envelope: JSON.stringify(envelope), description_envelope: null,
-    gross_weight_g: 12.5, net_metal_weight_g: null, metal_type: "gold", metal_karat: 22,
+    display_label_envelope: JSON.stringify(envelope), description_envelope: null, brand_envelope: null, recorded_weight_g: 12.5, weight_basis: "unspecified",
+    gross_weight_g: null, net_metal_weight_g: null, metal_type: "gold", metal_karat: 22,
     silver_fineness: null, stone_carat: null, diamond_colour: null, diamond_clarity: null,
     diamond_cut: null, recorded_purity: "22K", purchase_amount: 45000, purchase_currency: "INR",
     purchase_date: "2024-01-01", historical_fx_rate: null, historical_inr_equivalent: 45000,
@@ -66,7 +66,9 @@ test("jewellery API decrypts item labels server-side and returns separate valuat
   assert.equal(body.totals.gold, 1);
   assert.equal(body.totals.needsReview, 1);
   assert.equal(body.items[0].label, "22K gold chain");
-  assert.equal(body.items[0].grossWeightG, 12.5);
+  assert.equal(body.items[0].recordedWeightG, 12.5);
+  assert.equal(body.items[0].weightBasis, "unspecified");
+  assert.equal(body.items[0].grossWeightG, null);
   assert.equal(body.items[0].netMetalWeightG, null);
   assert.equal(body.items[0].marketValue, 52000);
   assert.equal(body.items[0].realisableValue, null);
