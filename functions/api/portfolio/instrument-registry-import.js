@@ -26,8 +26,16 @@ async function loadLatestStatement(db, snapshotId) {
 }
 
 function buildReport(snapshot, rows) {
-  const plan = [], unresolved = [], conflicts = [];
+  const plan = [], unresolved = [], conflicts = [], seen = new Set();
   for (const row of rows) {
+    const normalizedIsin = String(row?.isin || "").toUpperCase();
+    if (!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(normalizedIsin)) {
+      unresolved.push({ isin: row?.isin || null, reason: "invalid_position_isin" }); continue;
+    }
+    if (seen.has(normalizedIsin)) {
+      unresolved.push({ isin: normalizedIsin, reason: "duplicate_position_isin" }); continue;
+    }
+    seen.add(normalizedIsin);
     let item;
     try { item = buildInstrumentRegistryPlan([row])[0]; }
     catch (error) { unresolved.push({ isin: row.isin, reason: error.message }); continue; }
