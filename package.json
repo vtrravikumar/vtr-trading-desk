@@ -7,7 +7,8 @@
     "test:pages": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "pdfjs-serverless": "1.2.3"
+    "pdfjs-serverless": "1.2.3",
+    "xlsx": "0.18.5"
   },
   "version": "0.1.0"
 }
