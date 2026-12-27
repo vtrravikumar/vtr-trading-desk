@@ -1,3 +1,5 @@
+import { canWritePortfolioLedger } from "../../_shared/portfolio-ledger-access.js";
+
 const fail = (error, status) => Response.json({ error }, { status });
 const uuid = () => crypto.randomUUID();
 const EPSILON = 1e-8;
@@ -17,8 +19,7 @@ export async function replayLedger(db, instrumentId) {
                  ELSE COALESCE(c.confidence, ob.cost_basis_confidence) END AS cost_basis_confidence
        FROM portfolio_opening_balances ob
        LEFT JOIN portfolio_cost_basis_observations c ON c.observation_id = (
-         SELECT c2.observation_id
-           FROM portfolio_cost_basis_observations c2
+         SELECT c2.observation_id FROM portfolio_cost_basis_observations c2
           WHERE c2.snapshot_id = ob.snapshot_id AND c2.position_id = ob.position_id
           ORDER BY c2.created_at DESC, c2.observation_id DESC LIMIT 1
        )
@@ -26,31 +27,37 @@ export async function replayLedger(db, instrumentId) {
       ORDER BY ob.as_of_date, ob.imported_at, ob.opening_balance_id LIMIT 1`
   ).bind(instrumentId).first();
   let quantity = Number(opening?.quantity || 0);
-  const costKnown = !opening || opening.average_cost != null;
-  let totalCost = costKnown && opening?.average_cost != null
+  let currentCostKnown = !opening || opening.average_cost != null;
+  let totalCost = currentCostKnown && opening?.average_cost != null
     ? quantity * Number(opening.average_cost) : 0;
-  // Unknown opening cost must remain unknown: never manufacture realised P&L
-  // by treating an absent basis as zero when subsequent sells are replayed.
-  let realisedPnl = costKnown ? 0 : null;
+  // Unknown opening cost must remain unknown while any of that opening position
+  // remains. Once the position is fully closed, a later buy starts a new cycle
+  // with a known basis. Historical realised P&L remains unknown if any prior
+  // disposal had an unknown basis.
+  let realisedPnlKnown = currentCostKnown;
+  let realisedPnl = realisedPnlKnown ? 0 : null;
   const transactions = rows.results || [];
   for (const tx of transactions) {
     const q = Number(tx.quantity), price = Number(tx.unit_price), charges = Number(tx.charges);
     if (tx.side === "buy") {
       quantity += q;
-      if (costKnown) totalCost += q * price + charges;
+      if (currentCostKnown) totalCost += q * price + charges;
     } else {
       if (q - quantity > EPSILON) throw new Error("ledger_overdrawn");
-      const averageCost = costKnown && quantity > EPSILON ? totalCost / quantity : null;
-      if (realisedPnl != null && averageCost != null) {
+      const averageCost = currentCostKnown && quantity > EPSILON ? totalCost / quantity : null;
+      if (realisedPnlKnown && averageCost != null) {
         realisedPnl += q * (price - averageCost) - charges;
+      } else {
+        realisedPnl = null;
+        realisedPnlKnown = false;
       }
-      if (costKnown && averageCost != null) totalCost -= q * averageCost;
+      if (currentCostKnown && averageCost != null) totalCost -= q * averageCost;
       quantity -= q;
-      if (quantity < EPSILON) { quantity = 0; if (costKnown) totalCost = 0; }
+      if (quantity < EPSILON) { quantity = 0; totalCost = 0; currentCostKnown = true; }
     }
   }
-  return { quantity, averageCost: quantity > EPSILON && costKnown ? totalCost / quantity : null,
-    investedValue: costKnown ? totalCost : null,
+  return { quantity, averageCost: quantity > EPSILON && currentCostKnown ? totalCost / quantity : null,
+    investedValue: currentCostKnown ? totalCost : null,
     realisedPnl, transactionCount: transactions.length,
     openingBalance: opening ? { asOfDate: opening.as_of_date, quantity: Number(opening.quantity),
       averageCost: opening.average_cost == null ? null : Number(opening.average_cost),
@@ -58,8 +65,8 @@ export async function replayLedger(db, instrumentId) {
 }
 
 export async function onRequestPost({ request, env, data }) {
-  if (env.APP_ENV !== "preview") return fail("preview_only", 403);
   if (!data?.identity?.email) return fail("authentication_required", 401);
+  if (!canWritePortfolioLedger(env, data)) return fail("portfolio_ledger_writes_disabled", 403);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return fail("same_origin_required", 403);
   if (!env.TRADING_DB) return fail("database_unavailable", 503);
   if (!request.headers.get("Content-Type")?.toLowerCase().includes("application/json")) return fail("json_required", 415);
