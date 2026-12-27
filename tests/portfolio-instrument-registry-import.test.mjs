@@ -4,9 +4,9 @@ import { assetClassForIsin, buildInstrumentRegistryPlan } from "../functions/_sh
 import { onRequestGet, onRequestPost } from "../functions/api/portfolio/instrument-registry-import.js";
 
 const sample = [
- {isin:"INE947N01017",instrument_name:"AEQUS LIMITED",nse_symbol:"AEQUS"},
- {isin:"INF204KB14I2",instrument_name:"NIP ETF NIFTY50 BEES",nse_symbol:"NIFTYBEES"},
- {isin:"INE0GGX23010",instrument_name:"POWERGRID INFR-InvIT",nse_symbol:null}
+ {isin:"INE947N01017",instrument_name:"AEQUS LIMITED",nse_symbol:"AEQUS",quantity:3},
+ {isin:"INF204KB14I2",instrument_name:"NIP ETF NIFTY50 BEES",nse_symbol:"NIFTYBEES",quantity:60},
+ {isin:"INE0GGX23010",instrument_name:"POWERGRID INFR-InvIT",nse_symbol:null,quantity:50}
 ];
 function request(method="GET",body=null,origin="https://trading.example"){
  return new Request("https://trading.example/api/portfolio/instrument-registry-import",{method,headers:{Origin:origin,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
