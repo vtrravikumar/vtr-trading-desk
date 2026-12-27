@@ -54,8 +54,10 @@ export function parseJewelleryWorkbook(bytes) {
   const items = [];
   const counts = { diamond: 0, gold: 0, silver: 0, physical: 0, digital: 0 };
   const totals = {
-    purchaseInrEquivalent: { diamond: 0, gold: 0, silver: 0 },
-    recordedWeightG: { diamond: 0, gold: 0, silver: 0 },
+    physicalPurchaseInrEquivalent: { diamond: 0, gold: 0, silver: 0 },
+    digitalPurchaseInrEquivalent: { diamond: 0, gold: 0, silver: 0 },
+    physicalRecordedWeightG: { diamond: 0, gold: 0, silver: 0 },
+    digitalRecordedWeightG: { diamond: 0, gold: 0, silver: 0 },
     diamondCarat: 0,
     aedPurchase: 0,
     aedRows: 0
@@ -122,8 +124,8 @@ export function parseJewelleryWorkbook(bytes) {
       items.push(item);
       counts[config.subtype]++;
       counts[digital ? "digital" : "physical"]++;
-      if (historicalInrEquivalent != null) totals.purchaseInrEquivalent[config.subtype] += historicalInrEquivalent;
-      if (recordedWeight != null) totals.recordedWeightG[config.subtype] += recordedWeight;
+      if (historicalInrEquivalent != null) totals[digital ? "digitalPurchaseInrEquivalent" : "physicalPurchaseInrEquivalent"][config.subtype] += historicalInrEquivalent;
+      if (recordedWeight != null) totals[digital ? "digitalRecordedWeightG" : "physicalRecordedWeightG"][config.subtype] += recordedWeight;
       if (stoneCarat != null) totals.diamondCarat += stoneCarat;
       if (purchaseCurrency === "AED") { totals.aedPurchase += purchaseAmount; totals.aedRows++; }
     }
@@ -137,9 +139,9 @@ export function parseJewelleryWorkbook(bytes) {
     silver: numeric(summaryRows?.[29]?.[4])
   };
   const summaryDifference = {
-    diamond: Number((totals.purchaseInrEquivalent.diamond - (summary.diamond || 0)).toFixed(2)),
-    gold: Number((totals.purchaseInrEquivalent.gold - (summary.gold || 0)).toFixed(2)),
-    silver: Number((totals.purchaseInrEquivalent.silver - (summary.silver || 0)).toFixed(2))
+    diamond: Number((totals.physicalPurchaseInrEquivalent.diamond - (summary.diamond || 0)).toFixed(2)),
+    gold: Number((totals.physicalPurchaseInrEquivalent.gold - (summary.gold || 0)).toFixed(2)),
+    silver: Number((totals.physicalPurchaseInrEquivalent.silver - (summary.silver || 0)).toFixed(2))
   };
   if (Math.abs(summaryDifference.silver) > 0.02) exceptions.push({ code: "silver_summary_mismatch", differenceInr: summaryDifference.silver });
   if (items.length !== 48 || exchangedCount !== 17) exceptions.push({ code: "source_row_count_unexpected", currentRows: items.length, exchangedRows: exchangedCount });
