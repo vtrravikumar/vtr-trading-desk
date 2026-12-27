@@ -17,6 +17,20 @@
 <div class="card"><div class="label">Diamond items</div><div class="value" id="diamond-count">—</div><div class="sub">Stone and setting kept separate</div></div>
 <div class="card"><div class="label">Needs review</div><div class="value" id="review-count">—</div><div class="sub">Unresolved source facts</div></div>
 </section>
+<section class="section card" aria-label="Import jewellery workbook">
+<div class="head"><h2>Import household workbook</h2><span class="status">Production import</span></div>
+<p class="muted">Upload the latest Jewellery Details workbook. Review the row counts and reconciliation first; commit is a separate action. Exchanged items and the Summary snapshot are excluded from active holdings.</p>
+<div class="toolbar" style="align-items:center;margin-top:12px">
+<input id="jewellery-workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+<button id="review-workbook" type="button">Review workbook</button>
+</div>
+<pre id="workbook-review" class="notice" style="white-space:pre-wrap;display:none"></pre>
+<label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;color:var(--muted);font-size:12px">
+<input id="confirm-workbook" type="checkbox" disabled>
+I have reviewed the counts and reconciliation exceptions and approve importing these 48 source rows into Production.
+</label>
+<div class="toolbar" style="margin-top:12px"><button id="commit-workbook" type="button" disabled>Import to Production</button></div>
+</section>
 <section class="section"><div class="head"><h2>Items</h2><div class="toolbar" id="filters"><button class="active" data-filter="all">All</button><button data-filter="gold">Gold</button><button data-filter="silver">Silver</button><button data-filter="diamond">Diamond</button></div></div>
 <div class="table-wrap"><table><thead><tr><th>Item</th><th>Type / purity</th><th class="right">Weight / carat</th><th class="right">Historical cost</th><th class="right">Market estimate</th><th class="right">Realisable estimate</th><th>Review / source</th></tr></thead><tbody id="items"><tr><td colspan="7" class="empty">Loading jewellery register…</td></tr></tbody></table></div></section>
 <div class="notice" id="notice">Loading authenticated asset data…</div>
@@ -31,5 +45,42 @@ function render(){const rows=allItems.filter(x=>filter==="all"||x.subtype===filt
 body.innerHTML=rows.map(x=>'<tr><td><strong>'+esc(x.label)+'</strong>'+(x.brand?'<div class="muted">'+esc(x.brand)+'</div>':'')+(x.description?'<div class="muted">'+esc(x.description)+'</div>':'')+'</td><td>'+esc(x.metalType||x.subtype)+'<div class="muted">'+esc(x.recordedPurity||((x.metalKarat!=null)?x.metalKarat+"K":(x.silverFineness!=null?x.silverFineness:"Purity unknown")))+'</div></td><td class="right">'+esc(weight(x))+'</td><td class="right">'+esc(money(x.purchaseAmount,x.purchaseCurrency))+'</td><td class="right">'+esc(money(x.marketValue,"INR"))+'<div class="muted">'+esc(x.marketAsOf||"No valuation")+'</div></td><td class="right">'+esc(money(x.realisableValue,"INR"))+'<div class="muted">'+esc(x.realisableAsOf||"Not assessed")+'</div></td><td>'+esc(x.reviewStatus)+'<div class="muted">'+esc(x.source.sheet)+" · row "+esc(x.source.row)+'</div></td></tr>').join("");}
 document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>x.classList.toggle("active",x===b));render();});
 async function load(){try{const response=await fetch("/api/assets/jewellery",{headers:{Accept:"application/json"}});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load jewellery");allItems=data.items||[];document.getElementById("gold-count").textContent=data.totals?.gold??0;document.getElementById("silver-count").textContent=data.totals?.silver??0;document.getElementById("diamond-count").textContent=data.totals?.diamond??0;document.getElementById("review-count").textContent=data.totals?.needsReview??0;document.getElementById("notice").textContent=data.status==="empty"?"No jewellery records have been imported yet. The source workbook is awaiting reconciliation and import.":data.totals.needsReview+" records need review. Historical exchanged items are excluded from active holdings.";render();}catch(error){document.getElementById("items").innerHTML='<tr><td colspan="7" class="empty">Jewellery data is not available. Please sign in through Cloudflare Access and reload.</td></tr>';document.getElementById("notice").textContent="The register could not load authenticated asset data. No sensitive details are shown.";}}
+let reviewedWorkbook=null,reviewedFingerprint=null;
+const reviewButton=document.getElementById("review-workbook");
+const commitButton=document.getElementById("commit-workbook");
+const confirmBox=document.getElementById("confirm-workbook");
+const reviewOutput=document.getElementById("workbook-review");
+const workbookInput=document.getElementById("jewellery-workbook");
+function showWorkbookResult(value){reviewOutput.style.display="block";reviewOutput.textContent=JSON.stringify(value,null,2);}
+workbookInput.addEventListener("change",()=>{reviewedWorkbook=null;reviewedFingerprint=null;confirmBox.checked=false;confirmBox.disabled=true;commitButton.disabled=true;reviewOutput.style.display="none";});
+reviewButton.addEventListener("click",async()=>{
+  const file=workbookInput.files?.[0];
+  if(!file){showWorkbookResult({error:"Choose the Jewellery Details .xlsx workbook first."});return;}
+  reviewedWorkbook=null;reviewedFingerprint=null;confirmBox.checked=false;confirmBox.disabled=true;commitButton.disabled=true;
+  reviewButton.disabled=true;reviewButton.textContent="Reviewing…";
+  try{
+    const form=new FormData();form.append("workbook",file);form.append("action","review");
+    const response=await fetch("/api/assets/jewellery/import",{method:"POST",body:form,credentials:"same-origin"});
+    const result=await response.json();showWorkbookResult(result);
+    if(!response.ok)throw new Error(result.error||"Workbook review failed");
+    reviewedWorkbook=file;reviewedFingerprint=result.sourceFingerprint;confirmBox.disabled=false;
+  }catch(error){showWorkbookResult({error:error.message||"Workbook review failed"});}
+  finally{reviewButton.disabled=false;reviewButton.textContent="Review workbook";}
+});
+confirmBox.addEventListener("change",()=>{commitButton.disabled=!(confirmBox.checked&&reviewedWorkbook&&reviewedFingerprint);});
+commitButton.addEventListener("click",async()=>{
+  if(!confirmBox.checked||!reviewedWorkbook||!reviewedFingerprint)return;
+  commitButton.disabled=true;commitButton.textContent="Importing…";
+  try{
+    const form=new FormData();form.append("workbook",reviewedWorkbook);form.append("action","commit");
+    form.append("expectedSha256",reviewedFingerprint);form.append("confirmImport","IMPORT_JEWELLERY_TO_PRODUCTION");
+    const response=await fetch("/api/assets/jewellery/import",{method:"POST",body:form,credentials:"same-origin"});
+    const result=await response.json();showWorkbookResult(result);
+    if(!response.ok)throw new Error(result.error||"Production import failed");
+    reviewedWorkbook=null;reviewedFingerprint=null;confirmBox.checked=false;confirmBox.disabled=true;
+    await load();
+  }catch(error){showWorkbookResult({error:error.message||"Production import failed"});}
+  finally{commitButton.textContent="Import to Production";}
+});
 load();
 </script></body></html>
