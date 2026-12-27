@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import * as XLSX from "xlsx";
+import * as XLSX from "@stackline/xlsx";
 import { parseJewelleryWorkbook } from "../functions/lib/jewellery-workbook-parser.js";
 import { onRequest } from "../functions/api/assets/jewellery/import.js";
 
