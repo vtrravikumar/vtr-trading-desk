@@ -75,11 +75,18 @@ commitButton.addEventListener("click",async()=>{
     const form=new FormData();form.append("workbook",reviewedWorkbook);form.append("action","commit");
     form.append("expectedSha256",reviewedFingerprint);form.append("confirmImport","IMPORT_JEWELLERY_TO_PRODUCTION");
     const response=await fetch("/api/assets/jewellery/import",{method:"POST",body:form,credentials:"same-origin"});
-    const result=await response.json();showWorkbookResult(result);
+    const result=await response.json();
+    showWorkbookResult(result);
     if(!response.ok)throw new Error(result.error||"Production import failed");
     reviewedWorkbook=null;reviewedFingerprint=null;confirmBox.checked=false;confirmBox.disabled=true;
     await load();
-  }catch(error){showWorkbookResult({error:error.message||"Production import failed"});}
+  }catch(error){
+    // Preserve the server's full JSON response (including batchId and diagnostic fields).
+    // Only display a client-side error when no HTTP response was received or parsed.
+    if(!reviewOutput.textContent || !reviewOutput.textContent.trim()) {
+      showWorkbookResult({error:error.message||"Production import failed"});
+    }
+  }
   finally{commitButton.textContent="Import to Production";}
 });
 load();
