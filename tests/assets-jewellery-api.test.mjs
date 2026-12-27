@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { onRequest, onRequestGet } from "../functions/api/assets/jewellery.js";
+import { encryptSensitiveField } from "../functions/lib/field-encryption.js";
+import { buildAssetEncryptionOptions } from "../functions/lib/asset-key-provider.js";
+
+function makeDb(countRows = [], itemRows = []) {
+  return {
+    prepare(sql) {
+      return {
+        sql,
+        async all() {
+          return { results: sql.includes("GROUP BY j.subtype") ? countRows : itemRows };
+        }
+      };
+    }
+  };
+}
+
+function env(db, key = randomBytes(32).toString("base64")) {
+  return { APP_ENV: "preview", ASSET_KEK_V1: key, TRADING_DB: db };
+}
+
+const identity = { identity: { email: "owner@example.test" } };
+
+test("jewellery API requires authenticated owner identity", async () => {
+  const response = await onRequestGet({ env: { TRADING_DB: makeDb() } });
+  assert.equal(response.status, 401);
+});
+
+test("jewellery API reports an empty register without inventing values", async () => {
+  const response = await onRequestGet({ env: env(makeDb()), data: identity });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.status, "empty");
+  assert.deepEqual(body.items, []);
+  assert.deepEqual(body.totals, { gold: 0, silver: 0, diamond: 0, total: 0, needsReview: 0 });
+});
+
+test("jewellery API decrypts item labels server-side and returns separate valuation fields", async () => {
+  const key = randomBytes(32).toString("base64");
+  const id = "jwl_opaque_001";
+  const options = buildAssetEncryptionOptions(
+    { APP_ENV: "preview", ASSET_KEK_V1: key },
+    { entityType: "jewellery_item", entityId: id, fieldName: "display_label" }
+  );
+  const envelope = await encryptSensitiveField("22K gold chain", options);
+  const counts = [{ subtype: "gold", review_status: "needs_review", item_count: 1, purchase_amount_total: 45000 }];
+  const rows = [{
+    jewellery_item_id: id, asset_id: "ast_opaque_001", subtype: "gold", physicality: "physical",
+    display_label_envelope: JSON.stringify(envelope), description_envelope: null,
+    gross_weight_g: 12.5, net_metal_weight_g: null, metal_type: "gold", metal_karat: 22,
+    silver_fineness: null, stone_carat: null, diamond_colour: null, diamond_clarity: null,
+    diamond_cut: null, recorded_purity: "22K", purchase_amount: 45000, purchase_currency: "INR",
+    purchase_date: "2024-01-01", historical_fx_rate: null, historical_inr_equivalent: 45000,
+    source_sheet: "Gold", source_row_number: 2, review_status: "needs_review",
+    quality_flags_json: '["net_weight_missing"]', market_value: 52000, market_as_of: "2026-01-03",
+    realisable_value: null, realisable_as_of: null
+  }];
+  const response = await onRequestGet({
+    env: env(makeDb(counts, rows), key), data: identity
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.totals.gold, 1);
+  assert.equal(body.totals.needsReview, 1);
+  assert.equal(body.items[0].label, "22K gold chain");
+  assert.equal(body.items[0].grossWeightG, 12.5);
+  assert.equal(body.items[0].netMetalWeightG, null);
+  assert.equal(body.items[0].marketValue, 52000);
+  assert.equal(body.items[0].realisableValue, null);
+  assert.equal(JSON.stringify(body).includes(envelope.ciphertext), false);
+});
+
+test("jewellery API fails closed when an encrypted label cannot be decrypted", async () => {
+  const rows = [{
+    jewellery_item_id: "jwl_opaque_002", subtype: "silver", source_row_number: 3,
+    display_label_envelope: JSON.stringify({ algorithm: "AES-256-GCM" }),
+    description_envelope: null, quality_flags_json: "[]"
+  }];
+  const response = await onRequestGet({
+    env: env(makeDb([{ subtype: "silver", review_status: "accepted", item_count: 1 }], rows)),
+    data: identity
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "jewellery_data_unavailable" });
+});
+
+test("jewellery API is read-only", async () => {
+  const response = await onRequest({
+    request: new Request("https://example.test/api/assets/jewellery", { method: "POST" }),
+    env: env(makeDb()), data: identity
+  });
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "GET");
+});
