@@ -109,7 +109,7 @@ export function parseJewelleryWorkbook(bytes) {
         physicality: digital ? "digital" : "physical",
         label: name, description, brand,
         recordedWeightG: recordedWeight,
-        weightBasis: recordedWeight == null ? null : "unspecified",
+        weightBasis: "unspecified",
         metalType: config.subtype === "diamond" ? "gold" : config.subtype,
         metalKarat: metalKarat,
         silverFineness: null,
