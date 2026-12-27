@@ -131,18 +131,22 @@ export async function onRequestPost({ request, env, data }) {
       const statements = [];
       for (const item of chunk) {
       const seed = `${fingerprint}:${item.sourceSheet}:${item.sourceRowNumber}`;
+      failureStage = "prepare_ids";
       const assetId = await stableId(`${seed}:asset`);
       const jewelleryItemId = await stableId(`${seed}:jewellery`);
       const importRowId = await stableId(`${seed}:import-row`);
       const eventId = await stableId(`${seed}:event`);
+      failureStage = "encrypt_fields";
       const [labelEnvelope, descriptionEnvelope, brandEnvelope, sourceEnvelope] = await Promise.all([
         encryptField(env, "jewellery_item", jewelleryItemId, "display_label", item.label),
         encryptField(env, "jewellery_item", jewelleryItemId, "description", item.description),
         encryptField(env, "jewellery_item", jewelleryItemId, "brand", item.brand),
         encryptField(env, "asset_import_row", importRowId, "source_payload", JSON.stringify(item.sourcePayload))
       ]);
+      failureStage = "fingerprint_source_row";
       const rowFingerprint = await sha256(new TextEncoder().encode(JSON.stringify(item.sourcePayload)));
       const flags = [...item.qualityFlags];
+      failureStage = "prepare_d1_statements";
       statements.push(
         db.prepare(`INSERT OR IGNORE INTO household_assets
           (asset_id, module, asset_class, lifecycle_status, source_type, source_reference)

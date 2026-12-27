@@ -149,6 +149,6 @@ test("production import classifies an invalid encryption key without exposing ke
   });
   assert.equal(response.status, 503);
   const body = await response.json();
-  assert.deepEqual(body.diagnostic, { stage: "prepare_chunk_1", code: "encryption_key_invalid_length" });
+  assert.deepEqual(body.diagnostic, { stage: "encrypt_fields", code: "encryption_key_invalid_length" });
   assert.equal(JSON.stringify(body).includes(Buffer.alloc(16, 7).toString("base64")), false);
 });
