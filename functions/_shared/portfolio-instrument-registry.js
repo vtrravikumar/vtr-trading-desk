@@ -20,6 +20,7 @@ export function buildInstrumentRegistryPlan(positions) {
     if (!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(isin)) throw new Error("invalid_position_isin");
     if (seen.has(isin)) throw new Error("duplicate_position_isin");
     seen.add(isin);
+    if (!Number.isFinite(Number(position.quantity)) || Number(position.quantity) <= 0) throw new Error("invalid_position_quantity");
     const symbol = resolveNseSymbol({ ...position, isin });
     if (!symbol) throw new Error("unresolved_nse_symbol");
     return {
