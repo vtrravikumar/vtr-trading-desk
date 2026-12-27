@@ -26,7 +26,7 @@ function makeDb({instrument=true,transactions=[],opening=null,rejectAtomicSell=f
 }
 const body={instrumentId:"i1",tradeTimestamp:"2026-12-25T10:00:00+05:30",side:"buy",quantity:10,unitPrice:100,charges:20,idempotencyKey:"buy-order-001"};
 const req=(payload=body,origin="https://preview.example")=>new Request("https://preview.example/api/portfolio/transactions",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(payload)});
-const ctx=(database,overrides={})=>({request:req(),env:{APP_ENV:"preview",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
+const ctx=(database,overrides={})=>({request:req(),env:{APP_ENV:"preview",OWNER_EMAIL:"owner@example.test",ENABLE_INVESTMENT_LEDGER:"true",ENABLE_PRODUCTION_LEDGER_WRITES:"false",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
 
 test("transaction append requires Preview, identity and same-origin",async()=>{
  const database=makeDb();
@@ -132,4 +132,25 @@ test("sell is rejected when the atomic insert guard sees a concurrent quantity c
  assert.equal(response.status,409);
  assert.equal(result.error,"insufficient_quantity");
  assert.equal(database.writes.length,1);
+});
+
+test("Production transaction writes remain disabled unless the deployment flag is explicitly enabled",async()=>{
+ const database=makeDb();
+ const productionEnv={APP_ENV:"production",OWNER_EMAIL:"owner@example.test",ENABLE_INVESTMENT_LEDGER:"true",ENABLE_PRODUCTION_LEDGER_WRITES:"false",TRADING_DB:database};
+ const disabled=await onRequestPost(ctx(database,{env:productionEnv}));
+ assert.equal(disabled.status,403);
+ assert.equal((await disabled.json()).error,"portfolio_ledger_writes_disabled");
+ assert.equal(database.writes.length,0);
+ const enabled=await onRequestPost(ctx(database,{env:{...productionEnv,ENABLE_PRODUCTION_LEDGER_WRITES:"true"}}));
+ assert.equal(enabled.status,201);
+ assert.equal(database.writes.length,1);
+});
+
+test("Production transaction writes require the configured owner identity and ledger capability",async()=>{
+ const database=makeDb();
+ const base={APP_ENV:"production",OWNER_EMAIL:"owner@example.test",ENABLE_INVESTMENT_LEDGER:"true",ENABLE_PRODUCTION_LEDGER_WRITES:"true",TRADING_DB:database};
+ assert.equal((await onRequestPost(ctx(database,{env:{...base,OWNER_EMAIL:"other@example.test"}}))).status,403);
+ assert.equal((await onRequestPost(ctx(database,{env:{...base,ENABLE_INVESTMENT_LEDGER:"false"}}))).status,403);
+ assert.equal((await onRequestPost(ctx(database,{env:{...base,APP_ENV:"unknown"}}))).status,403);
+ assert.equal(database.writes.length,0);
 });
