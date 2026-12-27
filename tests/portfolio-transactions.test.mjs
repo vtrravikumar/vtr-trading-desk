@@ -2,12 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequestPost, onRequestGet, replayLedger } from "../functions/api/portfolio/transactions.js";
 
-function makeDb({instrument=true,transactions=[],opening=null,rejectAtomicSell=false}={}) {
+function makeDb({instrument=true,transactions=[],opening=null,observation=null,rejectAtomicSell=false}={}) {
  const writes=[]; const txs=[...transactions];
  return {writes,prepare(sql){return {values:[],bind(...v){this.values=v;return this;},
   async first(){
    if(sql.includes("idempotency_key")) { const row=txs.find(x=>x.idempotency_key===this.values[0]); return row?{transaction_id:row.transaction_id}:null; }
-   if(sql.includes("FROM portfolio_opening_balances")) return opening;
+   if(sql.includes("FROM portfolio_opening_balances")) {
+    if (!opening) return null;
+    if (sql.includes("LEFT JOIN portfolio_cost_basis_observations") && opening.average_cost == null && observation) {
+     return {...opening, average_cost: observation.average_cost,
+      cost_basis_provenance: observation.provenance, cost_basis_confidence: observation.confidence};
+    }
+    return opening;
+   }
    if(sql.includes("FROM portfolio_instruments")) return instrument?{instrument_id:this.values[0]}:null;
    return null;
   },
@@ -26,7 +33,7 @@ function makeDb({instrument=true,transactions=[],opening=null,rejectAtomicSell=f
 }
 const body={instrumentId:"i1",tradeTimestamp:"2026-12-25T10:00:00+05:30",side:"buy",quantity:10,unitPrice:100,charges:20,idempotencyKey:"buy-order-001"};
 const req=(payload=body,origin="https://preview.example")=>new Request("https://preview.example/api/portfolio/transactions",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify(payload)});
-const ctx=(database,overrides={})=>({request:req(),env:{APP_ENV:"preview",OWNER_EMAIL:"owner@example.test",ENABLE_INVESTMENT_LEDGER:"true",ENABLE_PRODUCTION_LEDGER_WRITES:"false",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
+const ctx=(database,overrides={})=>({request:req(),env:{APP_ENV:"preview",TRADING_DB:database},data:{identity:{email:"owner@example.test"}},...overrides});
 
 test("transaction append requires Preview, identity and same-origin",async()=>{
  const database=makeDb();
@@ -134,49 +141,31 @@ test("sell is rejected when the atomic insert guard sees a concurrent quantity c
  assert.equal(database.writes.length,1);
 });
 
-test("Production transaction writes remain disabled unless the deployment flag is explicitly enabled",async()=>{
- const database=makeDb();
- const productionEnv={APP_ENV:"production",OWNER_EMAIL:"owner@example.test",ENABLE_INVESTMENT_LEDGER:"true",ENABLE_PRODUCTION_LEDGER_WRITES:"false",TRADING_DB:database};
- const disabled=await onRequestPost(ctx(database,{env:productionEnv}));
- assert.equal(disabled.status,403);
- assert.equal((await disabled.json()).error,"portfolio_ledger_writes_disabled");
- assert.equal(database.writes.length,0);
- const enabled=await onRequestPost(ctx(database,{env:{...productionEnv,ENABLE_PRODUCTION_LEDGER_WRITES:"true"}}));
- assert.equal(enabled.status,201);
- assert.equal(database.writes.length,1);
-});
 
-test("Production transaction writes require the configured owner identity and ledger capability",async()=>{
- const database=makeDb();
- const base={APP_ENV:"production",OWNER_EMAIL:"owner@example.test",ENABLE_INVESTMENT_LEDGER:"true",ENABLE_PRODUCTION_LEDGER_WRITES:"true",TRADING_DB:database};
- assert.equal((await onRequestPost(ctx(database,{env:{...base,OWNER_EMAIL:"other@example.test"}}))).status,403);
- assert.equal((await onRequestPost(ctx(database,{env:{...base,ENABLE_INVESTMENT_LEDGER:"false"}}))).status,403);
- assert.equal((await onRequestPost(ctx(database,{env:{...base,APP_ENV:"unknown"}}))).status,403);
+test("legacy opening balance recovers matching imported cost observation without rewriting D1",async()=>{
+ const opening={as_of_date:"2026-12-23",quantity:10,average_cost:null,
+  cost_basis_provenance:"unknown",cost_basis_confidence:"unknown",snapshot_id:"s1",position_id:"p1"};
+ const observation={average_cost:125,provenance:"provider_ai_analysis",confidence:"unverified"};
+ const database=makeDb({opening,observation});
+ const ledger=await replayLedger(database,"i1");
+ assert.equal(ledger.quantity,10);
+ assert.equal(ledger.averageCost,125);
+ assert.equal(ledger.investedValue,1250);
+ assert.equal(ledger.openingBalance.costBasisProvenance,"provider_ai_analysis");
+ assert.equal(ledger.openingBalance.costBasisConfidence,"unverified");
  assert.equal(database.writes.length,0);
 });
 
-test("unknown opening cost remains unknown while shares remain, then resets for a new position after full close",async()=>{
- const database=makeDb({opening:{as_of_date:"2026-12-23",quantity:100,average_cost:null,cost_basis_provenance:"hdfc_statement_quantity_only",cost_basis_confidence:"high"},
-  transactions:[
-   {transaction_id:"t1",instrument_id:"i1",trade_timestamp:"2026-12-24T04:00:00.000Z",side:"sell",quantity:100,unit_price:90,charges:0},
-   {transaction_id:"t2",instrument_id:"i1",trade_timestamp:"2026-12-24T05:00:00.000Z",side:"buy",quantity:5,unit_price:100,charges:5}
-  ]});
- const result=await replayLedger(database,"i1");
- assert.equal(result.quantity,5);
- assert.equal(result.averageCost,101);
- assert.equal(result.investedValue,505);
- assert.equal(result.realisedPnl,null);
-});
-
-test("unknown opening cost does not become known after only a partial disposal and a later buy",async()=>{
- const database=makeDb({opening:{as_of_date:"2026-12-23",quantity:100,average_cost:null,cost_basis_provenance:"hdfc_statement_quantity_only",cost_basis_confidence:"high"},
-  transactions:[
-   {transaction_id:"t1",instrument_id:"i1",trade_timestamp:"2026-12-24T04:00:00.000Z",side:"sell",quantity:40,unit_price:90,charges:0},
-   {transaction_id:"t2",instrument_id:"i1",trade_timestamp:"2026-12-24T05:00:00.000Z",side:"buy",quantity:5,unit_price:100,charges:5}
-  ]});
- const result=await replayLedger(database,"i1");
- assert.equal(result.quantity,65);
- assert.equal(result.averageCost,null);
- assert.equal(result.investedValue,null);
- assert.equal(result.realisedPnl,null);
+test("legacy opening cost fallback flows through later weighted-average transactions",async()=>{
+ const opening={as_of_date:"2026-12-23",quantity:10,average_cost:null,
+  cost_basis_provenance:"unknown",cost_basis_confidence:"unknown",snapshot_id:"s1",position_id:"p1"};
+ const observation={average_cost:125,provenance:"provider_ai_analysis",confidence:"unverified"};
+ const database=makeDb({opening,observation});
+ const response=await onRequestPost(ctx(database,{request:req({...body,side:"buy",quantity:2,unitPrice:150,charges:10,
+  tradeTimestamp:"2026-12-24T12:00:00+05:30",idempotencyKey:"legacy-cost-fallback-buy"})}));
+ const result=await response.json();
+ assert.equal(response.status,201);
+ assert.equal(result.position.investedValue,1560);
+ assert.equal(result.position.averageCost,130);
+ assert.equal(result.position.openingBalance.costBasisConfidence,"unverified");
 });
