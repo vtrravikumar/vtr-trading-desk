@@ -54,7 +54,7 @@ test("Production registry import requires owner, same-origin and exact confirmat
  const origin=await onRequestPost({request:request("POST",body,"https://evil.example"),env:base,data:{identity:{email:"owner@example.test"}}});
  assert.equal(origin.status,403);
  const confirm=await onRequestPost({request:request("POST",{...body,confirmation:"yes"}),env:base,data:{identity:{email:"owner@example.test"}}});
- assert.equal(confirm.status,400);
+ assert.equal(confirm.status,403);
 });
 
 test("dry-run reports mappings and never writes to D1",async()=>{
@@ -69,4 +69,13 @@ test("dry-run reports mappings and never writes to D1",async()=>{
  assert.equal(body.unresolved.length,0);
  assert.equal(body.costBasisPolicy,"not_imported_from_unverified_ai_analysis");
  assert.equal(db.calls.some(x=>x.kind==="batch"||x.kind==="run"),false);
+});
+
+
+test("one-time Production import window stays closed even if deployment flag remains true",async()=>{
+ const db={prepare(){throw new Error("D1 must not be queried after import window closes");},batch(){throw new Error("D1 must not be written after import window closes");}};
+ const env={APP_ENV:"production",OWNER_EMAIL:"owner@example.test",ENABLE_INVESTMENT_LEDGER:"true",ENABLE_PRODUCTION_INSTRUMENT_REGISTRY_IMPORT:"true",TRADING_DB:db};
+ const response=await onRequestPost({request:request("POST",{snapshotId:"s1",expectedHoldingCount:19,confirmation:"REGISTER_CANONICAL_INSTRUMENTS"}),env,data:{identity:{email:"owner@example.test"}}});
+ assert.equal(response.status,403);
+ assert.equal((await response.json()).error,"production_instrument_registry_import_disabled");
 });

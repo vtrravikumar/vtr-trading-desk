@@ -2,6 +2,8 @@ import { buildInstrumentRegistryPlan } from "../../_shared/portfolio-instrument-
 
 const fail = (error, status) => Response.json({ error }, { status });
 const POWERGRID_INVIT_ISIN = "INE0GGX23010";
+// Closed immediately after the owner-approved one-time Production import.
+const PRODUCTION_INSTRUMENT_REGISTRY_IMPORT_WINDOW_OPEN = false;
 
 async function loadLatestStatement(db, snapshotId) {
   const snapshot = snapshotId
@@ -72,7 +74,8 @@ export async function onRequestPost({ request, env, data }) {
   if (!data?.identity?.email) return fail("authentication_required", 401);
   if (request.headers.get("Origin") !== new URL(request.url).origin) return fail("same_origin_required", 403);
   if (!env.TRADING_DB) return fail("database_unavailable", 503);
-  if (env.APP_ENV !== "production" ||
+  if (!PRODUCTION_INSTRUMENT_REGISTRY_IMPORT_WINDOW_OPEN ||
+      env.APP_ENV !== "production" ||
       env.ENABLE_INVESTMENT_LEDGER !== "true" ||
       env.ENABLE_PRODUCTION_INSTRUMENT_REGISTRY_IMPORT !== "true" ||
       String(data.identity.email).trim().toLowerCase() !== String(env.OWNER_EMAIL || "").trim().toLowerCase()) {
