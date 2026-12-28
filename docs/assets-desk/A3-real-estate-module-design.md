@@ -2,7 +2,7 @@
 
 - **Status:** Design baseline for owner review
 - **Date:** 2026-12-28
-- **Scope:** Ozone Greens property record, historical cost and operating-expense model. No D1 migration, Production write, workbook data import or valuation is authorised by this document.
+- **Scope:** Ozone Greens property record, historical cost and operating-expense model. A schema migration is included in the design PR but is not applied to Production. No Production data write, workbook import or valuation is authorised by this document.
 - **Source artifact:** Owner-supplied `Total Cost (3).xlsx`. The workbook itself and its personal/financial contents must not be committed to Git.
 
 ## 1. Objective
