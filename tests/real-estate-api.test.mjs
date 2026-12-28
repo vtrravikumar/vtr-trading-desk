@@ -19,7 +19,7 @@ function fakeDb({property=null,properties=[],expenses=[]}={}) {
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:[]};},
-   async first(){return sql.includes("FROM real_estate_properties WHERE")?property:sql.includes("FROM real_estate_expenses WHERE")?{expense_id:"expense-1"}:null;},
+   async first(){return sql.includes("FROM real_estate_properties WHERE")?property:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
