@@ -147,7 +147,7 @@ test("jewellery lifecycle returns a safe service error when field encryption fai
   });
   const response = await onJewelleryLifecyclePost({
     request,
-    env: { APP_ENV: "test", TRADING_DB: {}, ASSET_KEK_V1: "not-valid-base64" },
+    env: { APP_ENV: "preview", TRADING_DB: {}, ASSET_KEK_V1: "not-valid-base64" },
     data: identity
   });
   assert.equal(response.status, 503);
