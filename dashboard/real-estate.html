@@ -67,7 +67,7 @@ async function load(){
  $("evidence-property").innerHTML=propertyOptions;
  if(properties.some(p=>p.assetId===previousExpenseProperty)) $("expense-property").value=previousExpenseProperty;
  if(properties.some(p=>p.assetId===previousEvidenceProperty)) $("evidence-property").value=previousEvidenceProperty;
- $("expenses").innerHTML=expenses.length?expenses.map(e=>{const p=properties.find(x=>x.assetId===e.propertyAssetId);return '<tr><td>'+esc(p?.label||"Property")+'</td><td>'+esc(e.category.replaceAll("_"," "))+'<div class="muted">'+esc(e.periodLabel||[e.periodStart,e.periodEnd].filter(Boolean).join(" – ")||"Period not specified")+'</div></td><td>'+esc(e.invoiceDate||"—")+'</td><td class="right">'+esc(money(e.amount,e.currency))+'</td><td>'+esc(e.paymentStatus)+'</td><td>'+esc(e.consumption??"—")+(e.meterStart!=null?" · "+esc(e.meterStart)+" → "+esc(e.meterEnd):"")+'</td><td><span class="status">'+esc(e.reviewStatus)+'</span></td></tr>';}).join(""):'<tr><td colspan="7" class="muted">No expenses recorded yet.</td></tr>';
+ $("expenses").innerHTML=expenses.length?expenses.map(e=>{const p=properties.find(x=>x.assetId===e.propertyAssetId);return '<tr><td>'+esc(p?.label||"Property")+'</td><td>'+esc(e.category.replaceAll("_"," "))+'<div class="muted">'+esc(e.periodLabel||[e.periodStart,e.periodEnd].filter(Boolean).join(" – ")||"Period not specified")+'</div></td><td>'+esc(e.invoiceDate||"—")+'</td><td class="right">'+esc(money(e.amount,e.currency))+'</td><td><span class="status">'+esc(e.paymentStatus)+'</span><div class="payment-update" data-expense-id="'+esc(e.id)+'"><select aria-label="New payment status"><option value="paid">Paid</option><option value="partially_paid">Partially paid</option><option value="unpaid">Unpaid</option><option value="disputed">Disputed</option></select><input type="date" aria-label="Payment status effective date"><button type="button" data-payment-update>Update</button></div></td><td>'+esc(e.consumption??"—")+(e.meterStart!=null?" · "+esc(e.meterStart)+" → "+esc(e.meterEnd):"")+'</td><td><span class="status">'+esc(e.reviewStatus)+'</span></td></tr>';}).join(""):'<tr><td colspan="7" class="muted">No expenses recorded yet.</td></tr>';
 }
 $("property-form").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;
@@ -81,6 +81,19 @@ $("expense-form").addEventListener("submit",async e=>{
  try{const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Expense save failed");$("expense-message").textContent="Expense recorded and marked needs review.";f.reset();await load();}catch(err){$("expense-message").textContent="Unable to save expense: "+err.message;}finally{b.disabled=false;}
 });
 
+$("expenses").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-payment-update]");if(!button)return;
+ const row=button.closest("[data-expense-id]"),status=row.querySelector("select").value,effectiveDate=row.querySelector('input[type="date"]').value;
+ if(!effectiveDate){$("expense-message").textContent="Choose the effective date for this payment status.";return;}
+ button.disabled=true;
+ try{
+  const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"change_payment_status",expenseId:row.dataset.expenseId,paymentStatus:status,effectiveDate})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Payment status update failed");
+  $("expense-message").textContent="Payment status event recorded. The previous event remains in history.";
+  await load();
+ }catch(error){$("expense-message").textContent="Unable to update payment status: "+error.message;}
+ finally{button.disabled=false;}
+});
 $("evidence-property").addEventListener("change",loadPropertyEvidence);
 async function loadPropertyEvidence(){
  const assetId=$("evidence-property").value,box=$("evidence-list");
