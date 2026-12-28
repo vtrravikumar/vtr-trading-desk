@@ -127,7 +127,7 @@ export async function onRequestPost({request,env,data}) {
         env.TRADING_DB.prepare(`INSERT INTO asset_evidence_documents
           (document_id,asset_id,storage_object_key,filename_envelope,metadata_envelope,document_type,content_encryption_version,uploaded_at,uploaded_by,review_status)
           VALUES (?,NULL,?,?,?,?,?,?,?,'needs_review')`)
-          .bind(documentId,objectKey,filenameEnvelope,metadataEnvelope,documentType,"aes-256-gcm-dek-v1",now,"owner"),
+          .bind(documentId,objectKey,JSON.stringify(filenameEnvelope),JSON.stringify(metadataEnvelope),documentType,"aes-256-gcm-dek-v1",now,"owner"),
         ...assetIds.map(assetId=>env.TRADING_DB.prepare(`INSERT INTO asset_evidence_links
           (evidence_link_id,document_id,asset_id,relationship_type,created_at,created_by)
           VALUES (?,?,?,?,?,'owner')`).bind(id(),documentId,assetId,relationship,now)),
