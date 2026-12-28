@@ -191,13 +191,13 @@ test("property address and details are encrypted with field-bound context",async
 
 test("expense creation validates property and persists encrypted notes and provenance fields",async()=>{
  const db=fakeDb({property:{property_asset_id:"property-1"}});
- const r=await onRequestPost({request:request({action:"create_expense",propertyAssetId:"property-1",category:"electricity",costNature:"operating",periodStart:"2026-11-01",periodEnd:"2026-11-30",periodLabel:"Nov 2026",invoiceDate:"2026-12-02",amount:1750,paymentStatus:"paid",meterStart:1500,meterEnd:1630,consumption:130,unitRate:13.46,invoiceReference:"EB-123",notes:"Paid online"}),env:env(db),data:identity});
+ const r=await onRequestPost({request:request({action:"create_expense",propertyAssetId:"property-1",category:"electricity",costNature:"one_time",periodStart:"2026-11-01",periodEnd:"2026-11-30",periodLabel:"Nov 2026",invoiceDate:"2026-12-02",amount:1750,paymentStatus:"paid",meterStart:1500,meterEnd:1630,consumption:130,unitRate:13.46,invoiceReference:"EB-123",notes:"Paid online"}),env:env(db),data:identity});
  const d=await r.json();
  assert.equal(r.status,201);
  assert.equal(d.status,"created");
  const batch=db.calls[0].batch;
  assert.match(batch[0].sql,/INSERT INTO real_estate_expenses/);
- assert.equal(batch[0].args[3],"operating");
+ assert.equal(batch[0].args[3],"one_time");
  assert.ok(batch[0].args[6].includes("ciphertext"));
  assert.ok(batch[0].args[17].includes("ciphertext"));
  assert.ok(batch[0].args[18].includes("ciphertext"));
@@ -211,7 +211,7 @@ test("expense correction creates a superseding encrypted record and append-only 
  const periodEnvelope=JSON.stringify(await encryptSensitiveField("Nov 2026",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"period_label"})));
  const referenceEnvelope=JSON.stringify(await encryptSensitiveField("EB-OLD",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"invoice_reference"})));
  const notesEnvelope=JSON.stringify(await encryptSensitiveField("Original note",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"notes"})));
- const db=fakeDb({expenseRecord:{expense_id:originalId,property_asset_id:"property-1",expense_category:"electricity",
+ const db=fakeDb({expenseRecord:{expense_id:originalId,property_asset_id:"property-1",expense_category:"electricity",cost_nature:"capital_improvement",
   period_start:"2026-11-01",period_end:"2026-11-30",period_label_envelope:periodEnvelope,invoice_date:"2026-12-02",
   due_date:null,amount:1750,currency:"INR",payment_status:"paid",payment_date:"2026-12-05",meter_start:1500,meter_end:1630,
   consumption:130,unit_rate:13.46,invoice_reference_envelope:referenceEnvelope,notes_envelope:notesEnvelope}});
@@ -224,6 +224,7 @@ test("expense correction creates a superseding encrypted record and append-only 
  assert.equal(batch.length,4);
  assert.match(batch[0].sql,/INSERT INTO real_estate_expenses/);
  assert.match(batch[0].sql,/supersedes_expense_id/);
+ assert.equal(batch[0].args[3],"capital_improvement");
  assert.equal(batch[0].args[9],1850);
  assert.equal(batch[0].args[19],originalId);
  assert.ok(batch[0].args[6].includes("ciphertext"));
