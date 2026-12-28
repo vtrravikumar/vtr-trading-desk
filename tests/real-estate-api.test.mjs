@@ -68,6 +68,8 @@ test("property creation validates input and writes an asset and property atomica
  assert.equal(db.calls[0].batch[2].args[3],"2020-05-01");
  assert.equal(db.calls[0].batch[3].args[2],50);
  assert.equal(db.calls[0].batch[3].args[3],"2020-05-01");
+ assert.equal(db.calls[0].batch[2].args[5].startsWith("owner_confirmed:"),true);
+ assert.equal(db.calls[0].batch[3].args[5].startsWith("owner_confirmed:"),true);
  assert.ok(db.calls[0].batch[1].args[2].includes("ciphertext"));
 });
 
