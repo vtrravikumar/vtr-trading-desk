@@ -64,6 +64,25 @@ export async function onRequestGet({env,data}) {
         reviewStatus:row.review_status,expenseCount:Number(row.expense_count||0)
       });
     }
+    const componentRows=await env.TRADING_DB.prepare(`SELECT l.property_asset_id,l.component_category,l.relationship_type,
+      c.component_asset_id,c.display_label,c.details_envelope,c.acquisition_date,c.acquisition_cost,c.acquisition_currency,c.review_status
+      FROM real_estate_asset_links l JOIN real_estate_components c ON c.component_asset_id=l.component_asset_id
+      JOIN household_assets a ON a.asset_id=c.component_asset_id
+      WHERE a.lifecycle_status='active' ORDER BY c.created_at DESC`).all();
+    const componentsByProperty=new Map();
+    for(const row of componentRows.results||[]) {
+      const component={
+        assetId:row.component_asset_id,label:row.display_label,category:row.component_category,
+        relationshipType:row.relationship_type,
+        details:await decryptText(env,"real_estate_component",row.component_asset_id,"details",row.details_envelope),
+        acquisitionDate:row.acquisition_date,
+        acquisitionCost:row.acquisition_cost==null?null:Number(row.acquisition_cost),
+        acquisitionCurrency:row.acquisition_currency,reviewStatus:row.review_status
+      };
+      const list=componentsByProperty.get(row.property_asset_id)||[];
+      list.push(component);componentsByProperty.set(row.property_asset_id,list);
+    }
+    for(const property of properties) property.components=componentsByProperty.get(property.assetId)||[];
     const expenseRows=await env.TRADING_DB.prepare(`SELECT e.expense_id,e.property_asset_id,e.expense_category,e.period_start,e.period_end,
       e.period_label_envelope,e.invoice_date,e.due_date,e.amount,e.currency,
       COALESCE((SELECT ev.payment_status FROM real_estate_expense_events ev
@@ -134,6 +153,38 @@ export async function onRequestPost({request,env,data}) {
       ]);
       return json({status:"created",assetId,reviewStatus:"needs_review"},201);
     } catch { return fail("real_estate_property_create_failed",503); }
+  }
+  if(body.action==="create_component") {
+    const {propertyAssetId,label,category,details,acquisitionDate,acquisitionCost,acquisitionCurrency="INR"}=body;
+    const componentCategories=new Set(["electrical_fittings","furniture","appliance","other"]);
+    if(typeof propertyAssetId!=="string"||!propertyAssetId||propertyAssetId.length>80) return fail("invalid_property_id",400);
+    if(typeof label!=="string"||!label.trim()||label.trim().length>120) return fail("invalid_component_label",400);
+    if(!componentCategories.has(category)) return fail("invalid_component_category",400);
+    if(details!=null&&(typeof details!=="string"||details.length>2000)) return fail("invalid_component_details",400);
+    if(!validDate(acquisitionDate)) return fail("invalid_component_acquisition_date",400);
+    if(acquisitionCost!=null&&!validAmount(acquisitionCost)) return fail("invalid_component_acquisition_cost",400);
+    if(!currencies.has(acquisitionCurrency)) return fail("invalid_currency",400);
+    const componentAssetId=id(),now=new Date().toISOString();
+    try {
+      const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(propertyAssetId).first();
+      if(!property) return fail("property_not_found",404);
+      const detailsEnvelope=await encryptText(env,"real_estate_component",componentAssetId,"details",details);
+      await db.batch([
+        db.prepare("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES (?,'other',?,'manual')").bind(componentAssetId,category),
+        db.prepare(`INSERT INTO real_estate_components
+          (component_asset_id,display_label,component_category,details_envelope,acquisition_date,acquisition_cost,acquisition_currency,review_status)
+          VALUES (?,?,?,?,?,?,?,'needs_review')`)
+          .bind(componentAssetId,label.trim(),category,detailsEnvelope,acquisitionDate||null,acquisitionCost??null,acquisitionCurrency),
+        db.prepare(`INSERT INTO real_estate_asset_links
+          (property_asset_id,component_asset_id,component_category,relationship_type)
+          VALUES (?,?,?,'part_of_property')`).bind(propertyAssetId,componentAssetId,category),
+        db.prepare(`INSERT INTO asset_audit_events
+          (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
+          VALUES (?,'owner','real_estate_component_created','household_asset',?,'success',?,?)`)
+          .bind(id(),componentAssetId,now,JSON.stringify({propertyAssetId,category}))
+      ]);
+      return json({status:"created",componentAssetId,reviewStatus:"needs_review"},201);
+    } catch { return fail("real_estate_component_create_failed",503); }
   }
   if(body.action==="change_payment_status") {
     const {expenseId,paymentStatus,effectiveDate,notes}=body;
