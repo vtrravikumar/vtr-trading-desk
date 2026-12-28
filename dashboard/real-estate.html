@@ -21,7 +21,7 @@
 </div><div class="actions" style="margin-top:12px"><button class="primary" type="submit">Create property record</button><span class="muted">Created as needs review; no valuation is inferred.</span></div></form><div id="property-message" class="muted" aria-live="polite"></div>
 </div>
 <div class="card"><h2>Record an expense</h2>
-<form id="expense-form"><div class="fieldgrid">
+<form id="expense-form"><input type="hidden" name="correctionExpenseId"><div class="fieldgrid">
 <label class="field">Property<select name="propertyAssetId" id="expense-property" required><option value="">Select property</option></select></label>
 <label class="field">Category<select name="category"><option value="maintenance">Maintenance / CAM</option><option value="electricity">Electricity</option><option value="water">Water</option><option value="property_tax">Property tax</option><option value="insurance">Insurance</option><option value="repair">Repair</option><option value="other">Other</option></select></label>
 <label class="field">Billing period start<input name="periodStart" type="date"></label>
@@ -38,7 +38,7 @@
 <label class="field">Unit rate<input name="unitRate" type="number" min="0" step="0.0001"></label>
 <label class="field" style="grid-column:1/-1">Invoice reference<input name="invoiceReference" maxlength="300"></label>
 <label class="field" style="grid-column:1/-1">Notes<textarea name="notes" maxlength="4000"></textarea></label>
-</div><div class="actions" style="margin-top:12px"><button class="primary" type="submit">Save expense</button><span class="muted">Saved as needs review. Original records are not overwritten.</span></div></form><div id="expense-message" class="muted" aria-live="polite"></div>
+</div><div class="actions" style="margin-top:12px"><button class="primary" id="expense-submit" type="submit">Save expense</button><button id="cancel-expense-correction" type="button" hidden>Cancel correction</button><span class="muted">Saved as needs review. Corrections retain the original record.</span></div></form><div id="expense-message" class="muted" aria-live="polite"></div>
 </div></section>
 <section class="section card"><div class="head"><h2>Properties</h2><span class="status" id="property-count">Loading</span></div><div id="properties" class="grid"><p class="muted">Loading property records…</p></div></section>
 <section class="section card"><div class="head"><h2>Expense history</h2><span class="muted">Latest 500 records</span></div><div class="tablewrap"><table><thead><tr><th>Property</th><th>Category / period</th><th>Invoice date</th><th class="right">Amount</th><th>Payment</th><th>Meter / usage</th><th>Review</th></tr></thead><tbody id="expenses"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></section>
@@ -69,7 +69,7 @@ async function load(){
  $("evidence-property").innerHTML=propertyOptions;
  if(properties.some(p=>p.assetId===previousExpenseProperty)) $("expense-property").value=previousExpenseProperty;
  if(properties.some(p=>p.assetId===previousEvidenceProperty)) $("evidence-property").value=previousEvidenceProperty;
- $("expenses").innerHTML=expenses.length?expenses.map(e=>{const p=properties.find(x=>x.assetId===e.propertyAssetId);return '<tr><td>'+esc(p?.label||"Property")+'</td><td>'+esc(e.category.replaceAll("_"," "))+'<div class="muted">'+esc(e.periodLabel||[e.periodStart,e.periodEnd].filter(Boolean).join(" – ")||"Period not specified")+'</div></td><td>'+esc(e.invoiceDate||"—")+'</td><td class="right">'+esc(money(e.amount,e.currency))+'</td><td><span class="status">'+esc(e.paymentStatus)+'</span><div class="payment-update" data-expense-id="'+esc(e.id)+'"><select aria-label="New payment status"><option value="unknown" disabled '+(!e.paymentStatus||e.paymentStatus==="unknown"?"selected":"")+' >Choose status…</option><option value="paid" '+(e.paymentStatus==="paid"?"selected":"")+' >Paid</option><option value="partially_paid" '+(e.paymentStatus==="partially_paid"?"selected":"")+' >Partially paid</option><option value="unpaid" '+(e.paymentStatus==="unpaid"?"selected":"")+' >Unpaid</option><option value="disputed" '+(e.paymentStatus==="disputed"?"selected":"")+' >Disputed</option></select><input type="date" aria-label="Payment status effective date" value="'+esc(e.paymentDate||"")+'"><button type="button" data-payment-update>Update</button></div></td><td>'+esc(e.consumption??"—")+(e.meterStart!=null?" · "+esc(e.meterStart)+" → "+esc(e.meterEnd):"")+'</td><td><span class="status">'+esc(e.reviewStatus)+'</span></td></tr>';}).join(""):'<tr><td colspan="7" class="muted">No expenses recorded yet.</td></tr>';
+ $("expenses").innerHTML=expenses.length?expenses.map(e=>{const p=properties.find(x=>x.assetId===e.propertyAssetId);return '<tr><td>'+esc(p?.label||"Property")+'</td><td>'+esc(e.category.replaceAll("_"," "))+'<div class="muted">'+esc(e.periodLabel||[e.periodStart,e.periodEnd].filter(Boolean).join(" – ")||"Period not specified")+'</div></td><td>'+esc(e.invoiceDate||"—")+'</td><td class="right">'+esc(money(e.amount,e.currency))+'</td><td><span class="status">'+esc(e.paymentStatus)+'</span><div class="payment-update" data-expense-id="'+esc(e.id)+'"><select aria-label="New payment status"><option value="unknown" disabled '+(!e.paymentStatus||e.paymentStatus==="unknown"?"selected":"")+' >Choose status…</option><option value="paid" '+(e.paymentStatus==="paid"?"selected":"")+' >Paid</option><option value="partially_paid" '+(e.paymentStatus==="partially_paid"?"selected":"")+' >Partially paid</option><option value="unpaid" '+(e.paymentStatus==="unpaid"?"selected":"")+' >Unpaid</option><option value="disputed" '+(e.paymentStatus==="disputed"?"selected":"")+' >Disputed</option></select><input type="date" aria-label="Payment status effective date" value="'+esc(e.paymentDate||"")+'"><button type="button" data-payment-update>Update</button></div></td><td>'+esc(e.consumption??"—")+(e.meterStart!=null?" · "+esc(e.meterStart)+" → "+esc(e.meterEnd):"")+'</td><td><span class="status">'+esc(e.isSuperseded?"superseded":e.reviewStatus)+'</span>'+(e.supersedesExpenseId?'<div class="muted">Correction of an earlier record</div>':'')+(e.isSuperseded?'<div class="muted">Superseded by a correction</div>':'<div><button type="button" data-correct-expense="'+esc(e.id)+'">Correct record</button></div>')+'</td></tr>';}).join(""):'<tr><td colspan="7" class="muted">No expenses recorded yet.</td></tr>';
 }
 $("property-form").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;
@@ -79,10 +79,30 @@ $("property-form").addEventListener("submit",async e=>{
 });
 $("expense-form").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;
- const payload={action:"create_expense",propertyAssetId:value(f,"propertyAssetId"),category:value(f,"category"),periodStart:value(f,"periodStart")||null,periodEnd:value(f,"periodEnd")||null,periodLabel:value(f,"periodLabel")||null,invoiceDate:value(f,"invoiceDate")||null,amount:Number(value(f,"amount")),currency:value(f,"currency"),paymentStatus:value(f,"paymentStatus"),paymentDate:value(f,"paymentDate")||null,meterStart:optionalNumber(value(f,"meterStart")),meterEnd:optionalNumber(value(f,"meterEnd")),consumption:optionalNumber(value(f,"consumption")),unitRate:optionalNumber(value(f,"unitRate")),invoiceReference:value(f,"invoiceReference"),notes:value(f,"notes")};
- try{const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Expense save failed");$("expense-message").textContent="Expense recorded and marked needs review.";f.reset();await load();}catch(err){$("expense-message").textContent="Unable to save expense: "+err.message;}finally{b.disabled=false;}
+ const correctionId=value(f,"correctionExpenseId");
+ const payload={action:correctionId?"correct_expense":"create_expense",...(correctionId?{expenseId:correctionId}:{}),propertyAssetId:value(f,"propertyAssetId"),category:value(f,"category"),periodStart:value(f,"periodStart")||null,periodEnd:value(f,"periodEnd")||null,periodLabel:value(f,"periodLabel")||null,invoiceDate:value(f,"invoiceDate")||null,amount:Number(value(f,"amount")),currency:value(f,"currency"),paymentStatus:value(f,"paymentStatus"),paymentDate:value(f,"paymentDate")||null,meterStart:optionalNumber(value(f,"meterStart")),meterEnd:optionalNumber(value(f,"meterEnd")),consumption:optionalNumber(value(f,"consumption")),unitRate:optionalNumber(value(f,"unitRate")),invoiceReference:value(f,"invoiceReference"),notes:value(f,"notes")};
+ try{const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Expense save failed");$("expense-message").textContent=correctionId?"Correction saved as a new record. The original remains in history.":"Expense recorded and marked needs review.";f.reset();$("cancel-expense-correction").hidden=true;$("expense-submit").textContent="Save expense";await load();}catch(err){$("expense-message").textContent="Unable to save expense: "+err.message;}finally{b.disabled=false;}
 });
 
+
+$("cancel-expense-correction").addEventListener("click",()=>{
+ const form=$("expense-form");form.reset();$("cancel-expense-correction").hidden=true;$("expense-submit").textContent="Save expense";
+ $("expense-message").textContent="Correction cancelled; no record was changed.";
+});
+$("expenses").addEventListener("click",event=>{
+ const button=event.target.closest("[data-correct-expense]");if(!button)return;
+ const expense=expenses.find(item=>item.id===button.dataset.correctExpense);if(!expense||expense.isSuperseded)return;
+ const form=$("expense-form");
+ const fields={correctionExpenseId:expense.id,propertyAssetId:expense.propertyAssetId,category:expense.category,
+  periodStart:expense.periodStart,periodEnd:expense.periodEnd,periodLabel:expense.periodLabel,invoiceDate:expense.invoiceDate,
+  amount:expense.amount,currency:expense.currency,paymentStatus:expense.paymentStatus,paymentDate:expense.paymentDate,
+  meterStart:expense.meterStart,meterEnd:expense.meterEnd,consumption:expense.consumption,unitRate:expense.unitRate,
+  invoiceReference:expense.invoiceReference,notes:expense.notes};
+ for(const [name,value] of Object.entries(fields))form.elements[name].value=value??"";
+ $("expense-submit").textContent="Save correction";$("cancel-expense-correction").hidden=false;
+ $("expense-message").textContent="Editing a copy of this expense. Saving creates a new record and preserves the original.";
+ form.scrollIntoView({behavior:"smooth",block:"start"});
+});
 $("expenses").addEventListener("click",async event=>{
  const button=event.target.closest("[data-payment-update]");if(!button)return;
  const row=button.closest("[data-expense-id]"),status=row.querySelector("select").value,effectiveDate=row.querySelector('input[type="date"]').value;
