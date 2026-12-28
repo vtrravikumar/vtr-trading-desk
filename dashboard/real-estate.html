@@ -23,6 +23,7 @@
 <div class="card"><h2>Record an expense</h2>
 <form id="expense-form"><input type="hidden" name="correctionExpenseId"><div class="fieldgrid">
 <label class="field">Property<select name="propertyAssetId" id="expense-property" required><option value="">Select property</option></select></label>
+<label class="field">Cost nature<select name="costNature"><option value="operating">Recurring / operating</option><option value="one_time">One-time property cost</option><option value="capital_improvement">Capital improvement</option></select></label>
 <label class="field">Category<select name="category"><option value="maintenance">Maintenance / CAM</option><option value="electricity">Electricity</option><option value="water">Water</option><option value="property_tax">Property tax</option><option value="insurance">Insurance</option><option value="repair">Repair</option><option value="other">Other</option></select></label>
 <label class="field">Billing period start<input name="periodStart" type="date"></label>
 <label class="field">Billing period end<input name="periodEnd" type="date"></label>
@@ -80,7 +81,7 @@ $("property-form").addEventListener("submit",async e=>{
 $("expense-form").addEventListener("submit",async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;
  const correctionId=value(f,"correctionExpenseId");
- const payload={action:correctionId?"correct_expense":"create_expense",...(correctionId?{expenseId:correctionId}:{}),propertyAssetId:value(f,"propertyAssetId"),category:value(f,"category"),periodStart:value(f,"periodStart")||null,periodEnd:value(f,"periodEnd")||null,periodLabel:value(f,"periodLabel")||null,invoiceDate:value(f,"invoiceDate")||null,amount:Number(value(f,"amount")),currency:value(f,"currency"),paymentStatus:value(f,"paymentStatus"),paymentDate:value(f,"paymentDate")||null,meterStart:optionalNumber(value(f,"meterStart")),meterEnd:optionalNumber(value(f,"meterEnd")),consumption:optionalNumber(value(f,"consumption")),unitRate:optionalNumber(value(f,"unitRate")),invoiceReference:value(f,"invoiceReference"),notes:value(f,"notes")};
+ const payload={action:correctionId?"correct_expense":"create_expense",...(correctionId?{expenseId:correctionId}:{}),propertyAssetId:value(f,"propertyAssetId"),category:value(f,"category"),costNature:value(f,"costNature"),periodStart:value(f,"periodStart")||null,periodEnd:value(f,"periodEnd")||null,periodLabel:value(f,"periodLabel")||null,invoiceDate:value(f,"invoiceDate")||null,amount:Number(value(f,"amount")),currency:value(f,"currency"),paymentStatus:value(f,"paymentStatus"),paymentDate:value(f,"paymentDate")||null,meterStart:optionalNumber(value(f,"meterStart")),meterEnd:optionalNumber(value(f,"meterEnd")),consumption:optionalNumber(value(f,"consumption")),unitRate:optionalNumber(value(f,"unitRate")),invoiceReference:value(f,"invoiceReference"),notes:value(f,"notes")};
  try{const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Expense save failed");$("expense-message").textContent=correctionId?"Correction saved as a new record. The original remains in history.":"Expense recorded and marked needs review.";f.reset();$("cancel-expense-correction").hidden=true;$("expense-submit").textContent="Save expense";await load();}catch(err){$("expense-message").textContent="Unable to save expense: "+err.message;}finally{b.disabled=false;}
 });
 
@@ -93,7 +94,7 @@ $("expenses").addEventListener("click",event=>{
  const button=event.target.closest("[data-correct-expense]");if(!button)return;
  const expense=expenses.find(item=>item.id===button.dataset.correctExpense);if(!expense||expense.isSuperseded)return;
  const form=$("expense-form");
- const fields={correctionExpenseId:expense.id,propertyAssetId:expense.propertyAssetId,category:expense.category,
+ const fields={correctionExpenseId:expense.id,propertyAssetId:expense.propertyAssetId,category:expense.category,costNature:expense.costNature||"operating",
   periodStart:expense.periodStart,periodEnd:expense.periodEnd,periodLabel:expense.periodLabel,invoiceDate:expense.invoiceDate,
   amount:expense.amount,currency:expense.currency,paymentStatus:expense.paymentStatus,paymentDate:expense.paymentDate,
   meterStart:expense.meterStart,meterEnd:expense.meterEnd,consumption:expense.consumption,unitRate:expense.unitRate,
