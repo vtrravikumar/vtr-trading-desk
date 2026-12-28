@@ -10,6 +10,7 @@ MIGRATIONS = [
     "0017_real_estate_foundation.sql",
     "0018_real_estate_components.sql",
     "0019_real_estate_review_events.sql",
+    "0020_real_estate_expense_supersession.sql",
 ]
 
 
@@ -137,3 +138,19 @@ def test_real_estate_expense_review_decisions_are_append_only_events():
         assert "append-only" in str(error)
     else:
         raise AssertionError("review decisions must remain append-only")
+
+
+def test_real_estate_expense_can_be_superseded_only_once():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','manual')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,amount) VALUES('expense-1','property-1','maintenance',1250)")
+    db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,amount,supersedes_expense_id) VALUES('expense-2','property-1','maintenance',1300,'expense-1')")
+    db.execute("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,superseding_expense_id) VALUES('event-1','expense-1','superseded','expense-2')")
+    try:
+        db.execute("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,superseding_expense_id) VALUES('event-2','expense-1','superseded','expense-3')")
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("an expense may only be superseded once")
+
