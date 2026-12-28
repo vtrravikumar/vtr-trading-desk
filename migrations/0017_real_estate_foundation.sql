@@ -63,8 +63,8 @@ CREATE TABLE IF NOT EXISTS real_estate_expenses (
   supersedes_expense_id TEXT REFERENCES real_estate_expenses(expense_id),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK (period_start IS NULL OR period_end IS NULL OR period_start <= period_end),
-  CHECK ((source_sheet IS NULL AND source_row_number IS NULL) OR
-         (source_sheet IS NOT NULL AND source_row_number IS NOT NULL))
+  CHECK ((source_sheet IS NULL AND source_row_number IS NULL AND source_mapping_version IS NULL) OR
+         (source_sheet IS NOT NULL AND source_row_number IS NOT NULL AND source_mapping_version IS NOT NULL))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_real_estate_expenses_source_row
