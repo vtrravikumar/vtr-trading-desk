@@ -314,7 +314,14 @@ export async function onRequestPost({request,env,data}) {
         db.prepare("INSERT INTO asset_audit_events (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json) VALUES (?,'owner','real_estate_expense_corrected','real_estate_expense',?,'success',?,?)").bind(id(),correctedId,now,JSON.stringify({supersedesExpenseId:expenseId}))
       ]);
       return json({status:"corrected",expenseId:correctedId,supersedesExpenseId:expenseId,reviewStatus:"needs_review"},201);
-    } catch { return fail("real_estate_expense_correction_failed",503); }
+    } catch {
+      // The unique partial index is the final concurrency guard. If another
+      // request won the race, report a conflict rather than a generic outage.
+      const raced=await db.prepare("SELECT expense_event_id FROM real_estate_expense_events WHERE expense_id=? AND event_type='superseded' LIMIT 1")
+        .bind(expenseId).first().catch(()=>null);
+      if(raced) return fail("expense_already_superseded",409);
+      return fail("real_estate_expense_correction_failed",503);
+    }
   }
   if(body.action==="create_expense") {
     const {propertyAssetId,category,periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency="INR",
