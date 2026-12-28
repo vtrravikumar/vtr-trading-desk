@@ -276,7 +276,7 @@ export async function onRequestPost({request,env,data}) {
     const {expenseId}=body;
     if(typeof expenseId!=="string"||!expenseId||expenseId.length>80) return fail("invalid_expense_id",400);
     try {
-      const original=await db.prepare("SELECT * FROM real_estate_expenses WHERE expense_id=?").bind(expenseId).first();
+      const original=await db.prepare("SELECT e.*,(SELECT ev.payment_status FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1) AS effective_payment_status,(SELECT ev.effective_date FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1) AS effective_payment_date FROM real_estate_expenses e WHERE e.expense_id=?").bind(expenseId).first();
       if(!original) return fail("expense_not_found",404);
       const alreadySuperseded=await db.prepare("SELECT expense_event_id FROM real_estate_expense_events WHERE expense_id=? AND event_type='superseded' LIMIT 1").bind(expenseId).first();
       if(alreadySuperseded) return fail("expense_already_superseded",409);
@@ -284,7 +284,7 @@ export async function onRequestPost({request,env,data}) {
       const originalValues={category:original.expense_category,periodStart:original.period_start,periodEnd:original.period_end,
         periodLabel:await decryptText(env,"real_estate_expense",expenseId,"period_label",original.period_label_envelope),
         invoiceDate:original.invoice_date,dueDate:original.due_date,amount:Number(original.amount),currency:original.currency,
-        paymentStatus:original.payment_status,paymentDate:original.payment_date,
+        paymentStatus:original.effective_payment_status||original.payment_status,paymentDate:original.effective_payment_date||original.payment_date,
         meterStart:original.meter_start==null?null:Number(original.meter_start),meterEnd:original.meter_end==null?null:Number(original.meter_end),
         consumption:original.consumption==null?null:Number(original.consumption),unitRate:original.unit_rate==null?null:Number(original.unit_rate),
         invoiceReference:await decryptText(env,"real_estate_expense",expenseId,"invoice_reference",original.invoice_reference_envelope),
