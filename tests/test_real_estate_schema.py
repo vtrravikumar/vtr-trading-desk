@@ -9,6 +9,7 @@ MIGRATIONS = [
     "0016_jewellery_lifecycle.sql",
     "0017_real_estate_foundation.sql",
     "0018_real_estate_components.sql",
+    "0019_real_estate_review_events.sql",
 ]
 
 
@@ -119,3 +120,20 @@ def test_real_estate_migration_is_additive_and_registered():
     assert "jewellery_items" in names
     assert db.execute("SELECT name FROM d1_migrations WHERE name='0017_real_estate_foundation.sql'").fetchone()
     assert not db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='real_estate_workbook_imports'").fetchone()
+
+
+def test_real_estate_expense_review_decisions_are_append_only_events():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','manual')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,amount) VALUES('expense-1','property-1','maintenance',1250)")
+    db.execute("""INSERT INTO real_estate_expense_events(
+        expense_event_id,expense_id,event_type,review_status
+    ) VALUES('review-1','expense-1','reviewed','accepted')""")
+    assert db.execute("SELECT review_status FROM real_estate_expense_events WHERE expense_event_id='review-1'").fetchone()[0] == "accepted"
+    try:
+        db.execute("UPDATE real_estate_expense_events SET review_status='rejected' WHERE expense_event_id='review-1'")
+    except sqlite3.IntegrityError as error:
+        assert "append-only" in str(error)
+    else:
+        raise AssertionError("review decisions must remain append-only")
