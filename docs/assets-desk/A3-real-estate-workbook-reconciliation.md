@@ -33,14 +33,14 @@ The TCO formula equals the three displayed summary figures above. Preserve the s
 
 ## Reconciliation exceptions requiring owner review
 
-### 1. Base Cost formula and payment-schedule ambiguity
+### 1. Base Cost payment schedule and rounded acquisition basis — owner clarified
 
 - The payment schedule subtotal at E24 is ₹78,90,101.
-- The Base Cost total at E40 is ₹98,30,415 and is calculated from E26:E39.
-- Therefore E40 does **not** sum E24 or E25. It includes the ₹80,00,000 entry labelled “Rounding off” at E26 and the subsequent fit-out / asset lines.
-- E25 contains a separate ₹1,00,000 “Misc” entry and is also excluded from E40.
-- The workbook does not establish whether the ₹80,00,000 line is the intended rounded property acquisition basis, a summary/placeholder, or an additive expense. Do not add the payment schedule, ₹80,00,000 line, or misc amount together without owner confirmation.
-- The itemised appliances (₹4,31,365) and furniture (₹2,91,500) should be represented as linked movable assets if tracked separately in Other Assets. Do not count them again inside a property valuation.
+- E25 contains ₹1,00,000 labelled “Misc”.
+- Together these make ₹79,90,101. The owner confirms that E26's ₹80,00,000 “Rounding off” is the rounded summary of these amounts, **not an additional ₹80 lakh cost**.
+- Treat E24 + E25 as the underlying source detail and E26 as its rounded presentation/summary. They must never be added together as separate costs. The rounded ₹80,00,000 is not a new transaction.
+- E40 is ₹98,30,415 and is calculated from E26:E39. For the workbook's reported Base Cost total, this means the rounded ₹80,00,000 acquisition basis plus the subsequent fit-out / asset lines in E27:E39. Preserve the source formula lineage and avoid counting the E24/E25 detail again.
+- The itemised appliances (₹4,31,365) and furniture (₹2,91,500) should be represented as linked movable assets if tracked separately in Other Assets. Their original cost remains in the historical workbook total, but they must not be counted again in consolidated net worth alongside their separately valued asset records.
 
 ### 2. Maintenance summary omits populated rows
 
