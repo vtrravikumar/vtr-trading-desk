@@ -55,6 +55,11 @@ test("jewellery workbook parser separates physical and digital records and exclu
   assert.equal(parsed.summaryDifference.gold, 0);
   assert.equal(parsed.summaryDifference.silver, 0);
   assert.equal(parsed.items.find((item) => item.label === "Digital Gold").physicality, "digital");
+  for (const item of parsed.items) {
+    for (const [field, value] of Object.entries(item)) {
+      assert.notEqual(value, undefined, `undefined parser field: ${field} (${item.sourceSheet}:${item.sourceRowNumber})`);
+    }
+  }
   assert.equal(parsed.items.find((item) => item.label === "Silver 6").recordedPurity, null);
   assert.equal(parsed.items.find((item) => item.label === "Silver 6").weightBasis, "unspecified");
 });

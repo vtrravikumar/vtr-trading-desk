@@ -72,7 +72,7 @@ export function parseJewelleryWorkbook(bytes) {
       const row = rows[index] || [];
       const name = cleanText(row[1]);
       if (!name) continue;
-      let description, brand, place, purity, purchaseDate, recordedWeight, stoneCarat, diamondColour, diamondClarity, metalKarat, aedAmount, inrAmount, billClaim, certificateClaim;
+      let description = null, brand = null, place = null, purity = null, purchaseDate = null, recordedWeight = null, stoneCarat = null, diamondColour = null, diamondClarity = null, metalKarat = null, aedAmount = null, inrAmount = null, billClaim = null, certificateClaim = null;
       if (sheetName === "Diamond") {
         description = cleanText(row[2]); brand = cleanText(row[4]); place = cleanText(row[5]);
         stoneCarat = numeric(row[6]); diamondColour = cleanText(row[7]); diamondClarity = cleanText(row[8]);
