@@ -21,7 +21,9 @@ async function decryptText(env,entityType,entityId,fieldName,value) {
 }
 function validDate(value,nullable=true) {
   if(value==null||value==="") return nullable;
-  return typeof value==="string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value+"T00:00:00Z"));
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed=new Date(value+"T00:00:00Z");
+  return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
 }
 function validAmount(value) { return typeof value==="number"&&Number.isFinite(value)&&value>=0; }
 async function audit(db,action,entityType,entityId,metadata={}) {
