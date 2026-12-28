@@ -120,6 +120,15 @@ This workbook is a one-time historical reference, not a recurring feed. Do not b
 
 The owner has decided to backfill the available historical maintenance and electricity records from the Ozone Greens workbook into VTR Asset Desk. This is a one-time historical data-entry exercise, not an ongoing workbook importer. Preserve the source sheet and row reference for each imported record, retain source period labels and raw values, and mark uncertain or anomalous rows for review. Backfill must be idempotent so a retry cannot duplicate a source row. Reconcile row counts and amounts by category against the workbook, explain the maintenance formula/range difference, and flag the anomalous electricity date and incomplete meter-only row. Do not silently correct dates, infer amounts or mark questionable records accepted. Future maintenance and electricity bills use ordinary expense entry.
 
+### Workbook row mapping baseline
+
+- Maintenance: preserve populated amount rows D5:D33 (29 source rows) under the exact source sheet name `Maintainance`. The workbook's displayed formula total of ₹3,60,524 sums D5:D28 only; the populated D5:D33 amount rows sum to ₹3,88,760. The ₹28,236 difference must be explained in reconciliation, not discarded or silently adjusted. Rows 29–33 have month labels but no explicit dates; retain the labels as period text and leave dates unknown. Row 34 is a year/month marker with no amount and is not an expense.
+- Electricity: preserve the 37 rows with numeric invoice amounts in G4:G40 under source sheet `Electricity`. The workbook summary G2 is ₹2,29,841. Row 41 has a period and meter values but no invoice amount; do not create a zero-value expense. Keep it as an explicit incomplete source exception for review.
+- Electricity row 36 contains an apparent year 3026 date. Preserve the source value and mark it for review; do not silently rewrite the year.
+- The mapping identity is `ozone-workbook-v1`; idempotency is keyed by property, exact source sheet, source row number and mapping version.
+- The cached Yearly Summary is a derived worksheet and is not a second source of expense records. Recompute summaries from accepted expense records in the application.
+
+
 ## Cost nature and one-time setup expenditure
 
 - Each expense has an explicit cost nature: `operating` for recurring maintenance/utilities and similar bills, `one_time` for non-recurring property costs, or `capital_improvement` for qualifying improvements.
