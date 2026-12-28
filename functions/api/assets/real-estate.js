@@ -350,9 +350,9 @@ export async function onRequestPost({request,env,data}) {
       const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(propertyAssetId).first();
       if(!property) return fail("property_not_found",404);
       if(hasSource) {
-        const existing=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
+        const existing=await db.prepare("SELECT expense_id,review_status FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
           .bind(propertyAssetId,sourceSheet,sourceRowNumber,sourceMappingVersion).first();
-        if(existing) return json({status:"already_imported",expenseId:existing.expense_id,reviewStatus:"needs_review"},200);
+        if(existing) return json({status:"already_imported",expenseId:existing.expense_id,reviewStatus:existing.review_status||"needs_review"},200);
       }
       const [periodEnvelope,referenceEnvelope,notesEnvelope,sourceReferenceEnvelope]=await Promise.all([
         encryptText(env,"real_estate_expense",expenseId,"period_label",periodLabel),
@@ -378,9 +378,9 @@ export async function onRequestPost({request,env,data}) {
       return json({status:"created",expenseId,reviewStatus:"needs_review",sourceLinked:hasSource},201);
     } catch {
       if(hasSource) {
-        const existing=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
+        const existing=await db.prepare("SELECT expense_id,review_status FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
           .bind(propertyAssetId,sourceSheet,sourceRowNumber,sourceMappingVersion).first().catch(()=>null);
-        if(existing) return json({status:"already_imported",expenseId:existing.expense_id,reviewStatus:"needs_review"},200);
+        if(existing) return json({status:"already_imported",expenseId:existing.expense_id,reviewStatus:existing.review_status||"needs_review"},200);
       }
       return fail("real_estate_expense_create_failed",503);
     }
