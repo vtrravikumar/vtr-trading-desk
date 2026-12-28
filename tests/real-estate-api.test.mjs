@@ -19,7 +19,7 @@ function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
-   async first(){return sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
+   async first(){return sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
@@ -111,6 +111,42 @@ test("real estate GET returns linked property components",async()=>{
  assert.equal(d.properties[0].components[0].label,"Refrigerator");
  assert.equal(d.properties[0].components[0].category,"appliance");
  assert.equal(d.properties[0].components[0].relationshipType,"part_of_property");
+});
+
+test("property and component review status updates are audited",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ const property=await onRequestPost({request:request({action:"set_review_status",entityType:"property",entityId:"property-1",reviewStatus:"accepted"}),env:env(db),data:identity});
+ assert.equal(property.status,200);
+ assert.match(db.calls[0].sql,/UPDATE real_estate_properties/);
+ assert.match(db.calls[1].sql,/real_estate_property_reviewed/);
+ const component=await onRequestPost({request:request({action:"set_review_status",entityType:"component",entityId:"component-1",reviewStatus:"rejected"}),env:env(db),data:identity});
+ assert.equal(component.status,200);
+ assert.match(db.calls[2].sql,/UPDATE real_estate_components/);
+ assert.match(db.calls[3].sql,/real_estate_component_reviewed/);
+});
+
+test("expense review status is an append-only reviewed event",async()=>{
+ const db=fakeDb();
+ const r=await onRequestPost({request:request({action:"set_review_status",entityType:"expense",entityId:"expense-1",reviewStatus:"accepted"}),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,200);
+ assert.equal(d.status,"review_recorded");
+ assert.match(db.calls[0].batch[0].sql,/event_type,review_status/);
+ assert.match(db.calls[0].batch[0].sql,/'reviewed'/);
+ assert.equal(db.calls[0].batch[0].args[2],"accepted");
+ assert.match(db.calls[0].batch[1].sql,/real_estate_expense_reviewed/);
+});
+
+test("review workflow rejects unsupported entity types, statuses and missing records",async()=>{
+ const db=fakeDb();
+ for(const body of [
+  {action:"set_review_status",entityType:"unknown",entityId:"x",reviewStatus:"accepted"},
+  {action:"set_review_status",entityType:"property",entityId:"property-1",reviewStatus:"approved"},
+  {action:"set_review_status",entityType:"expense",entityId:"missing",reviewStatus:"accepted"}
+ ]) {
+  const r=await onRequestPost({request:request(body),env:env(db),data:identity});
+  assert.ok([400,404].includes(r.status));
+ }
 });
 
 test("component creation writes a separate linked asset and encrypted details",async()=>{
@@ -236,6 +272,10 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(detail,/api\/assets\/evidence\/links/);
  assert.match(detail,/Payment event history/);
  assert.match(detail,/v\.notes/);
+ assert.match(detail,/set_review_status/);
+ assert.match(detail,/data-review-type="property"/);
+ assert.match(detail,/data-review-type="component"/);
+ assert.match(detail,/data-review-type="expense"/);
  assert.match(source,/e\.paymentStatus==="paid"\?"selected":""/);
  assert.match(source,/e\.paymentStatus==="unknown"\?"selected":""/);
  assert.match(source,/e\.paymentDate\|\|""/);
