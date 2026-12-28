@@ -54,10 +54,13 @@ export async function onRequestGet({env,data}) {
         reviewStatus:row.review_status,expenseCount:Number(row.expense_count||0)
       });
     }
-    const expenseRows=await env.TRADING_DB.prepare(`SELECT expense_id,property_asset_id,expense_category,period_start,period_end,
-      period_label_envelope,invoice_date,due_date,amount,currency,payment_status,payment_date,meter_start,meter_end,
-      consumption,unit_rate,invoice_reference_envelope,notes_envelope,review_status,created_at
-      FROM real_estate_expenses ORDER BY COALESCE(period_end,invoice_date,created_at) DESC,created_at DESC LIMIT 500`).all();
+    const expenseRows=await env.TRADING_DB.prepare(`SELECT e.expense_id,e.property_asset_id,e.expense_category,e.period_start,e.period_end,
+      e.period_label_envelope,e.invoice_date,e.due_date,e.amount,e.currency,
+      COALESCE((SELECT ev.payment_status FROM real_estate_expense_events ev
+        WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL
+        ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.payment_status) AS payment_status,
+      e.payment_date,e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,e.review_status,e.created_at
+      FROM real_estate_expenses e ORDER BY COALESCE(e.period_end,e.invoice_date,e.created_at) DESC,e.created_at DESC LIMIT 500`).all();
     const expenses=[];
     for(const row of expenseRows.results||[]) {
       expenses.push({
@@ -110,6 +113,27 @@ export async function onRequestPost({request,env,data}) {
       ]);
       return json({status:"created",assetId,reviewStatus:"needs_review"},201);
     } catch { return fail("real_estate_property_create_failed",503); }
+  }
+  if(body.action==="change_payment_status") {
+    const {expenseId,paymentStatus,effectiveDate,notes}=body;
+    if(typeof expenseId!=="string"||!expenseId||expenseId.length>80) return fail("invalid_expense_id",400);
+    if(!statuses.has(paymentStatus)||paymentStatus==="unknown") return fail("invalid_payment_status",400);
+    if(!validDate(effectiveDate,false)) return fail("invalid_effective_date",400);
+    if(notes!=null&&(typeof notes!=="string"||notes.length>1000)) return fail("invalid_payment_notes",400);
+    try {
+      const expense=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE expense_id=?").bind(expenseId).first();
+      if(!expense) return fail("expense_not_found",404);
+      const notesEnvelope=await encryptText(env,"real_estate_expense_event",id(),"notes",notes);
+      const now=new Date().toISOString();
+      await db.batch([
+        db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,effective_date,payment_status,notes_envelope,created_at) VALUES (?,?,'payment_status_changed',?,?,?,?)")
+          .bind(id(),expenseId,effectiveDate,paymentStatus,notesEnvelope,now),
+        db.prepare(`INSERT INTO asset_audit_events
+          (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
+          VALUES (?,'owner','real_estate_payment_status_changed','real_estate_expense',?,'success',?,'{}')`).bind(id(),expenseId,now)
+      ]);
+      return json({status:"updated",expenseId,paymentStatus,effectiveDate});
+    } catch { return fail("real_estate_payment_status_update_failed",503); }
   }
   if(body.action==="create_expense") {
     const {propertyAssetId,category,periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency="INR",
