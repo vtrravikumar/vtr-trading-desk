@@ -11,6 +11,7 @@ MIGRATIONS = [
     "0018_real_estate_components.sql",
     "0019_real_estate_review_events.sql",
     "0020_real_estate_expense_supersession.sql",
+    "0021_real_estate_cost_nature.sql",
 ]
 
 
@@ -121,6 +122,7 @@ def test_real_estate_migration_is_additive_and_registered():
     assert "jewellery_items" in names
     assert db.execute("SELECT name FROM d1_migrations WHERE name='0017_real_estate_foundation.sql'").fetchone()
     assert db.execute("SELECT name FROM d1_migrations WHERE name='0020_real_estate_expense_supersession.sql'").fetchone()
+    assert db.execute("SELECT name FROM d1_migrations WHERE name='0021_real_estate_cost_nature.sql'").fetchone()
     assert not db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='real_estate_workbook_imports'").fetchone()
 
 
