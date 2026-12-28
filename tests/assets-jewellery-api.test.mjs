@@ -112,3 +112,24 @@ test("jewellery history API returns disposed and exchanged items separately from
   assert.match(source,/lifecycle_status IN \('disposed','exchanged','archived'\)/);
   assert.match(source,/event_type IN \('sold','exchanged_out'\)/);
 });
+test("jewellery item detail UI owns contextual evidence and lifecycle actions",async()=>{
+ const source=await (await import("node:fs/promises")).readFile(new URL("../dashboard/jewellery-item.html",import.meta.url),"utf8");
+ assert.match(source,/api\/assets\/evidence\?assetId=/);
+ assert.match(source,/api\/assets\/jewellery\/lifecycle/);
+ assert.match(source,/Confirm \+\$\("action"\)\.value/);
+});
+test("jewellery register links to item detail and keeps workbook import collapsed",async()=>{
+ const source=await (await import("node:fs/promises")).readFile(new URL("../dashboard/jewellery.html",import.meta.url),"utf8");
+ assert.match(source,/<details class="section card">/);
+ assert.match(source,/jewellery-item\.html\?assetId=/);
+ assert.match(source,/jewellery-history\.html/);
+});
+test("jewellery lifecycle notes and references are encrypted before D1 persistence",async()=>{
+ const source=await (await import("node:fs/promises")).readFile(new URL("../functions/api/assets/jewellery/lifecycle.js",import.meta.url),"utf8");
+ assert.match(source,/encryptSensitiveField\(JSON\.stringify\(\{reference:reference\|\|null,notes:notes\|\|null\}\)/);
+ assert.match(source,/JSON\.stringify\(notesEnvelope\)/);
+});
+test("jewellery history endpoint uses numeric HTTP status values",async()=>{
+ const source=await (await import("node:fs/promises")).readFile(new URL("../functions/api/assets/jewellery/history.js",import.meta.url),"utf8");
+ assert.doesNotMatch(source,/json\(\{error:[^\n]+\},\{status:/);
+});
