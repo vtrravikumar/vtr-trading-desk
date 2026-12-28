@@ -101,13 +101,15 @@ export async function onRequestPost({request,env,data}) {
   if(!body||typeof body!=="object"||Array.isArray(body)) return fail("invalid_request",400);
   const db=env.TRADING_DB;
   if(body.action==="create_property") {
-    const {label,address,details,acquisitionDate,acquisitionCost,acquisitionCurrency="INR"}=body;
+    const {label,address,details,acquisitionDate,acquisitionCost,acquisitionCurrency="INR",raviSharePercent,pragatiSharePercent}=body;
     if(typeof label!=="string"||!label.trim()||label.trim().length>120) return fail("invalid_property_label",400);
     if(address!=null&&(typeof address!=="string"||address.length>1200)) return fail("invalid_address",400);
     if(details!=null&&(typeof details!=="string"||details.length>4000)) return fail("invalid_details",400);
     if(!validDate(acquisitionDate)) return fail("invalid_acquisition_date",400);
     if(acquisitionCost!=null&&!validAmount(acquisitionCost)) return fail("invalid_acquisition_cost",400);
     if(!currencies.has(acquisitionCurrency)) return fail("invalid_currency",400);
+    if(!validAmount(raviSharePercent)||raviSharePercent>100||!validAmount(pragatiSharePercent)||pragatiSharePercent>100||
+      Math.abs(raviSharePercent+pragatiSharePercent-100)>0.000001) return fail("invalid_ownership_allocation",400);
     const assetId=id(),now=new Date().toISOString();
     try {
       const [addressEnvelope,detailsEnvelope]=await Promise.all([
@@ -122,10 +124,10 @@ export async function onRequestPost({request,env,data}) {
           .bind(assetId,label.trim(),addressEnvelope,detailsEnvelope,acquisitionDate||null,acquisitionCost??null,acquisitionCurrency,now,now),
         db.prepare(`INSERT INTO asset_ownership_allocations
           (allocation_id,asset_id,owner_code,share_percent,effective_from,effective_to,source_reference)
-          VALUES (?,?,'owner_1',50,?,NULL,'owner_confirmed_2026-12-28')`).bind(id(),assetId,acquisitionDate||null),
+          VALUES (?,?,'owner_1',?,?,NULL,'owner_confirmed_2026-12-28')`).bind(id(),assetId,raviSharePercent,acquisitionDate||null),
         db.prepare(`INSERT INTO asset_ownership_allocations
           (allocation_id,asset_id,owner_code,share_percent,effective_from,effective_to,source_reference)
-          VALUES (?,?,'owner_2',50,?,NULL,'owner_confirmed_2026-12-28')`).bind(id(),assetId,acquisitionDate||null),
+          VALUES (?,?,'owner_2',?,?,NULL,'owner_confirmed_2026-12-28')`).bind(id(),assetId,pragatiSharePercent,acquisitionDate||null),
         db.prepare(`INSERT INTO asset_audit_events
           (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
           VALUES (?,'owner','real_estate_property_created','household_asset',?,'success',?,'{}')`).bind(id(),assetId,now)
