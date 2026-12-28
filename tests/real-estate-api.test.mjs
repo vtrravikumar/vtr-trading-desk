@@ -191,15 +191,16 @@ test("property address and details are encrypted with field-bound context",async
 
 test("expense creation validates property and persists encrypted notes and provenance fields",async()=>{
  const db=fakeDb({property:{property_asset_id:"property-1"}});
- const r=await onRequestPost({request:request({action:"create_expense",propertyAssetId:"property-1",category:"electricity",periodStart:"2026-11-01",periodEnd:"2026-11-30",periodLabel:"Nov 2026",invoiceDate:"2026-12-02",amount:1750,paymentStatus:"paid",meterStart:1500,meterEnd:1630,consumption:130,unitRate:13.46,invoiceReference:"EB-123",notes:"Paid online"}),env:env(db),data:identity});
+ const r=await onRequestPost({request:request({action:"create_expense",propertyAssetId:"property-1",category:"electricity",costNature:"operating",periodStart:"2026-11-01",periodEnd:"2026-11-30",periodLabel:"Nov 2026",invoiceDate:"2026-12-02",amount:1750,paymentStatus:"paid",meterStart:1500,meterEnd:1630,consumption:130,unitRate:13.46,invoiceReference:"EB-123",notes:"Paid online"}),env:env(db),data:identity});
  const d=await r.json();
  assert.equal(r.status,201);
  assert.equal(d.status,"created");
  const batch=db.calls[0].batch;
  assert.match(batch[0].sql,/INSERT INTO real_estate_expenses/);
- assert.ok(batch[0].args[5].includes("ciphertext"));
- assert.ok(batch[0].args[16].includes("ciphertext"));
+ assert.equal(batch[0].args[3],"operating");
+ assert.ok(batch[0].args[6].includes("ciphertext"));
  assert.ok(batch[0].args[17].includes("ciphertext"));
+ assert.ok(batch[0].args[18].includes("ciphertext"));
  assert.match(batch[1].sql,/INSERT INTO real_estate_expense_events/);
 });
 
@@ -223,11 +224,11 @@ test("expense correction creates a superseding encrypted record and append-only 
  assert.equal(batch.length,4);
  assert.match(batch[0].sql,/INSERT INTO real_estate_expenses/);
  assert.match(batch[0].sql,/supersedes_expense_id/);
- assert.equal(batch[0].args[8],1850);
- assert.equal(batch[0].args[18],originalId);
- assert.ok(batch[0].args[5].includes("ciphertext"));
- assert.ok(batch[0].args[16].includes("ciphertext"));
+ assert.equal(batch[0].args[9],1850);
+ assert.equal(batch[0].args[19],originalId);
+ assert.ok(batch[0].args[6].includes("ciphertext"));
  assert.ok(batch[0].args[17].includes("ciphertext"));
+ assert.ok(batch[0].args[18].includes("ciphertext"));
  assert.match(batch[1].sql,/'superseded'/);
  assert.equal(batch[1].args[1],originalId);
  assert.match(batch[2].sql,/'corrected'/);
