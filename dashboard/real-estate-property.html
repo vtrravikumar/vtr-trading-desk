@@ -20,7 +20,12 @@
 <div class="card"><h2>Components linked to this property</h2><div id="components" class="muted">Loading components…</div></div>
 </section>
 <section class="card"><div class="head"><h2>Property expenses</h2><span class="muted">Recorded bills and operating costs</span></div><div class="tablewrap"><table><thead><tr><th>Category / period</th><th>Invoice date</th><th>Amount</th><th>Payment</th><th>Review</th></tr></thead><tbody id="expenses"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
-<section class="card"><div class="head"><h2>Evidence documents</h2><a class="link" href="/real-estate.html">Manage uploads in register</a></div><div id="documents" class="muted">Loading documents…</div></section>
+<section class="card"><div class="head"><h2>Evidence documents</h2><span class="muted">Encrypted and private</span></div>
+<div class="fieldgrid">
+<label class="field">Document type<select id="document-type"><option value="invoice">Invoice / bill</option><option value="other">Other</option></select></label>
+<label class="field">Choose PDF or image<input id="document-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"></label>
+</div><div class="actions" style="margin-top:10px"><button id="document-upload" class="primary" type="button">Encrypt and upload document</button><span id="document-message" class="muted" aria-live="polite"></span></div>
+<div id="documents" class="muted">Loading documents…</div></section>
 <p class="notice">Components are linked with a part-of-property relationship so future consolidated reporting can avoid double-counting. No market value is inferred from acquisition cost.</p>
 </main><script>
 const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -41,8 +46,32 @@ async function load(){
  $("expenses").innerHTML=expenses.length?expenses.map(e=>'<tr><td>'+esc(e.category.replaceAll("_"," "))+'<div class="muted">'+esc(e.periodLabel||[e.periodStart,e.periodEnd].filter(Boolean).join(" – ")||"Period not specified")+'</div></td><td>'+esc(e.invoiceDate||"—")+'</td><td>'+esc(money(e.amount,e.currency))+'</td><td>'+esc(e.paymentStatus)+'</td><td>'+esc(e.reviewStatus)+'</td></tr>').join(""):'<tr><td colspan="5">No expenses recorded.</td></tr>';
  const er=await fetch("/api/assets/evidence?assetId="+encodeURIComponent(assetId),{credentials:"same-origin"}),ed=await er.json();
  if(!er.ok)throw new Error("Unable to load evidence documents.");
- $("documents").innerHTML=(ed.documents||[]).map(x=>'<p><strong>'+esc(x.filename||"Property document")+'</strong> · '+esc(x.documentType)+' · '+esc(x.reviewStatus)+' · <a class="link" href="'+esc(x.downloadUrl)+'">Download</a></p>').join("")||"No evidence documents linked.";
+ $("documents").innerHTML=(ed.documents||[]).map(x=>'<p><strong>'+esc(x.filename||"Property document")+'</strong> · '+esc(x.documentType)+' · '+esc(x.reviewStatus)+' · <a class="link" href="'+esc(x.downloadUrl)+'">Download</a> <button type="button" data-unlink="'+esc(x.id)+'">Unlink</button></p>').join("")||"No evidence documents linked.";
 }
+$("document-upload").addEventListener("click",async()=>{
+ const file=$("document-file").files?.[0],button=$("document-upload");
+ if(!file){$("document-message").textContent="Choose a document first.";return;}
+ const form=new FormData();form.append("file",file);form.append("assetIds",JSON.stringify([assetId]));
+ form.append("documentType",$("document-type").value);form.append("relationshipType","purchase_evidence");
+ button.disabled=true;
+ try{
+  const r=await fetch("/api/assets/evidence",{method:"POST",credentials:"same-origin",body:form}),d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Upload failed");
+  $("document-message").textContent="Document encrypted, uploaded and linked."; $("document-file").value="";await load();
+ }catch(error){$("document-message").textContent="Upload failed: "+error.message;}
+ finally{button.disabled=false;}
+});
+$("documents").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-unlink]");if(!button)return;
+ if(!confirm("Unlink this document from the property? The original document will be retained."))return;
+ button.disabled=true;
+ try{
+  const r=await fetch("/api/assets/evidence/links",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({action:"unlink",documentId:button.dataset.unlink,assetIds:[assetId]})}),d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Unlink failed");await load();
+ }catch(error){$("document-message").textContent="Unlink failed: "+error.message;}
+ finally{button.disabled=false;}
+});
 $("component-form").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button"),cost=form.elements.acquisitionCost.value;
  button.disabled=true;
