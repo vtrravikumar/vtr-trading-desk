@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { onRequest, onRequestGet } from "../functions/api/assets/jewellery.js";
+import { onRequestPost as onJewelleryLifecyclePost } from "../functions/api/assets/jewellery/lifecycle.js";
 import { encryptSensitiveField } from "../functions/lib/field-encryption.js";
 import { buildAssetEncryptionOptions } from "../functions/lib/asset-key-provider.js";
 
@@ -132,4 +133,33 @@ test("jewellery lifecycle notes and references are encrypted before D1 persisten
 test("jewellery history endpoint uses numeric HTTP status values",async()=>{
  const source=await (await import("node:fs/promises")).readFile(new URL("../functions/api/assets/jewellery/history.js",import.meta.url),"utf8");
  assert.doesNotMatch(source,/json\(\{error:[^\n]+\},\{status:/);
+});
+
+
+test("jewellery lifecycle returns a safe service error when field encryption fails", async () => {
+  const request = new Request("https://example.test/api/assets/jewellery/lifecycle", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://example.test" },
+    body: JSON.stringify({
+      assetId: "ast_test_001", action: "sell", effectiveDate: "2026-12-28",
+      amount: 1000, currency: "INR", reference: "test", notes: "test"
+    })
+  });
+  const response = await onJewelleryLifecyclePost({
+    request,
+    env: { APP_ENV: "test", TRADING_DB: {}, ASSET_KEK_V1: "not-valid-base64" },
+    data: identity
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "jewellery_lifecycle_record_failed" });
+});
+
+test("jewellery item lifecycle form requires date and amount and separates sale from exchange fields", async () => {
+  const source = await (await import("node:fs/promises")).readFile(
+    new URL("../dashboard/jewellery-item.html", import.meta.url), "utf8"
+  );
+  assert.match(source, /id="date" type="date" required/);
+  assert.match(source, /id="amount" type="number"[^>]*required/);
+  assert.match(source, /related-wrap/);
+  assert.match(source, /action==="exchange"\?\(\$\("related"\)\.value\|\|null\):null/);
 });
