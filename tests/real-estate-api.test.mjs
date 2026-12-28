@@ -82,6 +82,18 @@ test("property creation rejects missing or invalid ownership shares",async()=>{
  assert.equal(db.calls.length,0);
 });
 
+test("real estate GET decrypts source provenance for historical expenses",async()=>{
+ const expenseId="historical-1";
+ const sourceEnvelope=JSON.stringify(await encryptSensitiveField("Electricity!G14",buildAssetEncryptionOptions(env(fakeDb()),{entityType:"real_estate_expense",entityId:expenseId,fieldName:"source_reference"})));
+ const db=fakeDb({properties:[{property_asset_id:"property-1",display_label:"Ozone Greens",acquisition_currency:"INR",review_status:"needs_review"}],
+  expenses:[{expense_id:expenseId,property_asset_id:"property-1",expense_category:"electricity",cost_nature:"operating",amount:950,currency:"INR",
+   source_sheet:"Electricity",source_row_number:14,source_mapping_version:"ozone-workbook-v1",source_reference_envelope:sourceEnvelope,review_status:"needs_review"}]});
+ const r=await onRequestGet({env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,200);
+ assert.deepEqual(d.expenses[0].source,{sheet:"Electricity",rowNumber:14,mappingVersion:"ozone-workbook-v1",reference:"Electricity!G14"});
+});
+
 test("real estate GET returns decrypted append-only payment event history",async()=>{
  const eventId="event-1",expenseId="expense-1";
  const notesEnvelope=JSON.stringify(await encryptSensitiveField("Paid by bank transfer",
