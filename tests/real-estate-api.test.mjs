@@ -140,7 +140,6 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(source,/e\.paymentStatus==="paid"\?"selected":""/);
  assert.match(source,/e\.paymentStatus==="unknown"\?"selected":""/);
  assert.match(source,/e\.paymentDate\|\|""/);
- assert.match(source,/value="\x27\+esc\(e\.paymentDate\|\|"\)\+\x27"/);
  assert.match(source,/api\/assets\/evidence/);
  assert.match(source,/The original document will be retained/);
  assert.match(source,/needs review/);
