@@ -11,7 +11,7 @@ function env(db,secret=key){return {APP_ENV:"preview",ASSET_KEK_V1:secret,TRADIN
 function request(body,origin="https://example.test"){
  return new Request("https://example.test/api/assets/real-estate",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify(body)});
 }
-function fakeDb({property=null,properties=[],expenses=[],components=[],events=[],expenseRecord=null}={}) {
+function fakeDb({property=null,properties=[],expenses=[],components=[],events=[],expenseRecord=null,supersededEvent=null,batchError=null}={}) {
  const calls=[],queries=[];
  return {
   calls,queries,
@@ -19,10 +19,10 @@ function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
-   async first(){queries.push({sql,args:this.args});return (sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
+   async first(){queries.push({sql,args:this.args});return sql.includes("event_type='superseded'")?supersededEvent:(sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
-  async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
+  async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});if(batchError)throw batchError;return [];}
  };
 }
 
@@ -262,6 +262,17 @@ test("expense correction rejects invalid values, missing records and already sup
  supersededDb.prepare=(sql=>{const original=fakeDb({expenseRecord:base}).prepare(sql);return {...original,async first(){return sql.includes("event_type='superseded'")?{expense_event_id:"already"}:original.first();}};});
  const superseded=await onRequestPost({request:request({action:"correct_expense",expenseId:"expense-1"}),env:env(supersededDb),data:identity});
  assert.equal(superseded.status,409);
+});
+
+test("concurrent expense correction race returns conflict after the unique supersession guard wins",async()=>{
+ const db=fakeDb({expenseRecord:{expense_id:"expense-1",property_asset_id:"property-1",expense_category:"maintenance",amount:1000,currency:"INR",payment_status:"paid"},
+  batchError:new Error("UNIQUE constraint failed: real_estate_expense_events.expense_id"),
+  supersededEvent:{expense_event_id:"race-winner"}});
+ const r=await onRequestPost({request:request({action:"correct_expense",expenseId:"expense-1",amount:1100}),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,409);
+ assert.equal(d.error,"expense_already_superseded");
+ assert.equal(db.calls.length,1);
 });
 
 test("expense creation rejects invalid date range, decreasing meter and unapproved categories",async()=>{
