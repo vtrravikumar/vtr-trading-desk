@@ -90,12 +90,13 @@ test("real estate GET returns decrypted append-only payment event history",async
   properties:[{property_asset_id:"property-1",display_label:"Ozone Greens",acquisition_currency:"INR",review_status:"needs_review",expense_count:1}],
   expenses:[{expense_id:expenseId,property_asset_id:"property-1",expense_category:"maintenance",amount:1200,currency:"INR",payment_status:"paid",payment_date:"2026-12-01",review_status:"needs_review"}],
   events:[{expense_event_id:eventId,expense_id:expenseId,event_type:"payment_status_changed",effective_date:"2026-12-01",
-   payment_status:"paid",notes_envelope:notesEnvelope,created_at:"2026-12-01T10:00:00.000Z"}]
+   payment_status:"paid",review_status:"accepted",notes_envelope:notesEnvelope,created_at:"2026-12-01T10:00:00.000Z"}]
  });
  const r=await onRequestGet({env:env(db),data:identity}),d=await r.json();
  assert.equal(r.status,200);
  assert.equal(d.expenses[0].events.length,1);
  assert.equal(d.expenses[0].events[0].paymentStatus,"paid");
+ assert.equal(d.expenses[0].events[0].reviewStatus,"accepted");
  assert.equal(d.expenses[0].events[0].notes,"Paid by bank transfer");
 });
 
@@ -117,12 +118,12 @@ test("property and component review status updates are audited",async()=>{
  const db=fakeDb({property:{property_asset_id:"property-1"}});
  const property=await onRequestPost({request:request({action:"set_review_status",entityType:"property",entityId:"property-1",reviewStatus:"accepted"}),env:env(db),data:identity});
  assert.equal(property.status,200);
- assert.match(db.calls[0].sql,/UPDATE real_estate_properties/);
- assert.match(db.calls[1].sql,/real_estate_property_reviewed/);
+ assert.match(db.calls[0].batch[0].sql,/UPDATE real_estate_properties/);
+ assert.match(db.calls[0].batch[1].sql,/real_estate_property_reviewed/);
  const component=await onRequestPost({request:request({action:"set_review_status",entityType:"component",entityId:"component-1",reviewStatus:"rejected"}),env:env(db),data:identity});
  assert.equal(component.status,200);
- assert.match(db.calls[2].sql,/UPDATE real_estate_components/);
- assert.match(db.calls[3].sql,/real_estate_component_reviewed/);
+ assert.match(db.calls[1].batch[0].sql,/UPDATE real_estate_components/);
+ assert.match(db.calls[1].batch[1].sql,/real_estate_component_reviewed/);
 });
 
 test("expense review status is an append-only reviewed event",async()=>{
