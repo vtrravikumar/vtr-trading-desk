@@ -116,6 +116,13 @@ This workbook is a one-time historical reference, not a recurring feed. Do not b
 7. Reconcile source totals and exceptions before any Production entry; test setup and recurring expense workflows with synthetic data, then run full CI.
 8. No Production setup or historical data entry until separately approved by the owner.
 
+## Cost nature and one-time setup expenditure
+
+- Each expense has an explicit cost nature: `operating` for recurring maintenance/utilities and similar bills, `one_time` for non-recurring property costs, or `capital_improvement` for qualifying improvements.
+- This distinction is separate from expense category and is preserved when an expense is corrected through a superseding record.
+- Use one-time entries for reviewed historical property setup charges that are not represented as separate linked assets. Register furniture, appliances and electrical fittings as distinct linked components when item-level identities are available; do not count the same expenditure twice.
+- The default for existing and newly recorded bills is `operating`; the owner selects `one_time` or `capital_improvement` when appropriate.
+
 ## Implemented first-slice application workflows
 
 - Property register cards open a dedicated property detail page.
