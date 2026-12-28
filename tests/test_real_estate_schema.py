@@ -61,7 +61,7 @@ def test_real_estate_expense_cost_nature_separates_operating_one_time_and_capita
     db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
     for expense_id, nature in [("recurring","operating"),("setup","one_time"),("upgrade","capital_improvement")]:
         db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,cost_nature,amount) VALUES(?,?,?,?,100)", (expense_id,"property-1","other",nature))
-    assert db.execute("SELECT cost_nature FROM real_estate_expenses ORDER BY expense_id").fetchall() == [("capital_improvement",),("operating",),("one_time",)]
+    assert db.execute("SELECT cost_nature FROM real_estate_expenses ORDER BY expense_id").fetchall() == [("operating",),("one_time",),("capital_improvement",)]
     try:
         db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,cost_nature,amount) VALUES('bad','property-1','other','recurring',100)")
     except sqlite3.IntegrityError:
