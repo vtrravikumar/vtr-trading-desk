@@ -53,6 +53,23 @@ def test_real_estate_components_are_separate_assets_linked_to_the_property():
     assert row == ("Refrigerator", 42000.0, "part_of_property")
 
 
+def test_real_estate_expense_cost_nature_separates_operating_one_time_and_capital_costs():
+    db = migrated_db()
+    columns = {r[1]: r for r in db.execute("PRAGMA table_info(real_estate_expenses)")}
+    assert columns["cost_nature"][4] == "'operating'"
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','manual')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    for expense_id, nature in [("recurring","operating"),("setup","one_time"),("upgrade","capital_improvement")]:
+        db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,cost_nature,amount) VALUES(?,?,?,?,100)", (expense_id,"property-1","other",nature))
+    assert db.execute("SELECT cost_nature FROM real_estate_expenses ORDER BY expense_id").fetchall() == [("capital_improvement",),("operating",),("one_time",)]
+    try:
+        db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,cost_nature,amount) VALUES('bad','property-1','other','recurring',100)")
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("unsupported cost nature must be rejected")
+
+
 def test_real_estate_expenses_preserve_historical_source_and_meter_details():
     db = migrated_db()
     db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','workbook')")
