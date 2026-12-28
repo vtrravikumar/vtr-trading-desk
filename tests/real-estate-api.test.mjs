@@ -82,6 +82,34 @@ test("property creation rejects missing or invalid ownership shares",async()=>{
  assert.equal(db.calls.length,0);
 });
 
+test("component creation writes a separate linked asset and encrypted details",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ const r=await onRequestPost({request:request({action:"create_component",propertyAssetId:"property-1",label:"Refrigerator",category:"appliance",details:"Kitchen appliance",acquisitionDate:"2022-04-10",acquisitionCost:42000}),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,201);
+ assert.equal(d.status,"created");
+ const batch=db.calls[0].batch;
+ assert.equal(batch.length,4);
+ assert.match(batch[0].sql,/INSERT INTO household_assets/);
+ assert.match(batch[1].sql,/INSERT INTO real_estate_components/);
+ assert.ok(batch[1].args[3].includes("ciphertext"));
+ assert.match(batch[2].sql,/INSERT INTO real_estate_asset_links/);
+ assert.match(batch[2].sql,/'part_of_property'/);
+ assert.match(batch[3].sql,/real_estate_component_created/);
+});
+
+test("component creation rejects invalid category and missing property",async()=>{
+ const db=fakeDb();
+ for(const body of [
+  {action:"create_component",propertyAssetId:"property-1",label:"Fridge",category:"crypto"},
+  {action:"create_component",propertyAssetId:"missing",label:"Fridge",category:"appliance"}
+ ]) {
+  const r=await onRequestPost({request:request(body),env:env(db),data:identity});
+  assert.ok([400,404].includes(r.status));
+ }
+ assert.equal(db.calls.length,0);
+});
+
 test("property address and details are encrypted with field-bound context",async()=>{
  const id="property-test";
  const opts=buildAssetEncryptionOptions(env(fakeDb()),{entityType:"real_estate_property",entityId:id,fieldName:"address"});
