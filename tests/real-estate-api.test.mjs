@@ -19,7 +19,7 @@ function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
-   async first(){return sql.includes("SELECT * FROM real_estate_expenses")?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
+   async first(){return (sql.includes("SELECT * FROM real_estate_expenses")||sql.includes("SELECT e.* FROM real_estate_expenses"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
@@ -229,6 +229,22 @@ test("expense correction creates a superseding encrypted record and append-only 
  assert.equal(batch[1].args[1],originalId);
  assert.match(batch[2].sql,/'corrected'/);
  assert.match(batch[3].sql,/real_estate_expense_corrected/);
+});
+
+test("real estate GET exposes supersession links without deleting historical expenses",async()=>{
+ const db=fakeDb({properties:[{property_asset_id:"property-1",display_label:"Ozone Greens",acquisition_currency:"INR",review_status:"needs_review",expense_count:2}],
+  expenses:[
+   {expense_id:"old-expense",property_asset_id:"property-1",expense_category:"maintenance",amount:1000,currency:"INR",review_status:"needs_review",superseded_by_expense_id:"new-expense"},
+   {expense_id:"new-expense",property_asset_id:"property-1",expense_category:"maintenance",amount:1200,currency:"INR",review_status:"needs_review",supersedes_expense_id:"old-expense"}
+  ],
+  events:[{expense_event_id:"superseded-event",expense_id:"old-expense",event_type:"superseded",superseding_expense_id:"new-expense",created_at:"2026-12-28T10:00:00.000Z"}]});
+ const r=await onRequestGet({env:env(db),data:identity}),d=await r.json();
+ assert.equal(r.status,200);
+ assert.equal(d.expenses.length,2);
+ assert.equal(d.expenses.find(e=>e.id==="old-expense").isSuperseded,true);
+ assert.equal(d.expenses.find(e=>e.id==="old-expense").supersededByExpenseId,"new-expense");
+ assert.equal(d.expenses.find(e=>e.id==="new-expense").supersedesExpenseId,"old-expense");
+ assert.equal(d.expenses.find(e=>e.id==="old-expense").events[0].supersedingExpenseId,"new-expense");
 });
 
 test("expense correction rejects invalid values, missing records and already superseded records",async()=>{
