@@ -79,7 +79,8 @@ test("expense creation validates property and persists encrypted notes and prove
 test("expense creation rejects invalid date range, decreasing meter and unapproved categories",async()=>{
  const db=fakeDb({property:{property_asset_id:"property-1"}});
  for(const body of [
-  {action:"create_expense",propertyAssetId:"property-1",category:"electricity",periodStart:"2026-12-01",periodEnd:"2026-11-01",amount:10},\n  {action:"create_expense",propertyAssetId:"property-1",category:"electricity",invoiceDate:"2026-02-31",amount:10},
+  {action:"create_expense",propertyAssetId:"property-1",category:"electricity",periodStart:"2026-12-01",periodEnd:"2026-11-01",amount:10},
+  {action:"create_expense",propertyAssetId:"property-1",category:"electricity",invoiceDate:"2026-02-31",amount:10},
   {action:"create_expense",propertyAssetId:"property-1",category:"electricity",amount:10,meterStart:200,meterEnd:100},
   {action:"create_expense",propertyAssetId:"property-1",category:"crypto",amount:10}
  ]) {
