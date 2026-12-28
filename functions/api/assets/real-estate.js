@@ -294,7 +294,6 @@ export async function onRequestPost({request,env,data}) {
       const values=Object.fromEntries(fields.map(field=>[field,Object.prototype.hasOwnProperty.call(body,field)?body[field]:originalValues[field]]));
       const {category,costNature,periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency,paymentStatus,paymentDate,meterStart,meterEnd,consumption,unitRate,invoiceReference,notes}=values;
       if(!categories.has(category)) return fail("invalid_expense_category",400);
-    if(!["operating","one_time","capital_improvement"].includes(costNature)) return fail("invalid_cost_nature",400);
       if(!["operating","one_time","capital_improvement"].includes(costNature)) return fail("invalid_cost_nature",400);
       if(!validDate(periodStart)||!validDate(periodEnd)||!validDate(invoiceDate)||!validDate(dueDate)||!validDate(paymentDate)) return fail("invalid_expense_date",400);
       if(periodStart&&periodEnd&&periodStart>periodEnd) return fail("invalid_expense_period",400);
@@ -330,6 +329,7 @@ export async function onRequestPost({request,env,data}) {
       paymentStatus="unknown",paymentDate,meterStart,meterEnd,consumption,unitRate,invoiceReference,notes}=body;
     if(typeof propertyAssetId!=="string"||propertyAssetId.length>80) return fail("invalid_property_id",400);
     if(!categories.has(category)) return fail("invalid_expense_category",400);
+    if(!["operating","one_time","capital_improvement"].includes(costNature)) return fail("invalid_cost_nature",400);
     if(!validDate(periodStart)||!validDate(periodEnd)||!validDate(invoiceDate)||!validDate(dueDate)||!validDate(paymentDate)) return fail("invalid_expense_date",400);
     if(periodStart&&periodEnd&&periodStart>periodEnd) return fail("invalid_expense_period",400);
     if(!validAmount(amount)||!currencies.has(currency)||!statuses.has(paymentStatus)) return fail("invalid_expense_amount_or_status",400);
