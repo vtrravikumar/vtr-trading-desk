@@ -103,3 +103,14 @@ test("real estate encryption fails closed for invalid environment or key",()=>{
  assert.throws(()=>getAssetEncryptionKey({APP_ENV:"preview",ASSET_KEK_V1:""}));
  assert.throws(()=>getAssetEncryptionKey({APP_ENV:"local",ASSET_KEK_V1:key}));
 });
+
+
+test("real estate UI exposes property, expense and encrypted evidence workflows",async()=>{
+ const source=await (await import("node:fs/promises")).readFile(new URL("../dashboard/real-estate.html",import.meta.url),"utf8");
+ assert.match(source,/id="property-form"/);
+ assert.match(source,/id="expense-form"/);
+ assert.match(source,/id="evidence-upload"/);
+ assert.match(source,/api\/assets\/evidence/);
+ assert.match(source,/The original document will be retained/);
+ assert.match(source,/needs review/);
+});
