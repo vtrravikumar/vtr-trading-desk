@@ -218,7 +218,7 @@ export async function onRequestPost({request,env,data}) {
     const now=new Date().toISOString();
     try {
       if(entityType==="property") {
-        const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(entityId).first();
+        const property=await db.prepare("SELECT p.property_asset_id FROM real_estate_properties p JOIN household_assets a ON a.asset_id=p.property_asset_id WHERE p.property_asset_id=? AND a.lifecycle_status='active'").bind(entityId).first();
         if(!property) return fail("property_not_found",404);
         await db.batch([
           db.prepare("UPDATE real_estate_properties SET review_status=?,updated_at=? WHERE property_asset_id=?").bind(reviewStatus,now,entityId),
@@ -228,7 +228,7 @@ export async function onRequestPost({request,env,data}) {
             .bind(id(),entityId,now,JSON.stringify({reviewStatus}))
         ]);
       } else if(entityType==="component") {
-        const component=await db.prepare("SELECT component_asset_id FROM real_estate_components WHERE component_asset_id=?").bind(entityId).first();
+        const component=await db.prepare("SELECT c.component_asset_id FROM real_estate_components c JOIN household_assets a ON a.asset_id=c.component_asset_id WHERE c.component_asset_id=? AND a.lifecycle_status='active'").bind(entityId).first();
         if(!component) return fail("component_not_found",404);
         await db.batch([
           db.prepare("UPDATE real_estate_components SET review_status=? WHERE component_asset_id=?").bind(reviewStatus,entityId),
@@ -238,7 +238,7 @@ export async function onRequestPost({request,env,data}) {
             .bind(id(),entityId,now,JSON.stringify({reviewStatus}))
         ]);
       } else {
-        const expense=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE expense_id=?").bind(entityId).first();
+        const expense=await db.prepare("SELECT e.expense_id FROM real_estate_expenses e JOIN real_estate_properties p ON p.property_asset_id=e.property_asset_id JOIN household_assets a ON a.asset_id=p.property_asset_id WHERE e.expense_id=? AND a.lifecycle_status='active'").bind(entityId).first();
         if(!expense) return fail("expense_not_found",404);
         const eventId=id();
         await db.batch([
