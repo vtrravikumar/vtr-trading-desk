@@ -41,6 +41,16 @@ test("real estate GET returns empty collections without invented valuations",asy
  assert.deepEqual(d.expenses,[]);
 });
 
+test("real estate GET exposes the effective Ravi and Pragati ownership shares",async()=>{
+ const db=fakeDb({properties:[{property_asset_id:"ozone-1",display_label:"Ozone Greens",acquisition_date:"2020-05-01",
+  acquisition_cost:8000000,acquisition_currency:"INR",acquisition_cost_basis:"owner_recorded",review_status:"needs_review",
+  expense_count:0,ravi_share_percent:50,pragati_share_percent:50}]});
+ const r=await onRequestGet({env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,200);
+ assert.deepEqual(d.properties[0].ownership,{raviSharePercent:50,pragatiSharePercent:50});
+});
+
 test("property creation validates input and writes an asset and property atomically",async()=>{
  const db=fakeDb();
  const r=await onRequestPost({request:request({action:"create_property",label:"Ozone Greens",address:"Perumbakkam, Chennai",acquisitionDate:"2020-05-01",acquisitionCost:8000000}),env:env(db),data:identity});
