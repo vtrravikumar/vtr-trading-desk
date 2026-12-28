@@ -1,0 +1,159 @@
+import { encryptSensitiveField, decryptSensitiveField } from "../../lib/field-encryption.js";
+import { buildAssetEncryptionOptions } from "../../lib/asset-key-provider.js";
+
+const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
+const fail=(code,status)=>json({error:code},status);
+const id=()=>crypto.randomUUID();
+const categories=new Set(["maintenance","electricity","water","property_tax","insurance","repair","other"]);
+const statuses=new Set(["unknown","unpaid","partially_paid","paid","disputed"]);
+const currencies=new Set(["INR","AED"]);
+
+function envelopeOptions(env,entityType,entityId,fieldName) {
+  return buildAssetEncryptionOptions(env,{entityType,entityId,fieldName});
+}
+async function encryptText(env,entityType,entityId,fieldName,value) {
+  if(value==null||value==="") return null;
+  return JSON.stringify(await encryptSensitiveField(value,envelopeOptions(env,entityType,entityId,fieldName)));
+}
+async function decryptText(env,entityType,entityId,fieldName,value) {
+  if(!value) return null;
+  return decryptSensitiveField(JSON.parse(value),envelopeOptions(env,entityType,entityId,fieldName));
+}
+function validDate(value,nullable=true) {
+  if(value==null||value==="") return nullable;
+  return typeof value==="string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value+"T00:00:00Z"));
+}
+function validAmount(value) { return typeof value==="number"&&Number.isFinite(value)&&value>=0; }
+async function audit(db,action,entityType,entityId,metadata={}) {
+  await db.prepare(`INSERT INTO asset_audit_events
+    (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
+    VALUES (?,'owner',?,? ,?,'success',?,?)`)
+    .bind(id(),action,entityType,entityId,new Date().toISOString(),JSON.stringify(metadata)).run();
+}
+
+export async function onRequestGet({env,data}) {
+  if(!data?.identity?.email) return fail("authentication_required",401);
+  if(!env.TRADING_DB) return fail("database_unavailable",503);
+  try {
+    const rows=await env.TRADING_DB.prepare(`SELECT p.property_asset_id,p.display_label,p.address_envelope,p.details_envelope,
+      p.acquisition_date,p.acquisition_cost,p.acquisition_currency,p.acquisition_cost_basis,p.review_status,
+      a.lifecycle_status,
+      (SELECT COUNT(*) FROM real_estate_expenses e WHERE e.property_asset_id=p.property_asset_id) AS expense_count
+      FROM real_estate_properties p JOIN household_assets a ON a.asset_id=p.property_asset_id
+      WHERE a.lifecycle_status='active' ORDER BY p.created_at DESC`).all();
+    const properties=[];
+    for(const row of rows.results||[]) {
+      properties.push({
+        assetId:row.property_asset_id,label:row.display_label,
+        address:await decryptText(env,"real_estate_property",row.property_asset_id,"address",row.address_envelope),
+        details:await decryptText(env,"real_estate_property",row.property_asset_id,"details",row.details_envelope),
+        acquisitionDate:row.acquisition_date,acquisitionCost:row.acquisition_cost==null?null:Number(row.acquisition_cost),
+        acquisitionCurrency:row.acquisition_currency,acquisitionCostBasis:row.acquisition_cost_basis,
+        reviewStatus:row.review_status,expenseCount:Number(row.expense_count||0)
+      });
+    }
+    const expenseRows=await env.TRADING_DB.prepare(`SELECT expense_id,property_asset_id,expense_category,period_start,period_end,
+      period_label_envelope,invoice_date,due_date,amount,currency,payment_status,payment_date,meter_start,meter_end,
+      consumption,unit_rate,invoice_reference_envelope,notes_envelope,review_status,created_at
+      FROM real_estate_expenses ORDER BY COALESCE(period_end,invoice_date,created_at) DESC,created_at DESC LIMIT 500`).all();
+    const expenses=[];
+    for(const row of expenseRows.results||[]) {
+      expenses.push({
+        id:row.expense_id,propertyAssetId:row.property_asset_id,category:row.expense_category,
+        periodStart:row.period_start,periodEnd:row.period_end,
+        periodLabel:await decryptText(env,"real_estate_expense",row.expense_id,"period_label",row.period_label_envelope),
+        invoiceDate:row.invoice_date,dueDate:row.due_date,amount:Number(row.amount),currency:row.currency,
+        paymentStatus:row.payment_status,paymentDate:row.payment_date,
+        meterStart:row.meter_start==null?null:Number(row.meter_start),meterEnd:row.meter_end==null?null:Number(row.meter_end),
+        consumption:row.consumption==null?null:Number(row.consumption),unitRate:row.unit_rate==null?null:Number(row.unit_rate),
+        invoiceReference:await decryptText(env,"real_estate_expense",row.expense_id,"invoice_reference",row.invoice_reference_envelope),
+        notes:await decryptText(env,"real_estate_expense",row.expense_id,"notes",row.notes_envelope),
+        reviewStatus:row.review_status,createdAt:row.created_at
+      });
+    }
+    return json({status:"ready",properties,expenses});
+  } catch { return fail("real_estate_data_unavailable",503); }
+}
+
+export async function onRequestPost({request,env,data}) {
+  if(!data?.identity?.email) return fail("authentication_required",401);
+  if(!env.TRADING_DB) return fail("database_unavailable",503);
+  if(request.headers.get("Origin")!==new URL(request.url).origin) return fail("same_origin_required",403);
+  let body;try{body=await request.json();}catch{return fail("invalid_json",400);}
+  if(!body||typeof body!=="object"||Array.isArray(body)) return fail("invalid_request",400);
+  const db=env.TRADING_DB;
+  if(body.action==="create_property") {
+    const {label,address,details,acquisitionDate,acquisitionCost,acquisitionCurrency="INR"}=body;
+    if(typeof label!=="string"||!label.trim()||label.trim().length>120) return fail("invalid_property_label",400);
+    if(address!=null&&(typeof address!=="string"||address.length>1200)) return fail("invalid_address",400);
+    if(details!=null&&(typeof details!=="string"||details.length>4000)) return fail("invalid_details",400);
+    if(!validDate(acquisitionDate)) return fail("invalid_acquisition_date",400);
+    if(acquisitionCost!=null&&!validAmount(acquisitionCost)) return fail("invalid_acquisition_cost",400);
+    if(!currencies.has(acquisitionCurrency)) return fail("invalid_currency",400);
+    const assetId=id(),now=new Date().toISOString();
+    try {
+      const [addressEnvelope,detailsEnvelope]=await Promise.all([
+        encryptText(env,"real_estate_property",assetId,"address",address),
+        encryptText(env,"real_estate_property",assetId,"details",details)
+      ]);
+      await db.batch([
+        db.prepare("INSERT INTO household_assets(asset_id,module,asset_class,source_type,source_reference) VALUES (?,'real_estate','residential_property','manual',NULL)").bind(assetId),
+        db.prepare(`INSERT INTO real_estate_properties
+          (property_asset_id,display_label,address_envelope,details_envelope,acquisition_date,acquisition_cost,acquisition_currency,acquisition_cost_basis,review_status,created_at,updated_at)
+          VALUES (?,?,?,?,?,?,?,'owner_recorded','needs_review',?,?)`)
+          .bind(assetId,label.trim(),addressEnvelope,detailsEnvelope,acquisitionDate||null,acquisitionCost??null,acquisitionCurrency,now,now),
+        db.prepare(`INSERT INTO asset_audit_events
+          (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
+          VALUES (?,'owner','real_estate_property_created','household_asset',?,'success',?,'{}')`).bind(id(),assetId,now)
+      ]);
+      return json({status:"created",assetId,reviewStatus:"needs_review"},201);
+    } catch { return fail("real_estate_property_create_failed",503); }
+  }
+  if(body.action==="create_expense") {
+    const {propertyAssetId,category,periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency="INR",
+      paymentStatus="unknown",paymentDate,meterStart,meterEnd,consumption,unitRate,invoiceReference,notes}=body;
+    if(typeof propertyAssetId!=="string"||propertyAssetId.length>80) return fail("invalid_property_id",400);
+    if(!categories.has(category)) return fail("invalid_expense_category",400);
+    if(!validDate(periodStart)||!validDate(periodEnd)||!validDate(invoiceDate)||!validDate(dueDate)||!validDate(paymentDate)) return fail("invalid_expense_date",400);
+    if(periodStart&&periodEnd&&periodStart>periodEnd) return fail("invalid_expense_period",400);
+    if(!validAmount(amount)||!currencies.has(currency)||!statuses.has(paymentStatus)) return fail("invalid_expense_amount_or_status",400);
+    for(const value of [meterStart,meterEnd,consumption,unitRate]) if(value!=null&&(!Number.isFinite(value)||value<0)) return fail("invalid_meter_value",400);
+    if(invoiceReference!=null&&(typeof invoiceReference!=="string"||invoiceReference.length>300)) return fail("invalid_invoice_reference",400);
+    if(notes!=null&&(typeof notes!=="string"||notes.length>4000)) return fail("invalid_notes",400);
+    if(periodLabel!=null&&(typeof periodLabel!=="string"||periodLabel.length>120)) return fail("invalid_period_label",400);
+    if(category==="electricity"&&meterStart!=null&&meterEnd!=null&&meterEnd<meterStart) return fail("invalid_meter_range",400);
+    const expenseId=id(),now=new Date().toISOString();
+    try {
+      const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(propertyAssetId).first();
+      if(!property) return fail("property_not_found",404);
+      const [periodEnvelope,referenceEnvelope,notesEnvelope]=await Promise.all([
+        encryptText(env,"real_estate_expense",expenseId,"period_label",periodLabel),
+        encryptText(env,"real_estate_expense",expenseId,"invoice_reference",invoiceReference),
+        encryptText(env,"real_estate_expense",expenseId,"notes",notes)
+      ]);
+      await db.batch([
+        db.prepare(`INSERT INTO real_estate_expenses
+          (expense_id,property_asset_id,expense_category,period_start,period_end,period_label_envelope,invoice_date,due_date,
+           amount,currency,payment_status,payment_date,meter_start,meter_end,consumption,unit_rate,
+           invoice_reference_envelope,notes_envelope,review_status,created_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'needs_review',?)`)
+          .bind(expenseId,propertyAssetId,category,periodStart||null,periodEnd||null,periodEnvelope,invoiceDate||null,dueDate||null,
+            amount,currency,paymentStatus,paymentDate||null,meterStart??null,meterEnd??null,consumption??null,unitRate??null,
+            referenceEnvelope,notesEnvelope,now),
+        db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,effective_date,payment_status,created_at) VALUES (?,?,'recorded',?,?,?)")
+          .bind(id(),expenseId,invoiceDate||periodEnd||null,paymentStatus,now),
+        db.prepare(`INSERT INTO asset_audit_events
+          (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
+          VALUES (?,'owner','real_estate_expense_recorded','real_estate_expense',?,'success',?,'{}')`).bind(id(),expenseId,now)
+      ]);
+      return json({status:"created",expenseId,reviewStatus:"needs_review"},201);
+    } catch { return fail("real_estate_expense_create_failed",503); }
+  }
+  return fail("unsupported_action",400);
+}
+
+export async function onRequest({request,...context}) {
+  if(request.method==="GET") return onRequestGet(context);
+  if(request.method==="POST") return onRequestPost({request,...context});
+  return new Response(null,{status:405,headers:{Allow:"GET, POST"}});
+}
