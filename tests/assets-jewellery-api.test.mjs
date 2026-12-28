@@ -97,3 +97,18 @@ test("jewellery API is read-only", async () => {
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("allow"), "GET");
 });
+
+test("jewellery lifecycle API validates and records sale or exchange without deleting the asset",async()=>{
+  const source=await (await import("node:fs/promises")).readFile(new URL("../functions/api/assets/jewellery/lifecycle.js",import.meta.url),"utf8");
+  assert.match(source,/action==="sell"\?"disposed":"exchanged"/);
+  assert.match(source,/action==="sell"\?"sold":"exchanged_out"/);
+  assert.match(source,/UPDATE household_assets SET lifecycle_status=\?/);
+  assert.match(source,/INSERT INTO asset_events/);
+  assert.match(source,/INSERT INTO asset_audit_events/);
+  assert.doesNotMatch(source,/DELETE FROM household_assets|DELETE FROM jewellery_items/);
+});
+test("jewellery history API returns disposed and exchanged items separately from active register",async()=>{
+  const source=await (await import("node:fs/promises")).readFile(new URL("../functions/api/assets/jewellery/history.js",import.meta.url),"utf8");
+  assert.match(source,/lifecycle_status IN \('disposed','exchanged','archived'\)/);
+  assert.match(source,/event_type IN \('sold','exchanged_out'\)/);
+});
