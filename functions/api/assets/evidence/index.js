@@ -16,7 +16,7 @@ const SAFE_SQLITE_CODES = new Set([
   "SQLITE_CORRUPT","SQLITE_SCHEMA","SQLITE_MISMATCH","SQLITE_MISUSE","SQLITE_ABORT",
   "SQLITE_ERROR","D1_ERROR","D1_TYPE_ERROR"
 ]);
-function safeDatabaseErrorCode(error) {
+export function safeDatabaseErrorCode(error) {
   const candidates=[error?.code,error?.cause?.code,error?.message,error?.cause?.message];
   for(const candidate of candidates) {
     if(typeof candidate!=="string") continue;
