@@ -48,6 +48,23 @@ def test_real_estate_migration_adds_property_cost_and_expense_tables():
     ).fetchone()
 
 
+def test_real_estate_property_rejects_non_real_estate_household_asset():
+    db = migrated_db()
+    db.execute(
+        "INSERT INTO household_assets(asset_id,module,asset_class,source_type) "
+        "VALUES('jewellery_test_001', 'jewellery', 'gold', 'manual')"
+    )
+    try:
+        db.execute(
+            "INSERT INTO real_estate_properties(property_asset_id,property_type) "
+            "VALUES('jewellery_test_001', 'apartment')"
+        )
+    except sqlite3.IntegrityError as error:
+        assert "real_estate household asset" in str(error)
+    else:
+        raise AssertionError("property records must reference real_estate assets")
+
+
 def test_real_estate_property_uses_existing_household_asset_and_ownership_model():
     db = migrated_db()
     asset_id = add_property(db)
