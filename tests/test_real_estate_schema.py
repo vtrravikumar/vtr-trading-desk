@@ -120,6 +120,7 @@ def test_real_estate_migration_is_additive_and_registered():
     names = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'" )}
     assert "jewellery_items" in names
     assert db.execute("SELECT name FROM d1_migrations WHERE name='0017_real_estate_foundation.sql'").fetchone()
+    assert db.execute("SELECT name FROM d1_migrations WHERE name='0020_real_estate_expense_supersession.sql'").fetchone()
     assert not db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='real_estate_workbook_imports'").fetchone()
 
 
