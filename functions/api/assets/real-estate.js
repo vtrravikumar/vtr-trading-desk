@@ -123,11 +123,11 @@ export async function onRequestPost({request,env,data}) {
     try {
       const expense=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE expense_id=?").bind(expenseId).first();
       if(!expense) return fail("expense_not_found",404);
-      const notesEnvelope=await encryptText(env,"real_estate_expense_event",id(),"notes",notes);
-      const now=new Date().toISOString();
+      const eventId=id(),now=new Date().toISOString();
+      const notesEnvelope=await encryptText(env,"real_estate_expense_event",eventId,"notes",notes);
       await db.batch([
         db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,effective_date,payment_status,notes_envelope,created_at) VALUES (?,?,'payment_status_changed',?,?,?,?)")
-          .bind(id(),expenseId,effectiveDate,paymentStatus,notesEnvelope,now),
+          .bind(eventId,expenseId,effectiveDate,paymentStatus,notesEnvelope,now),
         db.prepare(`INSERT INTO asset_audit_events
           (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
           VALUES (?,'owner','real_estate_payment_status_changed','real_estate_expense',?,'success',?,'{}')`).bind(id(),expenseId,now)
