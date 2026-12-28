@@ -11,14 +11,14 @@ function env(db,secret=key){return {APP_ENV:"preview",ASSET_KEK_V1:secret,TRADIN
 function request(body,origin="https://example.test"){
  return new Request("https://example.test/api/assets/real-estate",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify(body)});
 }
-function fakeDb({property=null,properties=[],expenses=[]}={}) {
+function fakeDb({property=null,properties=[],expenses=[],components=[]}={}) {
  const calls=[];
  return {
   calls,
   prepare(sql){return {
    sql,
    bind(...args){this.args=args;return this;},
-   async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:[]};},
+   async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:[]};},
    async first(){return sql.includes("FROM real_estate_properties WHERE")?property:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
@@ -80,6 +80,20 @@ test("property creation rejects missing or invalid ownership shares",async()=>{
   assert.equal(r.status,400);
  }
  assert.equal(db.calls.length,0);
+});
+
+test("real estate GET returns linked property components",async()=>{
+ const db=fakeDb({properties:[{property_asset_id:"property-1",display_label:"Ozone Greens",acquisition_currency:"INR",
+  review_status:"needs_review",ravi_share_percent:50,pragati_share_percent:50,expense_count:0}],
+  components:[{property_asset_id:"property-1",component_asset_id:"component-1",display_label:"Refrigerator",
+   component_category:"appliance",relationship_type:"part_of_property",acquisition_cost:42000,
+   acquisition_currency:"INR",review_status:"needs_review"}]});
+ const r=await onRequestGet({env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,200);
+ assert.equal(d.properties[0].components[0].label,"Refrigerator");
+ assert.equal(d.properties[0].components[0].category,"appliance");
+ assert.equal(d.properties[0].components[0].relationshipType,"part_of_property");
 });
 
 test("component creation writes a separate linked asset and encrypted details",async()=>{
@@ -195,6 +209,11 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(source,/id="evidence-upload"/);
  assert.match(source,/name="raviSharePercent"/);
  assert.match(source,/name="pragatiSharePercent"/);
+ const detail=await (await import("node:fs/promises")).readFile(new URL("../dashboard/real-estate-property.html",import.meta.url),"utf8");
+ assert.match(source,/real-estate-property\.html\?assetId=/);
+ assert.match(detail,/id="component-form"/);
+ assert.match(detail,/create_component/);
+ assert.match(detail,/part-of-property/);
  assert.match(source,/e\.paymentStatus==="paid"\?"selected":""/);
  assert.match(source,/e\.paymentStatus==="unknown"\?"selected":""/);
  assert.match(source,/e\.paymentDate\|\|""/);
