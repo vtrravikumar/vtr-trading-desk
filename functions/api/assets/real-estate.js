@@ -110,6 +110,12 @@ export async function onRequestPost({request,env,data}) {
           (property_asset_id,display_label,address_envelope,details_envelope,acquisition_date,acquisition_cost,acquisition_currency,acquisition_cost_basis,review_status,created_at,updated_at)
           VALUES (?,?,?,?,?,?,?,'owner_recorded','needs_review',?,?)`)
           .bind(assetId,label.trim(),addressEnvelope,detailsEnvelope,acquisitionDate||null,acquisitionCost??null,acquisitionCurrency,now,now),
+        db.prepare(`INSERT INTO asset_ownership_allocations
+          (allocation_id,asset_id,owner_code,share_percent,effective_from,effective_to,source_reference)
+          VALUES (?,?,'owner_1',50,?,NULL,'owner_confirmed_2026-12-28')`).bind(id(),assetId,acquisitionDate||null),
+        db.prepare(`INSERT INTO asset_ownership_allocations
+          (allocation_id,asset_id,owner_code,share_percent,effective_from,effective_to,source_reference)
+          VALUES (?,?,'owner_2',50,?,NULL,'owner_confirmed_2026-12-28')`).bind(id(),assetId,acquisitionDate||null),
         db.prepare(`INSERT INTO asset_audit_events
           (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
           VALUES (?,'owner','real_estate_property_created','household_asset',?,'success',?,'{}')`).bind(id(),assetId,now)
