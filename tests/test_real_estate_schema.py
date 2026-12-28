@@ -8,6 +8,7 @@ MIGRATIONS = [
     "0015_asset_evidence_many_to_many.sql",
     "0016_jewellery_lifecycle.sql",
     "0017_real_estate_foundation.sql",
+    "0018_real_estate_components.sql",
 ]
 
 
@@ -30,6 +31,23 @@ def test_real_estate_schema_reuses_household_asset_and_separates_component_categ
     db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('component-1','other','appliance','manual')")
     db.execute("INSERT INTO real_estate_asset_links(property_asset_id,component_asset_id,component_category) VALUES('property-1','component-1','appliance')")
     assert db.execute("SELECT component_category FROM real_estate_asset_links WHERE component_asset_id='component-1'").fetchone()[0] == "appliance"
+
+
+def test_real_estate_components_are_separate_assets_linked_to_the_property():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','residential_property','manual')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('component-1','other','appliance','manual')")
+    db.execute("""INSERT INTO real_estate_components(
+        component_asset_id,display_label,component_category,acquisition_cost
+    ) VALUES('component-1','Refrigerator','appliance',42000)""")
+    db.execute("""INSERT INTO real_estate_asset_links(
+        property_asset_id,component_asset_id,component_category,relationship_type
+    ) VALUES('property-1','component-1','appliance','part_of_property')""")
+    row = db.execute("""SELECT c.display_label,c.acquisition_cost,l.relationship_type
+        FROM real_estate_components c JOIN real_estate_asset_links l
+        ON l.component_asset_id=c.component_asset_id WHERE l.property_asset_id='property-1'""").fetchone()
+    assert row == ("Refrigerator", 42000.0, "part_of_property")
 
 
 def test_real_estate_expenses_preserve_historical_source_and_meter_details():
