@@ -40,7 +40,7 @@ test("D1 batch failure remains primary when R2 cleanup fails",async()=>{
   const source=await readFile(new URL("../functions/api/assets/evidence/index.js",import.meta.url),"utf8");
   assert.ok(source.includes("catch(cleanupError)"));
   assert.ok(source.includes("throw error;"));
-  assert.ok(source.includes('databaseErrorCode:stage==="d1_batch"?safeDatabaseErrorCode(error):undefined'));
+  assert.ok(source.includes("databaseErrorCode:diagnosticCode||undefined"));
   assert.ok(!source.includes("error.message}"));
 });
 
