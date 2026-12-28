@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#65c7e8"><title>Property detail · VTR Assets Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}.shell{max-width:1120px;margin:auto;padding:22px}.top,.head,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand h1{font-size:20px;margin:0}.muted{color:var(--muted);font-size:12px}.link{color:var(--blue);text-decoration:none}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fieldgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}input,select,textarea,button{font:inherit;color:var(--text);background:#162338;border:1px solid #40516b;border-radius:7px;padding:9px}textarea{min-height:65px}button{cursor:pointer}.primary{background:#203c62;border-color:#4979bb}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted)}.status{font-size:11px;padding:3px 8px;border-radius:16px;background:#26364d;color:#b9c8dc}.notice{padding:10px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:8px;font-size:12px}@media(max-width:700px){.grid,.fieldgrid{grid-template-columns:1fr}.shell{padding:14px}}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand"><h1 id="property-title">Property detail</h1><p class="muted">Asset record · ownership · components · operating costs</p></div><a class="link" href="/real-estate.html">← Real-estate register</a></header>
+<div id="property-summary" class="card">Loading property…</div>
+<section class="grid">
+<div class="card"><h2>Register a component</h2><p class="muted">Fittings, furniture and appliances are separate assets linked to this property. Their acquisition cost is historical, not a current valuation.</p>
+<form id="component-form"><div class="fieldgrid">
+<label class="field">Component name<input name="label" maxlength="120" required placeholder="e.g. Refrigerator"></label>
+<label class="field">Category<select name="category"><option value="electrical_fittings">Electrical fittings</option><option value="furniture">Furniture</option><option value="appliance">Appliance</option><option value="other">Other</option></select></label>
+<label class="field">Acquisition date<input name="acquisitionDate" type="date"></label>
+<label class="field">Historical acquisition cost<input name="acquisitionCost" type="number" min="0" step="0.01"></label>
+<label class="field">Currency<select name="acquisitionCurrency"><option>INR</option><option>AED</option></select></label>
+<label class="field">Details<textarea name="details" maxlength="2000"></textarea></label>
+</div><div class="actions" style="margin-top:12px"><button class="primary" type="submit">Add linked component</button></div></form><p id="component-message" class="muted" aria-live="polite"></p>
+</div>
+<div class="card"><h2>Components linked to this property</h2><div id="components" class="muted">Loading components…</div></div>
+</section>
+<section class="card"><div class="head"><h2>Property expenses</h2><span class="muted">Recorded bills and operating costs</span></div><div class="tablewrap"><table><thead><tr><th>Category / period</th><th>Invoice date</th><th>Amount</th><th>Payment</th><th>Review</th></tr></thead><tbody id="expenses"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+<section class="card"><div class="head"><h2>Evidence documents</h2><a class="link" href="/real-estate.html">Manage uploads in register</a></div><div id="documents" class="muted">Loading documents…</div></section>
+<p class="notice">Components are linked with a part-of-property relationship so future consolidated reporting can avoid double-counting. No market value is inferred from acquisition cost.</p>
+</main><script>
+const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const assetId=new URLSearchParams(location.search).get("assetId");
+let property=null;
+const money=(v,c)=>v==null?"Unknown":new Intl.NumberFormat("en-IN",{style:"currency",currency:c||"INR",maximumFractionDigits:2}).format(v);
+async function load(){
+ if(!assetId)throw new Error("Property reference is missing.");
+ const r=await fetch("/api/assets/real-estate",{credentials:"same-origin"}),d=await r.json();
+ if(!r.ok)throw new Error(d.error||"Unable to load property data");
+ property=(d.properties||[]).find(p=>p.assetId===assetId);
+ if(!property)throw new Error("Property not found or not active.");
+ $("property-title").textContent=property.label;
+ $("property-summary").innerHTML='<div class="head"><div><h2>'+esc(property.label)+'</h2><p class="muted">'+esc(property.address||"Address not recorded")+'</p></div><span class="status">'+esc(property.reviewStatus)+'</span></div><p>Historical acquisition cost: <strong>'+esc(money(property.acquisitionCost,property.acquisitionCurrency))+'</strong></p><p class="muted">Acquired: '+esc(property.acquisitionDate||"Unknown")+' · Ravi '+esc(property.ownership?.raviSharePercent??"Unknown")+'% · Pragati '+esc(property.ownership?.pragatiSharePercent??"Unknown")+'%</p><p>'+esc(property.details||"No additional property details.")+'</p>';
+ const components=property.components||[];
+ $("components").innerHTML=components.length?'<div class="tablewrap"><table><thead><tr><th>Component</th><th>Category</th><th>Acquisition cost</th><th>Review</th></tr></thead><tbody>'+components.map(c=>'<tr><td><strong>'+esc(c.label)+'</strong><div class="muted">'+esc(c.details||"")+'</div></td><td>'+esc(c.category.replaceAll("_"," "))+'</td><td>'+esc(money(c.acquisitionCost,c.acquisitionCurrency))+'</td><td>'+esc(c.reviewStatus)+'</td></tr>').join("")+'</tbody></table></div>':'No linked components recorded.';
+ const expenses=(d.expenses||[]).filter(e=>e.propertyAssetId===assetId);
+ $("expenses").innerHTML=expenses.length?expenses.map(e=>'<tr><td>'+esc(e.category.replaceAll("_"," "))+'<div class="muted">'+esc(e.periodLabel||[e.periodStart,e.periodEnd].filter(Boolean).join(" – ")||"Period not specified")+'</div></td><td>'+esc(e.invoiceDate||"—")+'</td><td>'+esc(money(e.amount,e.currency))+'</td><td>'+esc(e.paymentStatus)+'</td><td>'+esc(e.reviewStatus)+'</td></tr>').join(""):'<tr><td colspan="5">No expenses recorded.</td></tr>';
+ const er=await fetch("/api/assets/evidence?assetId="+encodeURIComponent(assetId),{credentials:"same-origin"}),ed=await er.json();
+ if(!er.ok)throw new Error("Unable to load evidence documents.");
+ $("documents").innerHTML=(ed.documents||[]).map(x=>'<p><strong>'+esc(x.filename||"Property document")+'</strong> · '+esc(x.documentType)+' · '+esc(x.reviewStatus)+' · <a class="link" href="'+esc(x.downloadUrl)+'">Download</a></p>').join("")||"No evidence documents linked.";
+}
+$("component-form").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector("button"),cost=form.elements.acquisitionCost.value;
+ button.disabled=true;
+ try{
+  const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+   action:"create_component",propertyAssetId:assetId,label:form.elements.label.value.trim(),category:form.elements.category.value,
+   details:form.elements.details.value,acquisitionDate:form.elements.acquisitionDate.value||null,
+   acquisitionCost:cost===""?null:Number(cost),acquisitionCurrency:form.elements.acquisitionCurrency.value
+  })}),d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Component creation failed");
+  $("component-message").textContent="Component created and linked; review is required.";form.reset();await load();
+ }catch(error){$("component-message").textContent="Unable to add component: "+error.message;}
+ finally{button.disabled=false;}
+});
+load().catch(error=>{$("property-summary").textContent=error.message;$("property-title").textContent="Property unavailable";});
+</script></body></html>
