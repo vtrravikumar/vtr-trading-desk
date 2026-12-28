@@ -53,7 +53,7 @@ test("real estate GET exposes the effective Ravi and Pragati ownership shares",a
 
 test("property creation validates input and writes an asset and property atomically",async()=>{
  const db=fakeDb();
- const r=await onRequestPost({request:request({action:"create_property",label:"Ozone Greens",address:"Perumbakkam, Chennai",acquisitionDate:"2020-05-01",acquisitionCost:8000000}),env:env(db),data:identity});
+ const r=await onRequestPost({request:request({action:"create_property",label:"Ozone Greens",address:"Perumbakkam, Chennai",acquisitionDate:"2020-05-01",acquisitionCost:8000000,raviSharePercent:50,pragatiSharePercent:50}),env:env(db),data:identity});
  const d=await r.json();
  assert.equal(r.status,201);
  assert.equal(d.status,"created");
@@ -64,9 +64,20 @@ test("property creation validates input and writes an asset and property atomica
  assert.match(db.calls[0].batch[2].sql,/INSERT INTO asset_ownership_allocations/);
  assert.match(db.calls[0].batch[2].sql,/'owner_1',50/);
  assert.match(db.calls[0].batch[3].sql,/'owner_2',50/);
- assert.equal(db.calls[0].batch[2].args[2],"2020-05-01");
- assert.equal(db.calls[0].batch[3].args[2],"2020-05-01");
+ assert.equal(db.calls[0].batch[2].args[2],50);
+ assert.equal(db.calls[0].batch[2].args[3],"2020-05-01");
+ assert.equal(db.calls[0].batch[3].args[2],50);
+ assert.equal(db.calls[0].batch[3].args[3],"2020-05-01");
  assert.ok(db.calls[0].batch[1].args[2].includes("ciphertext"));
+});
+
+test("property creation rejects missing or invalid ownership shares",async()=>{
+ const db=fakeDb();
+ for(const shares of [{},{raviSharePercent:60,pragatiSharePercent:50},{raviSharePercent:101,pragatiSharePercent:-1}]) {
+  const r=await onRequestPost({request:request({action:"create_property",label:"Home",...shares}),env:env(db),data:identity});
+  assert.equal(r.status,400);
+ }
+ assert.equal(db.calls.length,0);
 });
 
 test("property address and details are encrypted with field-bound context",async()=>{
@@ -152,6 +163,8 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(source,/id="property-form"/);
  assert.match(source,/id="expense-form"/);
  assert.match(source,/id="evidence-upload"/);
+ assert.match(source,/name="raviSharePercent"/);
+ assert.match(source,/name="pragatiSharePercent"/);
  assert.match(source,/e\.paymentStatus==="paid"\?"selected":""/);
  assert.match(source,/e\.paymentStatus==="unknown"\?"selected":""/);
  assert.match(source,/e\.paymentDate\|\|""/);
