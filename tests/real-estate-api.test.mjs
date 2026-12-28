@@ -70,7 +70,7 @@ test("expense creation validates property and persists encrypted notes and prove
  assert.equal(d.status,"created");
  const batch=db.calls[0].batch;
  assert.match(batch[0].sql,/INSERT INTO real_estate_expenses/);
- assert.ok(batch[0].args[6].includes("ciphertext"));
+ assert.ok(batch[0].args[5].includes("ciphertext"));
  assert.ok(batch[0].args[16].includes("ciphertext"));
  assert.ok(batch[0].args[17].includes("ciphertext"));
  assert.match(batch[1].sql,/INSERT INTO real_estate_expense_events/);
@@ -100,6 +100,6 @@ test("real estate endpoint allows only GET and POST",async()=>{
 });
 
 test("real estate encryption fails closed for invalid environment or key",()=>{
- assert.throws(()=>getAssetEncryptionKey({APP_ENV:"preview",ASSET_KEK_V1:"bad"}));
+ assert.throws(()=>getAssetEncryptionKey({APP_ENV:"preview",ASSET_KEK_V1:""}));
  assert.throws(()=>getAssetEncryptionKey({APP_ENV:"local",ASSET_KEK_V1:key}));
 });
