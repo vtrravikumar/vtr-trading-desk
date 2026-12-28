@@ -1,0 +1,105 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { onRequestGet, onRequestPost, onRequest } from "../functions/api/assets/real-estate.js";
+import { buildAssetEncryptionOptions, getAssetEncryptionKey } from "../functions/lib/asset-key-provider.js";
+import { encryptSensitiveField, decryptSensitiveField } from "../functions/lib/field-encryption.js";
+
+const identity={identity:{email:"owner@example.test"}};
+const key=randomBytes(32).toString("base64");
+function env(db,secret=key){return {APP_ENV:"preview",ASSET_KEK_V1:secret,TRADING_DB:db};}
+function request(body,origin="https://example.test"){
+ return new Request("https://example.test/api/assets/real-estate",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify(body)});
+}
+function fakeDb({property=null,properties=[],expenses=[]}={}) {
+ const calls=[];
+ return {
+  calls,
+  prepare(sql){return {
+   sql,
+   bind(...args){this.args=args;return this;},
+   async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:[]};},
+   async first(){return sql.includes("FROM real_estate_properties WHERE")?property:null;},
+   async run(){calls.push({sql,args:this.args});return {success:true};}
+  };},
+  async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
+ };
+}
+
+test("real estate endpoints require authenticated owner identity",async()=>{
+ const r=await onRequestGet({env:env(fakeDb())});
+ assert.equal(r.status,401);
+ const p=await onRequestPost({request:request({action:"create_property"}),env:env(fakeDb())});
+ assert.equal(p.status,401);
+});
+
+test("real estate GET returns empty collections without invented valuations",async()=>{
+ const r=await onRequestGet({env:env(fakeDb()),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,200);
+ assert.deepEqual(d.properties,[]);
+ assert.deepEqual(d.expenses,[]);
+});
+
+test("property creation validates input and writes an asset and property atomically",async()=>{
+ const db=fakeDb();
+ const r=await onRequestPost({request:request({action:"create_property",label:"Ozone Greens",address:"Perumbakkam, Chennai",acquisitionDate:"2020-05-01",acquisitionCost:8000000}),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,201);
+ assert.equal(d.status,"created");
+ assert.equal(db.calls.length,1);
+ assert.equal(db.calls[0].batch.length,3);
+ assert.match(db.calls[0].batch[0].sql,/INSERT INTO household_assets/);
+ assert.match(db.calls[0].batch[1].sql,/INSERT INTO real_estate_properties/);
+ assert.ok(db.calls[0].batch[1].args[2].includes("ciphertext"));
+});
+
+test("property address and details are encrypted with field-bound context",async()=>{
+ const id="property-test";
+ const opts=buildAssetEncryptionOptions(env(fakeDb()),{entityType:"real_estate_property",entityId:id,fieldName:"address"});
+ const e=await encryptSensitiveField("Private address",opts);
+ assert.equal(await decryptSensitiveField(e,opts),"Private address");
+ await assert.rejects(()=>decryptSensitiveField(e,{...opts,fieldName:"details"}));
+});
+
+test("expense creation validates property and persists encrypted notes and provenance fields",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ const r=await onRequestPost({request:request({action:"create_expense",propertyAssetId:"property-1",category:"electricity",periodStart:"2026-11-01",periodEnd:"2026-11-30",periodLabel:"Nov 2026",invoiceDate:"2026-12-02",amount:1750,paymentStatus:"paid",meterStart:1500,meterEnd:1630,consumption:130,unitRate:13.46,invoiceReference:"EB-123",notes:"Paid online"}),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,201);
+ assert.equal(d.status,"created");
+ const batch=db.calls[0].batch;
+ assert.match(batch[0].sql,/INSERT INTO real_estate_expenses/);
+ assert.ok(batch[0].args[6].includes("ciphertext"));
+ assert.ok(batch[0].args[16].includes("ciphertext"));
+ assert.ok(batch[0].args[17].includes("ciphertext"));
+ assert.match(batch[1].sql,/INSERT INTO real_estate_expense_events/);
+});
+
+test("expense creation rejects invalid date range, decreasing meter and unapproved categories",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ for(const body of [
+  {action:"create_expense",propertyAssetId:"property-1",category:"electricity",periodStart:"2026-12-01",periodEnd:"2026-11-01",amount:10},
+  {action:"create_expense",propertyAssetId:"property-1",category:"electricity",amount:10,meterStart:200,meterEnd:100},
+  {action:"create_expense",propertyAssetId:"property-1",category:"crypto",amount:10}
+ ]) {
+  const r=await onRequestPost({request:request(body),env:env(db),data:identity});
+  assert.equal(r.status,400);
+ }
+});
+
+test("real estate POST rejects cross-origin requests",async()=>{
+ const r=await onRequestPost({request:request({action:"create_property",label:"Home"},"https://evil.example"),env:env(fakeDb()),data:identity});
+ assert.equal(r.status,403);
+});
+
+test("real estate endpoint allows only GET and POST",async()=>{
+ const r=await onRequest({request:new Request("https://example.test/api/assets/real-estate",{method:"DELETE"}),env:env(fakeDb()),data:identity});
+ assert.equal(r.status,405);
+ assert.equal(r.headers.get("allow"),"GET, POST");
+});
+
+test("real estate encryption fails closed for invalid environment or key",()=>{
+ assert.throws(()=>getAssetEncryptionKey({APP_ENV:"preview",ASSET_KEK_V1:"bad"}));
+ assert.throws(()=>getAssetEncryptionKey({APP_ENV:"local",ASSET_KEK_V1:key}));
+});
