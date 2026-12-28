@@ -93,7 +93,8 @@ export async function onRequestGet({env,data}) {
       COALESCE((SELECT ev.effective_date FROM real_estate_expense_events ev
         WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL
         ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.payment_date) AS payment_date,
-      e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,e.supersedes_expense_id,
+      e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,
+      e.source_sheet,e.source_row_number,e.source_mapping_version,e.source_reference_envelope,e.supersedes_expense_id,
       (SELECT ev.superseding_expense_id FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='superseded' ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1) AS superseded_by_expense_id,
       COALESCE((SELECT ev.review_status FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id
         AND ev.review_status IS NOT NULL ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.review_status) AS review_status,e.created_at
@@ -110,6 +111,8 @@ export async function onRequestGet({env,data}) {
         consumption:row.consumption==null?null:Number(row.consumption),unitRate:row.unit_rate==null?null:Number(row.unit_rate),
         invoiceReference:await decryptText(env,"real_estate_expense",row.expense_id,"invoice_reference",row.invoice_reference_envelope),
         notes:await decryptText(env,"real_estate_expense",row.expense_id,"notes",row.notes_envelope),
+        source:row.source_sheet?{sheet:row.source_sheet,rowNumber:Number(row.source_row_number),mappingVersion:row.source_mapping_version,
+          reference:await decryptText(env,"real_estate_expense",row.expense_id,"source_reference",row.source_reference_envelope)}:null,
         reviewStatus:row.review_status,createdAt:row.created_at,
         supersedesExpenseId:row.supersedes_expense_id||null,supersededByExpenseId:row.superseded_by_expense_id||null,
         isSuperseded:Boolean(row.superseded_by_expense_id)
