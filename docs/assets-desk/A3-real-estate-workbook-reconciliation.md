@@ -12,7 +12,7 @@
 | Sheet | Source content | Canonical treatment |
 |---|---|---|
 | TCO | One total-cost figure | Derived historical summary only; never a valuation |
-| Base Cost | Payment schedule, taxes, property charges, fit-out work, electrical fittings, appliances and furniture | Preserve payment schedule as source evidence; map each actual cost line to acquisition/setup expense or a separate movable asset after review |
+| Base Cost | Payment schedule, taxes, property charges, fit-out work, electrical fittings, appliances and furniture | Preserve payment schedule as source evidence; map each actual cost line to acquisition/setup expense or a separately tracked linked asset after review |
 | Maintainance | CAM/maintenance amounts, periods, payment status and remarks | Expense records; distinguish recurring CAM from one-time charges |
 | Electricity | Bill references, billing periods, meter readings, consumption, invoice amount, payment date/status and payment channel | Electricity expense records with meter observations and bill-period metadata |
 | Utilization | Appliance quantities, estimated hours, wattage and calculated consumption | Assumption/configuration data only; not actual bills or meter observations |
@@ -40,7 +40,7 @@ The TCO formula equals the three displayed summary figures above. Preserve the s
 - Together these make ₹79,90,101. The owner confirms that E26's ₹80,00,000 “Rounding off” is the rounded summary of these amounts, **not an additional ₹80 lakh cost**.
 - Treat E24 + E25 as the underlying source detail and E26 as its rounded presentation/summary. They must never be added together as separate costs. The rounded ₹80,00,000 is not a new transaction.
 - E40 is ₹98,30,415 and is calculated from E26:E39. For the workbook's reported Base Cost total, this means the rounded ₹80,00,000 acquisition basis plus the subsequent fit-out / asset lines in E27:E39. Preserve the source formula lineage and avoid counting the E24/E25 detail again.
-- The itemised appliances (₹4,31,365) and furniture (₹2,91,500) should be represented as linked movable assets if tracked separately in Other Assets. Their original cost remains in the historical workbook total, but they must not be counted again in consolidated net worth alongside their separately valued asset records.
+- Electrical fittings, appliances and furniture should be separately identifiable and tracked as linked asset/component records rather than being indistinguishably buried in the property record. Keep their original cost contribution in the historical workbook reconciliation, but prevent double-counting in consolidated net worth when they have their own asset valuations.
 
 ### 2. Maintenance summary omits populated rows
 
@@ -80,14 +80,20 @@ Use the existing `household_assets` identity with `module='real_estate'`; do not
 - Preserve source description, amount, currency, tax component, source row and review status.
 - Ambiguous entries remain `needs_review`; no guessed mapping or deduplication.
 
-### Operating expenses
-- One expense record per maintenance or electricity source row.
-- Suggested categories: CAM/maintenance, one-time association charge, electricity, water, property tax, insurance, repairs and other.
-- Keep bill period, invoice date, due/paid state, payment date, amount, meter start/end, consumption and unit rate as distinct fields.
-- Expense corrections should be append-only adjustments or superseding records, not destructive edits to imported source facts.
+### Linked electrical, furniture and appliance assets
+- Track electrical fittings, furniture and appliances as distinct asset/component records linked to the Ozone Greens property, rather than merging their identities into the property record.
+- Preserve each item's available description, acquisition cost/date, category and evidence provenance; fields absent from the workbook remain unknown.
+- Keep fixed electrical fittings distinct from movable appliances/furniture where the source supports that distinction. Do not infer item-level detail where the workbook only provides a grouped amount.
+- If an item is separately valued in the consolidated asset view, exclude that same value from any property-level valuation roll-up to prevent double-counting. Historical property cost reconciliation may still show the original source expenditure with clear linked-asset attribution.
 
-### Movable assets and evidence
-- Appliances and furniture remain separate economic assets, optionally linked to the property.
+### Operating expenses
+- Backfill the available historical maintenance and electricity records from the workbook once as individual historical expense entries. This is a one-time onboarding/data-entry exercise, not a reusable workbook importer or recurring workbook sync.
+- Preserve original source row, period label, amount, payment status, remarks, invoice/bill reference and source exceptions. Missing or ambiguous dates remain unresolved and visible for owner review.
+- Going forward, create a normal expense entry for each maintenance charge and each electricity bill when it is received/paid. Support monthly, bimonthly and other actual billing frequencies; do not hard-code a monthly schedule or manufacture expected bills.
+- Keep bill period, invoice date, due/paid state, payment date, amount, meter start/end, consumption and unit rate as distinct fields.
+- Expense corrections should be append-only adjustments or superseding records, not destructive edits to historical source facts.
+
+### Evidence
 - Evidence documents use the existing private encrypted asset-evidence workflow and can be linked to multiple records.
 - Store only synthetic test data in GitHub fixtures. Do not commit this workbook or its personal contents.
 
@@ -101,13 +107,13 @@ Use the existing `household_assets` identity with `module='real_estate'`; do not
 
 This workbook is a one-time historical reference, not a recurring feed. Do not build a dedicated workbook importer for the first Real Estate release.
 
-1. Provide a guided one-time property setup flow to capture the property identity, ownership, acquisition basis and selected historical cost details.
-2. Preserve source descriptions and figures. Ambiguous rows remain visible for owner review; do not silently correct or discard them.
-3. Treat the ₹80,00,000 “Rounding off” entry as the rounded presentation of E24 + E25, per owner confirmation; never add it as a separate cost.
-4. Let the owner decide whether to enter the historical maintenance and electricity rows for trend/history, or begin recurring tracking from a chosen start date. Do not require complete historical backfill.
-5. Going forward, record each maintenance and electricity bill/payment as a normal expense entry, with bill period, due/paid status, payment date and evidence where available.
+1. Provide a guided one-time property setup flow to capture the property identity, ownership and acquisition basis.
+2. Record the historical maintenance and electricity rows once as source-preserving expense entries. This is required historical backfill, not a recurring importer; preserve exceptions and do not silently correct or discard source facts.
+3. Separately register the electrical fittings, furniture and appliances that can be identified from the source, linking each to the property. Do not fabricate item-level records from grouped amounts.
+4. Treat the ₹80,00,000 “Rounding off” entry as the rounded presentation of E24 + E25, per owner confirmation; never add it as a separate cost.
+5. Going forward, record each maintenance charge and electricity bill as a normal expense entry at its actual billing frequency (monthly, bimonthly or otherwise), with bill period, due/paid status, payment date and evidence where available.
 6. Keep meter readings and consumption as separate electricity details. Do not treat Utilization estimates as actual billed consumption.
-7. Test the guided setup and recurring expense workflows with synthetic data, then run full CI.
+7. Reconcile source totals and exceptions before any Production entry; test setup and recurring expense workflows with synthetic data, then run full CI.
 8. No Production setup or historical data entry until separately approved by the owner.
 
 ## Non-goals for the first implementation slice
