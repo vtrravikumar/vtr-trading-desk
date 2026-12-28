@@ -62,8 +62,8 @@ test("property creation validates input and writes an asset and property atomica
  assert.match(db.calls[0].batch[0].sql,/INSERT INTO household_assets/);
  assert.match(db.calls[0].batch[1].sql,/INSERT INTO real_estate_properties/);
  assert.match(db.calls[0].batch[2].sql,/INSERT INTO asset_ownership_allocations/);
- assert.match(db.calls[0].batch[2].sql,/'owner_1',50/);
- assert.match(db.calls[0].batch[3].sql,/'owner_2',50/);
+ assert.match(db.calls[0].batch[2].sql,/'owner_1'/);
+ assert.match(db.calls[0].batch[3].sql,/'owner_2'/);
  assert.equal(db.calls[0].batch[2].args[2],50);
  assert.equal(db.calls[0].batch[2].args[3],"2020-05-01");
  assert.equal(db.calls[0].batch[3].args[2],50);
