@@ -101,11 +101,31 @@ commitButton.addEventListener("click",async()=>{
 });
 async function loadEvidence(){
  const list=document.getElementById("evidence-list");
- try{const r=await fetch("/api/assets/evidence",{credentials:"same-origin",headers:{Accept:"application/json"}});
- const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load documents");
- list.innerHTML=(d.documents||[]).length?d.documents.map(x=>'<div class="card" style="margin-bottom:8px"><div class="head"><strong>'+esc(x.filename||"Evidence document")+'</strong><span class="pill">'+esc(x.reviewStatus)+'</span></div><div class="muted">'+esc(x.documentType)+' · '+esc(x.linkedAssetCount)+' linked item(s) · '+esc(new Date(x.uploadedAt).toLocaleDateString())+'</div><div class="toolbar" style="margin-top:8px"><a class="link" href="'+esc(x.downloadUrl)+'">Download</a></div></div>').join(""):'<div class="muted">No evidence documents uploaded yet.</div>';
+ try{
+  const r=await fetch("/api/assets/evidence",{credentials:"same-origin",headers:{Accept:"application/json"}});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load documents");
+  list.innerHTML=(d.documents||[]).length?d.documents.map(x=>{
+   const linked=new Set(x.linkedAssetIds||[]);
+   const options=allItems.map(item=>'<option value="'+esc(item.assetId)+'"'+(linked.has(item.assetId)?' selected':'')+'>'+esc(item.label)+' · '+esc(item.subtype)+' · '+esc(item.source.sheet)+' row '+esc(item.source.row)+'</option>').join("");
+   return '<div class="card" style="margin-bottom:8px"><div class="head"><strong>'+esc(x.filename||"Evidence document")+'</strong><span class="pill">'+esc(x.reviewStatus)+'</span></div><div class="muted">'+esc(x.documentType)+' · '+esc(x.linkedAssetCount)+' linked item(s) · '+esc(new Date(x.uploadedAt).toLocaleDateString())+'</div><div class="toolbar" style="margin-top:8px"><a class="link" href="'+esc(x.downloadUrl)+'">Download</a></div><label class="muted" style="display:block;margin-top:10px">Associated jewellery items (select multiple)<select multiple size="4" data-evidence-assets="'+esc(x.id)+'" style="display:block;width:100%;margin-top:5px;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px">'+options+'</select></label><div class="toolbar" style="margin-top:8px"><button type="button" data-evidence-action="link" data-document-id="'+esc(x.id)+'">Link selected</button><button type="button" data-evidence-action="unlink" data-document-id="'+esc(x.id)+'">Unlink selected</button></div></div>';
+  }).join(""):'<div class="muted">No evidence documents uploaded yet.</div>';
  }catch(e){list.textContent="Evidence register unavailable. Sign in and reload.";}
 }
+document.getElementById("evidence-list").addEventListener("click",async event=>{
+ const button=event.target.closest("button[data-evidence-action]");if(!button)return;
+ const documentId=button.dataset.documentId,select=document.querySelector('select[data-evidence-assets="'+CSS.escape(documentId)+'"]');
+ const assetIds=[...select.selectedOptions].map(option=>option.value);
+ const message=document.getElementById("evidence-message");
+ if(!assetIds.length){message.textContent="Select at least one item for this link operation.";return;}
+ button.disabled=true;
+ try{
+  const response=await fetch("/api/assets/evidence/links",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:button.dataset.evidenceAction,documentId,assetIds})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"Link update failed");
+  message.textContent=button.dataset.evidenceAction==="link"?"Document linked to selected items.":"Selected item links removed; the original document is retained.";
+  await loadEvidence();
+ }catch(error){message.textContent="Link update failed: "+(error.message||"unknown error");}
+ finally{button.disabled=false;}
+});
 function refreshEvidenceAssetChoices(){const select=document.getElementById("evidence-assets");select.innerHTML=allItems.map(x=>'<option value="'+esc(x.assetId)+'">'+esc(x.label)+' · '+esc(x.subtype)+' · '+esc(x.source.sheet)+' row '+esc(x.source.row)+'</option>').join("");}
 document.getElementById("evidence-upload").addEventListener("click",async()=>{
  const file=document.getElementById("evidence-file").files?.[0],assetIds=[...document.getElementById("evidence-assets").selectedOptions].map(x=>x.value),message=document.getElementById("evidence-message");
