@@ -258,7 +258,7 @@ export async function onRequestPost({request,env,data}) {
     if(!validDate(effectiveDate,false)) return fail("invalid_effective_date",400);
     if(notes!=null&&(typeof notes!=="string"||notes.length>1000)) return fail("invalid_payment_notes",400);
     try {
-      const expense=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE expense_id=?").bind(expenseId).first();
+      const expense=await db.prepare("SELECT e.expense_id FROM real_estate_expenses e WHERE e.expense_id=? AND NOT EXISTS (SELECT 1 FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='superseded')").bind(expenseId).first();
       if(!expense) return fail("expense_not_found",404);
       const eventId=id(),now=new Date().toISOString();
       const notesEnvelope=await encryptText(env,"real_estate_expense_event",eventId,"notes",notes);
