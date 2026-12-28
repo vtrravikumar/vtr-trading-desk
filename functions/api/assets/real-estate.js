@@ -91,7 +91,8 @@ export async function onRequestGet({env,data}) {
       COALESCE((SELECT ev.effective_date FROM real_estate_expense_events ev
         WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL
         ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.payment_date) AS payment_date,
-      e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,
+      e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,e.supersedes_expense_id,
+      (SELECT ev.superseding_expense_id FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='superseded' ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1) AS superseded_by_expense_id,
       COALESCE((SELECT ev.review_status FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id
         AND ev.review_status IS NOT NULL ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.review_status) AS review_status,e.created_at
       FROM real_estate_expenses e ORDER BY COALESCE(e.period_end,e.invoice_date,e.created_at) DESC,e.created_at DESC LIMIT 500`).all();
@@ -107,16 +108,18 @@ export async function onRequestGet({env,data}) {
         consumption:row.consumption==null?null:Number(row.consumption),unitRate:row.unit_rate==null?null:Number(row.unit_rate),
         invoiceReference:await decryptText(env,"real_estate_expense",row.expense_id,"invoice_reference",row.invoice_reference_envelope),
         notes:await decryptText(env,"real_estate_expense",row.expense_id,"notes",row.notes_envelope),
-        reviewStatus:row.review_status,createdAt:row.created_at
+        reviewStatus:row.review_status,createdAt:row.created_at,
+        supersedesExpenseId:row.supersedes_expense_id||null,supersededByExpenseId:row.superseded_by_expense_id||null,
+        isSuperseded:Boolean(row.superseded_by_expense_id)
       });
     }
-    const eventRows=await env.TRADING_DB.prepare(`SELECT expense_event_id,expense_id,event_type,effective_date,payment_status,review_status,notes_envelope,created_at
+    const eventRows=await env.TRADING_DB.prepare(`SELECT expense_event_id,expense_id,event_type,effective_date,payment_status,review_status,superseding_expense_id,notes_envelope,created_at
       FROM real_estate_expense_events ORDER BY created_at DESC,expense_event_id DESC`).all();
     const eventsByExpense=new Map();
     for(const row of eventRows.results||[]) {
       const event={
         id:row.expense_event_id,type:row.event_type,effectiveDate:row.effective_date,
-        paymentStatus:row.payment_status,reviewStatus:row.review_status,
+        paymentStatus:row.payment_status,reviewStatus:row.review_status,supersedingExpenseId:row.superseding_expense_id||null,
         notes:await decryptText(env,"real_estate_expense_event",row.expense_event_id,"notes",row.notes_envelope),
         createdAt:row.created_at
       };
@@ -268,6 +271,48 @@ export async function onRequestPost({request,env,data}) {
       ]);
       return json({status:"updated",expenseId,paymentStatus,effectiveDate});
     } catch { return fail("real_estate_payment_status_update_failed",503); }
+  }
+  if(body.action==="correct_expense") {
+    const {expenseId}=body;
+    if(typeof expenseId!=="string"||!expenseId||expenseId.length>80) return fail("invalid_expense_id",400);
+    try {
+      const original=await db.prepare("SELECT * FROM real_estate_expenses WHERE expense_id=?").bind(expenseId).first();
+      if(!original) return fail("expense_not_found",404);
+      const alreadySuperseded=await db.prepare("SELECT expense_event_id FROM real_estate_expense_events WHERE expense_id=? AND event_type='superseded' LIMIT 1").bind(expenseId).first();
+      if(alreadySuperseded) return fail("expense_already_superseded",409);
+      const fields=["category","periodStart","periodEnd","periodLabel","invoiceDate","dueDate","amount","currency","paymentStatus","paymentDate","meterStart","meterEnd","consumption","unitRate","invoiceReference","notes"];
+      const originalValues={category:original.expense_category,periodStart:original.period_start,periodEnd:original.period_end,
+        periodLabel:await decryptText(env,"real_estate_expense",expenseId,"period_label",original.period_label_envelope),
+        invoiceDate:original.invoice_date,dueDate:original.due_date,amount:Number(original.amount),currency:original.currency,
+        paymentStatus:original.payment_status,paymentDate:original.payment_date,
+        meterStart:original.meter_start==null?null:Number(original.meter_start),meterEnd:original.meter_end==null?null:Number(original.meter_end),
+        consumption:original.consumption==null?null:Number(original.consumption),unitRate:original.unit_rate==null?null:Number(original.unit_rate),
+        invoiceReference:await decryptText(env,"real_estate_expense",expenseId,"invoice_reference",original.invoice_reference_envelope),
+        notes:await decryptText(env,"real_estate_expense",expenseId,"notes",original.notes_envelope)};
+      const values=Object.fromEntries(fields.map(field=>[field,Object.prototype.hasOwnProperty.call(body,field)?body[field]:originalValues[field]]));
+      const {category,periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency,paymentStatus,paymentDate,meterStart,meterEnd,consumption,unitRate,invoiceReference,notes}=values;
+      if(!categories.has(category)) return fail("invalid_expense_category",400);
+      if(!validDate(periodStart)||!validDate(periodEnd)||!validDate(invoiceDate)||!validDate(dueDate)||!validDate(paymentDate)) return fail("invalid_expense_date",400);
+      if(periodStart&&periodEnd&&periodStart>periodEnd) return fail("invalid_expense_period",400);
+      if(!validAmount(amount)||!currencies.has(currency)||!statuses.has(paymentStatus)) return fail("invalid_expense_amount_or_status",400);
+      for(const value of [meterStart,meterEnd,consumption,unitRate]) if(value!=null&&(!Number.isFinite(value)||value<0)) return fail("invalid_meter_value",400);
+      if(invoiceReference!=null&&(typeof invoiceReference!=="string"||invoiceReference.length>300)) return fail("invalid_invoice_reference",400);
+      if(notes!=null&&(typeof notes!=="string"||notes.length>4000)) return fail("invalid_notes",400);
+      if(periodLabel!=null&&(typeof periodLabel!=="string"||periodLabel.length>120)) return fail("invalid_period_label",400);
+      if(category==="electricity"&&meterStart!=null&&meterEnd!=null&&meterEnd<meterStart) return fail("invalid_meter_range",400);
+      const correctedId=id(),eventId=id(),now=new Date().toISOString();
+      const [periodEnvelope,referenceEnvelope,notesEnvelope]=await Promise.all([
+        encryptText(env,"real_estate_expense",correctedId,"period_label",periodLabel),
+        encryptText(env,"real_estate_expense",correctedId,"invoice_reference",invoiceReference),
+        encryptText(env,"real_estate_expense",correctedId,"notes",notes)]);
+      await db.batch([
+        db.prepare("INSERT INTO real_estate_expenses (expense_id,property_asset_id,expense_category,period_start,period_end,period_label_envelope,invoice_date,due_date,amount,currency,payment_status,payment_date,meter_start,meter_end,consumption,unit_rate,invoice_reference_envelope,notes_envelope,review_status,supersedes_expense_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? ,'needs_review',?,?)").bind(correctedId,original.property_asset_id,category,periodStart||null,periodEnd||null,periodEnvelope,invoiceDate||null,dueDate||null,amount,currency,paymentStatus,paymentDate||null,meterStart??null,meterEnd??null,consumption??null,unitRate??null,referenceEnvelope,notesEnvelope,expenseId,now),
+        db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,superseding_expense_id,created_at) VALUES (?, ?, 'superseded', ?, ?)").bind(id(),expenseId,correctedId,now),
+        db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,effective_date,payment_status,created_at) VALUES (?, ?, 'corrected', ?, ?, ?)").bind(eventId,correctedId,invoiceDate||periodEnd||null,paymentStatus,now),
+        db.prepare("INSERT INTO asset_audit_events (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json) VALUES (?,'owner','real_estate_expense_corrected','real_estate_expense',?,'success',?,?)").bind(id(),correctedId,now,JSON.stringify({supersedesExpenseId:expenseId}))
+      ]);
+      return json({status:"corrected",expenseId:correctedId,supersedesExpenseId:expenseId,reviewStatus:"needs_review"},201);
+    } catch { return fail("real_estate_expense_correction_failed",503); }
   }
   if(body.action==="create_expense") {
     const {propertyAssetId,category,periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency="INR",
