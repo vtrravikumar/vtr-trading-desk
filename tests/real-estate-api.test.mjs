@@ -19,7 +19,7 @@ function fakeDb({property=null,properties=[],expenses=[]}={}) {
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:[]};},
-   async first(){return sql.includes("FROM real_estate_properties WHERE")?property:null;},
+   async first(){return sql.includes("FROM real_estate_properties WHERE")?property:sql.includes("FROM real_estate_expenses WHERE")?{expense_id:"expense-1"}:null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
@@ -86,6 +86,32 @@ test("expense creation rejects invalid date range, decreasing meter and unapprov
  ]) {
   const r=await onRequestPost({request:request(body),env:env(db),data:identity});
   assert.equal(r.status,400);
+ }
+});
+
+test("payment status changes append an event and audit record without updating the expense",async()=>{
+ const db=fakeDb();
+ const r=await onRequestPost({request:request({action:"change_payment_status",expenseId:"expense-1",paymentStatus:"paid",effectiveDate:"2026-12-28",notes:"Paid through bank"}),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,200);
+ assert.equal(d.status,"updated");
+ assert.equal(db.calls.length,1);
+ assert.equal(db.calls[0].batch.length,2);
+ assert.match(db.calls[0].batch[0].sql,/INSERT INTO real_estate_expense_events/);
+ assert.match(db.calls[0].batch[0].args[5],/ciphertext/);
+ assert.match(db.calls[0].batch[1].sql,/INSERT INTO asset_audit_events/);
+ assert.doesNotMatch(db.calls[0].batch[0].sql,/UPDATE real_estate_expenses/);
+});
+
+test("payment status change rejects invalid status, date and missing expense",async()=>{
+ const db=fakeDb();
+ for(const body of [
+  {action:"change_payment_status",expenseId:"expense-1",paymentStatus:"unknown",effectiveDate:"2026-12-28"},
+  {action:"change_payment_status",expenseId:"expense-1",paymentStatus:"paid",effectiveDate:"2026-02-31"},
+  {action:"change_payment_status",expenseId:"missing",paymentStatus:"paid",effectiveDate:"2026-12-28"}
+ ]) {
+  const r=await onRequestPost({request:request(body),env:env(db),data:identity});
+  assert.ok([400,404].includes(r.status));
  }
 });
 
