@@ -13,6 +13,10 @@ ENABLE_PRODUCTION_LEDGER_WRITES = "false"
 ENABLE_PRODUCTION_INSTRUMENT_REGISTRY_IMPORT = "false"
 ENABLE_PRODUCTION_OPENING_BALANCE_IMPORT = "false"
 
+[[r2_buckets]]
+binding = "ASSET_EVIDENCE_BUCKET"
+bucket_name = "vtr-asset-evidence-production"
+
 [[d1_databases]]
 binding = "TRADING_DB"
 database_name = "vtr-trading-prod"
