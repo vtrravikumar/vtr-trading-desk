@@ -213,13 +213,15 @@ export async function onRequestPost({request,env,data}) {
     const now=new Date().toISOString();
     try {
       if(entityType==="property") {
-        const result=await db.prepare("UPDATE real_estate_properties SET review_status=?,updated_at=? WHERE property_asset_id=?")
+        const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(entityId).first();
+        if(!property) return fail("property_not_found",404);
+        await db.prepare("UPDATE real_estate_properties SET review_status=?,updated_at=? WHERE property_asset_id=?")
           .bind(reviewStatus,now,entityId).run();
-        if(result?.meta?.changes===0) return fail("property_not_found",404);
       } else if(entityType==="component") {
-        const result=await db.prepare("UPDATE real_estate_components SET review_status=? WHERE component_asset_id=?")
+        const component=await db.prepare("SELECT component_asset_id FROM real_estate_components WHERE component_asset_id=?").bind(entityId).first();
+        if(!component) return fail("component_not_found",404);
+        await db.prepare("UPDATE real_estate_components SET review_status=? WHERE component_asset_id=?")
           .bind(reviewStatus,entityId).run();
-        if(result?.meta?.changes===0) return fail("component_not_found",404);
       } else {
         const expense=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE expense_id=?").bind(entityId).first();
         if(!expense) return fail("expense_not_found",404);
@@ -237,7 +239,7 @@ export async function onRequestPost({request,env,data}) {
       await db.prepare(`INSERT INTO asset_audit_events
         (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
         VALUES (?,'owner','real_estate_${entityType}_reviewed',?,?, 'success',?,?)`)
-        .bind(id(),entityId,entityType==="property"?"real_estate_property":"real_estate_component",now,JSON.stringify({reviewStatus})).run();
+        .bind(id(),entityType==="property"?"real_estate_property":"real_estate_component",entityId,now,JSON.stringify({reviewStatus})).run();
       return json({status:"review_recorded",entityType,entityId,reviewStatus});
     } catch { return fail("real_estate_review_update_failed",503); }
   }
