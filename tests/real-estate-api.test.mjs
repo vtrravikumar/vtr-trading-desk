@@ -12,14 +12,14 @@ function request(body,origin="https://example.test"){
  return new Request("https://example.test/api/assets/real-estate",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify(body)});
 }
 function fakeDb({property=null,properties=[],expenses=[],components=[],events=[],expenseRecord=null}={}) {
- const calls=[];
+ const calls=[],queries=[];
  return {
-  calls,
+  calls,queries,
   prepare(sql){return {
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
-   async first(){return (sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
+   async first(){queries.push({sql,args:this.args});return (sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
@@ -119,10 +119,12 @@ test("property and component review status updates are audited",async()=>{
  const property=await onRequestPost({request:request({action:"set_review_status",entityType:"property",entityId:"property-1",reviewStatus:"accepted"}),env:env(db),data:identity});
  assert.equal(property.status,200);
  assert.match(db.calls[0].batch[0].sql,/UPDATE real_estate_properties/);
+ assert.match(db.queries[0].sql,/lifecycle_status=\'active\'/);
  assert.match(db.calls[0].batch[1].sql,/real_estate_property_reviewed/);
  const component=await onRequestPost({request:request({action:"set_review_status",entityType:"component",entityId:"component-1",reviewStatus:"rejected"}),env:env(db),data:identity});
  assert.equal(component.status,200);
  assert.match(db.calls[1].batch[0].sql,/UPDATE real_estate_components/);
+ assert.match(db.queries[1].sql,/lifecycle_status=\'active\'/);
  assert.match(db.calls[1].batch[1].sql,/real_estate_component_reviewed/);
 });
 
@@ -132,6 +134,7 @@ test("expense review status is an append-only reviewed event",async()=>{
  const d=await r.json();
  assert.equal(r.status,200);
  assert.equal(d.status,"review_recorded");
+ assert.match(db.queries[0].sql,/lifecycle_status=\'active\'/);
  assert.match(db.calls[0].batch[0].sql,/event_type,review_status/);
  assert.match(db.calls[0].batch[0].sql,/'reviewed'/);
  assert.equal(db.calls[0].batch[0].args[2],"accepted");
