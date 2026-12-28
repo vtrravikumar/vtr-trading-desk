@@ -56,3 +56,9 @@ test("jewellery upload UI preserves and displays the safe D1 diagnostic category
   assert.match(source,/error\.diagnosticCode=d\.diagnosticCode/);
   assert.match(source,/Upload failed at D1 batch:/);
 });
+
+test("encrypted filename and metadata envelopes are serialized before D1 text binding",async()=>{
+  const source=await readFile(new URL("../functions/api/assets/evidence/index.js",import.meta.url),"utf8");
+  assert.match(source,/\.bind\(documentId,objectKey,JSON\.stringify\(filenameEnvelope\),JSON\.stringify\(metadataEnvelope\),documentType/);
+  assert.match(source,/JSON\.parse\(value\)/);
+});
