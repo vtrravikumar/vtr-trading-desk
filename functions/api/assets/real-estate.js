@@ -40,7 +40,9 @@ export async function onRequestGet({env,data}) {
     const rows=await env.TRADING_DB.prepare(`SELECT p.property_asset_id,p.display_label,p.address_envelope,p.details_envelope,
       p.acquisition_date,p.acquisition_cost,p.acquisition_currency,p.acquisition_cost_basis,p.review_status,
       a.lifecycle_status,
-      (SELECT COUNT(*) FROM real_estate_expenses e WHERE e.property_asset_id=p.property_asset_id) AS expense_count,
+      (SELECT COUNT(*) FROM real_estate_expenses e WHERE e.property_asset_id=p.property_asset_id AND NOT EXISTS
+        (SELECT 1 FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='superseded')) AS expense_count,
+      (SELECT COUNT(*) FROM real_estate_expenses e WHERE e.property_asset_id=p.property_asset_id) AS expense_history_count,
       (SELECT o.share_percent FROM asset_ownership_allocations o WHERE o.asset_id=p.property_asset_id
         AND o.owner_code='owner_1' AND (o.effective_from IS NULL OR o.effective_from<=date('now'))
         AND (o.effective_to IS NULL OR o.effective_to>=date('now'))
@@ -61,7 +63,7 @@ export async function onRequestGet({env,data}) {
         acquisitionCurrency:row.acquisition_currency,acquisitionCostBasis:row.acquisition_cost_basis,
         ownership:{raviSharePercent:row.ravi_share_percent==null?null:Number(row.ravi_share_percent),
           pragatiSharePercent:row.pragati_share_percent==null?null:Number(row.pragati_share_percent)},
-        reviewStatus:row.review_status,expenseCount:Number(row.expense_count||0)
+        reviewStatus:row.review_status,expenseCount:Number(row.expense_count||0),expenseHistoryCount:Number(row.expense_history_count||0)
       });
     }
     const componentRows=await env.TRADING_DB.prepare(`SELECT l.property_asset_id,l.component_category,l.relationship_type,
