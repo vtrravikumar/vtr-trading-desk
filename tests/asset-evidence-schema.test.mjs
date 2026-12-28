@@ -40,6 +40,19 @@ test("D1 batch failure remains primary when R2 cleanup fails",async()=>{
   const source=await readFile(new URL("../functions/api/assets/evidence/index.js",import.meta.url),"utf8");
   assert.ok(source.includes("catch(cleanupError)"));
   assert.ok(source.includes("throw error;"));
-  assert.ok(source.includes('databaseErrorCode:stage==="d1_batch"?safeDatabaseErrorCode(error):undefined'));
+  assert.ok(source.includes("databaseErrorCode:diagnosticCode||undefined"));
   assert.ok(!source.includes("error.message}"));
+});
+
+test("owner upload response returns only the safe D1 diagnostic category",async()=>{
+  const source=await readFile(new URL("../functions/api/assets/evidence/index.js",import.meta.url),"utf8");
+  assert.match(source,/diagnosticCode=stage==="d1_batch"\?safeDatabaseErrorCode\(error\):null/);
+  assert.match(source,/stage==="d1_batch"\?\{diagnosticCode\}:\{\}/);
+  assert.doesNotMatch(source,/diagnosticCode:.*error\.message/);
+});
+
+test("jewellery upload UI preserves and displays the safe D1 diagnostic category",async()=>{
+  const source=await readFile(new URL("../dashboard/jewellery.html",import.meta.url),"utf8");
+  assert.match(source,/error\.diagnosticCode=d\.diagnosticCode/);
+  assert.match(source,/Upload failed at D1 batch:/);
 });

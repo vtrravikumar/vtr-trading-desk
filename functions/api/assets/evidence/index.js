@@ -154,12 +154,15 @@ export async function onRequestPost({request,env,data}) {
   } catch(error) {
     const message=String(error?.message||"");
     if(message==="asset_encryption_key_unavailable"||message==="asset_encryption_environment_invalid") return fail("evidence_encryption_unavailable",503);
+    const diagnosticCode=stage==="d1_batch"?safeDatabaseErrorCode(error):null;
     console.error("evidence_upload_failed",{
       stage,
       errorName:String(error?.name||"Error"),
-      databaseErrorCode:stage==="d1_batch"?safeDatabaseErrorCode(error):undefined
+      databaseErrorCode:diagnosticCode||undefined
     });
-    return fail(`evidence_upload_failed_${stage}`,503);
+    // Return only a strict allowlisted category to the authenticated owner.
+    // Never expose raw D1 exceptions or bound row values.
+    return json({error:`evidence_upload_failed_${stage}`,...(stage==="d1_batch"?{diagnosticCode}:{})},503);
   }
 }
 export async function onRequest({request,env,data}) {
