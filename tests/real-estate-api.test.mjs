@@ -98,7 +98,7 @@ test("payment status changes append an event and audit record without updating t
  assert.equal(db.calls.length,1);
  assert.equal(db.calls[0].batch.length,2);
  assert.match(db.calls[0].batch[0].sql,/INSERT INTO real_estate_expense_events/);
- assert.match(db.calls[0].batch[0].args[5],/ciphertext/);
+ assert.match(db.calls[0].batch[0].args[4],/ciphertext/);
  assert.match(db.calls[0].batch[1].sql,/INSERT INTO asset_audit_events/);
  assert.doesNotMatch(db.calls[0].batch[0].sql,/UPDATE real_estate_expenses/);
 });
