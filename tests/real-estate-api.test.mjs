@@ -266,8 +266,20 @@ test("expense correction rejects invalid values, missing records and already sup
 
 test("concurrent expense correction race returns conflict after the unique supersession guard wins",async()=>{
  const db=fakeDb({expenseRecord:{expense_id:"expense-1",property_asset_id:"property-1",expense_category:"maintenance",amount:1000,currency:"INR",payment_status:"paid"},
-  batchError:new Error("UNIQUE constraint failed: real_estate_expense_events.expense_id"),
-  supersededEvent:{expense_event_id:"race-winner"}});
+  batchError:new Error("UNIQUE constraint failed: real_estate_expense_events.expense_id")});
+ const originalPrepare=db.prepare.bind(db);
+ let supersessionChecks=0;
+ db.prepare=(sql)=>{
+  const statement=originalPrepare(sql);
+  if(sql.startsWith("SELECT expense_event_id FROM real_estate_expense_events")) {
+   const originalFirst=statement.first.bind(statement);
+   statement.first=async()=>{
+    supersessionChecks++;
+    return supersessionChecks===1?null:{expense_event_id:"race-winner"};
+   };
+  }
+  return statement;
+ };
  const r=await onRequestPost({request:request({action:"correct_expense",expenseId:"expense-1",amount:1100}),env:env(db),data:identity});
  const d=await r.json();
  assert.equal(r.status,409);
