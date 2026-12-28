@@ -9,6 +9,25 @@ const fail = (code,status)=>json({error:code},status);
 const b64 = bytes => { let s=""; for (const b of bytes) s+=String.fromCharCode(b); return btoa(s); };
 const unb64 = value => Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 const id = () => crypto.randomUUID();
+const SAFE_SQLITE_CODES = new Set([
+  "SQLITE_CONSTRAINT","SQLITE_CONSTRAINT_CHECK","SQLITE_CONSTRAINT_FOREIGNKEY",
+  "SQLITE_CONSTRAINT_NOTNULL","SQLITE_CONSTRAINT_PRIMARYKEY","SQLITE_CONSTRAINT_UNIQUE",
+  "SQLITE_BUSY","SQLITE_LOCKED","SQLITE_READONLY","SQLITE_FULL","SQLITE_IOERR",
+  "SQLITE_CORRUPT","SQLITE_SCHEMA","SQLITE_MISMATCH","SQLITE_MISUSE","SQLITE_ABORT",
+  "SQLITE_ERROR","D1_ERROR","D1_TYPE_ERROR"
+]);
+export function safeDatabaseErrorCode(error) {
+  const candidates=[error?.code,error?.cause?.code,error?.message,error?.cause?.message];
+  const matches=[];
+  for(const candidate of candidates) {
+    if(typeof candidate!=="string") continue;
+    for(const match of candidate.toUpperCase().matchAll(/\b(?:SQLITE_[A-Z_]+|D1_ERROR|D1_TYPE_ERROR)\b/g)) {
+      if(SAFE_SQLITE_CODES.has(match[0])) matches.push(match[0]);
+    }
+  }
+  // Prefer the specific SQLite cause over Cloudflare's generic D1 wrapper code.
+  return matches.find(code=>code.startsWith("SQLITE_"))||matches[0]||"UNCLASSIFIED";
+}
 function encryption(env,documentId,fieldName) {
   return buildAssetEncryptionOptions(env,{entityType:"asset_evidence_document",entityId:documentId,fieldName});
 }
@@ -119,14 +138,27 @@ export async function onRequestPost({request,env,data}) {
       ];
       await env.TRADING_DB.batch(statements);
     } catch(error) {
-      await env.ASSET_EVIDENCE_BUCKET.delete(objectKey);
+      // Preserve the D1 failure as the primary error. A cleanup failure must not
+      // replace it and hide the reason the database batch failed.
+      try {
+        await env.ASSET_EVIDENCE_BUCKET.delete(objectKey);
+      } catch(cleanupError) {
+        console.error("evidence_upload_cleanup_failed",{
+          stage:"r2_delete_after_d1_failure",
+          errorName:String(cleanupError?.name||"Error")
+        });
+      }
       throw error;
     }
     return json({status:"uploaded",documentId,linkedAssetCount:assetIds.length,reviewStatus:"needs_review"},201);
   } catch(error) {
     const message=String(error?.message||"");
     if(message==="asset_encryption_key_unavailable"||message==="asset_encryption_environment_invalid") return fail("evidence_encryption_unavailable",503);
-    console.error("evidence_upload_failed",{stage,errorName:String(error?.name||"Error")});
+    console.error("evidence_upload_failed",{
+      stage,
+      errorName:String(error?.name||"Error"),
+      databaseErrorCode:stage==="d1_batch"?safeDatabaseErrorCode(error):undefined
+    });
     return fail(`evidence_upload_failed_${stage}`,503);
   }
 }
