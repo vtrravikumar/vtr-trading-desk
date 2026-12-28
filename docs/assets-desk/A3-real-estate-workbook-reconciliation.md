@@ -87,8 +87,8 @@ Use the existing `household_assets` identity with `module='real_estate'`; do not
 - If an item is separately valued in the consolidated asset view, exclude that same value from any property-level valuation roll-up to prevent double-counting. Historical property cost reconciliation may still show the original source expenditure with clear linked-asset attribution.
 
 ### Operating expenses
-- Backfill the available historical maintenance and electricity records from the workbook once as individual historical expense entries. This is a one-time onboarding/data-entry exercise, not a reusable workbook importer or recurring workbook sync.
-- Preserve original source row, period label, amount, payment status, remarks, invoice/bill reference and source exceptions. Missing or ambiguous dates remain unresolved and visible for owner review.
+- Historical maintenance/electricity backfill remains an owner decision: either enter the available historical rows once as individual expense records, or retain the workbook as a historical reference and start application tracking from January 2027. Do not backfill until the owner explicitly chooses.
+- If backfilled, preserve original source row, period label, amount, payment status, remarks, invoice/bill reference and source exceptions. Missing or ambiguous dates remain unresolved and visible for owner review.
 - Going forward, create a normal expense entry for each maintenance charge and each electricity bill when it is received/paid. Support monthly, bimonthly and other actual billing frequencies; do not hard-code a monthly schedule or manufacture expected bills.
 - Keep bill period, invoice date, due/paid state, payment date, amount, meter start/end, consumption and unit rate as distinct fields.
 - Expense corrections should be append-only adjustments or superseding records, not destructive edits to historical source facts.
@@ -108,13 +108,21 @@ Use the existing `household_assets` identity with `module='real_estate'`; do not
 This workbook is a one-time historical reference, not a recurring feed. Do not build a dedicated workbook importer for the first Real Estate release.
 
 1. Provide a guided one-time property setup flow to capture the property identity, ownership and acquisition basis.
-2. Record the historical maintenance and electricity rows once as source-preserving expense entries. This is required historical backfill, not a recurring importer; preserve exceptions and do not silently correct or discard source facts.
-3. Separately register the electrical fittings, furniture and appliances that can be identified from the source, linking each to the property. Do not fabricate item-level records from grouped amounts.
+2. Await the owner's explicit choice on historical maintenance/electricity: backfill the available rows once as source-preserving expense entries, or start application tracking from January 2027 and retain the workbook as a historical reference. This decision is intentionally unresolved.
+3. Separately register only electrical fittings, furniture and appliances that can be identified from reviewed source detail, linking each to the property. Do not fabricate item-level records from grouped amounts.
 4. Treat the ₹80,00,000 “Rounding off” entry as the rounded presentation of E24 + E25, per owner confirmation; never add it as a separate cost.
 5. Going forward, record each maintenance charge and electricity bill as a normal expense entry at its actual billing frequency (monthly, bimonthly or otherwise), with bill period, due/paid status, payment date and evidence where available.
 6. Keep meter readings and consumption as separate electricity details. Do not treat Utilization estimates as actual billed consumption.
 7. Reconcile source totals and exceptions before any Production entry; test setup and recurring expense workflows with synthetic data, then run full CI.
 8. No Production setup or historical data entry until separately approved by the owner.
+
+## Implemented first-slice application workflows
+
+- Property register cards open a dedicated property detail page.
+- The detail page displays property identity, acquisition basis, effective ownership split, linked components, property expenses and linked evidence documents.
+- Components are separate `household_assets` records with an encrypted details envelope and a `part_of_property` link. Their historical acquisition cost is not a current valuation.
+- Component creation is authenticated, validated and audited; new components begin in `needs_review`.
+- Property creation requires explicit Ravi and Pragati ownership shares totalling 100%; Ozone Greens is owner-confirmed at 50% each.
 
 ## Non-goals for the first implementation slice
 
