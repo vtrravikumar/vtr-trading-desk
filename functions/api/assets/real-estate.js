@@ -166,7 +166,9 @@ export async function onRequestPost({request,env,data}) {
     if(!currencies.has(acquisitionCurrency)) return fail("invalid_currency",400);
     const componentAssetId=id(),now=new Date().toISOString();
     try {
-      const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(propertyAssetId).first();
+      const property=await db.prepare(`SELECT p.property_asset_id FROM real_estate_properties p
+        JOIN household_assets a ON a.asset_id=p.property_asset_id
+        WHERE p.property_asset_id=? AND a.lifecycle_status='active'`).bind(propertyAssetId).first();
       if(!property) return fail("property_not_found",404);
       const detailsEnvelope=await encryptText(env,"real_estate_component",componentAssetId,"details",details);
       await db.batch([
