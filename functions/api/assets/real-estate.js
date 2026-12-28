@@ -59,7 +59,10 @@ export async function onRequestGet({env,data}) {
       COALESCE((SELECT ev.payment_status FROM real_estate_expense_events ev
         WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL
         ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.payment_status) AS payment_status,
-      e.payment_date,e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,e.review_status,e.created_at
+      COALESCE((SELECT ev.effective_date FROM real_estate_expense_events ev
+        WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL
+        ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.payment_date) AS payment_date,
+      e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,e.review_status,e.created_at
       FROM real_estate_expenses e ORDER BY COALESCE(e.period_end,e.invoice_date,e.created_at) DESC,e.created_at DESC LIMIT 500`).all();
     const expenses=[];
     for(const row of expenseRows.results||[]) {
