@@ -1,0 +1,115 @@
+# A3 — Ozone Greens real-estate workbook reconciliation and import design
+
+- **Source:** owner-provided `Total Cost (3).xlsx`
+- **Property:** Ozone Greens apartment, Perumbakkam, Chennai (owner-confirmed label)
+- **Inspection date:** 2026-12-28
+- **Status:** Source inspection complete; no import executed.
+- **Mapping version:** `real-estate-workbook-v1`
+- **Scope:** Mapping and reconciliation only. No Production D1/R2 writes or configuration changes.
+
+## Workbook structure and treatment
+
+| Sheet | Source content | Canonical treatment |
+|---|---|---|
+| TCO | One total-cost figure | Derived historical summary only; never a valuation |
+| Base Cost | Payment schedule, taxes, property charges, fit-out work, electrical fittings, appliances and furniture | Preserve payment schedule as source evidence; map each actual cost line to acquisition/setup expense or a separate movable asset after review |
+| Maintainance | CAM/maintenance amounts, periods, payment status and remarks | Expense records; distinguish recurring CAM from one-time charges |
+| Electricity | Bill references, billing periods, meter readings, consumption, invoice amount, payment date/status and payment channel | Electricity expense records with meter observations and bill-period metadata |
+| Utilization | Appliance quantities, estimated hours, wattage and calculated consumption | Assumption/configuration data only; not actual bills or meter observations |
+| Yearly Summary | Cached yearly electricity aggregations | Derived reconciliation view; do not import as additional expenses |
+
+## Workbook totals as currently calculated
+
+These are workbook figures, not independently certified property costs or current values.
+
+| Measure | Workbook amount |
+|---|---:|
+| Base Cost sheet total (E40) | ₹98,30,415 |
+| Maintenance summary (D3) | ₹3,60,524 |
+| Electricity summary (G2) | ₹2,29,841 |
+| TCO summary | **₹1,04,20,780** |
+
+The TCO formula equals the three displayed summary figures above. Preserve the source figure as a reported total with its formula lineage; do not treat it as a market value or silently replace it with a recomputed total.
+
+## Reconciliation exceptions requiring owner review
+
+### 1. Base Cost formula and payment-schedule ambiguity
+
+- The payment schedule subtotal at E24 is ₹78,90,101.
+- The Base Cost total at E40 is ₹98,30,415 and is calculated from E26:E39.
+- Therefore E40 does **not** sum E24 or E25. It includes the ₹80,00,000 entry labelled “Rounding off” at E26 and the subsequent fit-out / asset lines.
+- E25 contains a separate ₹1,00,000 “Misc” entry and is also excluded from E40.
+- The workbook does not establish whether the ₹80,00,000 line is the intended rounded property acquisition basis, a summary/placeholder, or an additive expense. Do not add the payment schedule, ₹80,00,000 line, or misc amount together without owner confirmation.
+- The itemised appliances (₹4,31,365) and furniture (₹2,91,500) should be represented as linked movable assets if tracked separately in Other Assets. Do not count them again inside a property valuation.
+
+### 2. Maintenance summary omits populated rows
+
+- D3 sums only D5:D28 and reports ₹3,60,524.
+- Populated amount rows D5:D33 sum to ₹3,88,760.
+- The difference is ₹28,236, comprising the amounts in rows 29–33, including the one-time SWT share.
+- Rows 29–33 have month labels but no explicit dates. Row 34 has a 2026 year marker and “Jan” but no amount.
+- Preserve every populated row and its original date/period/remarks/status; do not infer missing dates or silently repair the formula.
+
+### 3. Electricity history
+
+- G2 reports ₹2,29,841 and sums invoice amounts in G4:G104.
+- There are 37 rows with numeric invoice amounts (rows 4–40); row 41 contains a period and meter values but no invoice amount.
+- Preserve the raw starting/ending meter readings and the calculated consumption separately. Do not create an expense amount for the incomplete row.
+- Several invoice dates appear inconsistent with their billing periods or sequence. Row 36 contains a date in year 3026. Treat these as source exceptions; do not silently correct them.
+- The Yearly Summary is cached output from a QUERY-style formula and should be recomputed from accepted bill records in the application, not imported as independent facts.
+
+### 4. Utilization assumptions
+
+- Utilization contains appliance-level estimates, not measured consumption.
+- Keep it separate from actual electricity billing. Any future appliance inventory linkage must be explicit and must not add estimated usage to actual billed expense.
+
+## Proposed property data model mapping
+
+Use the existing `household_assets` identity with `module='real_estate'`; do not create a second household or property ledger.
+
+### Property identity
+- One canonical property asset for the apartment.
+- Encrypted property address and sensitive identifiers.
+- Non-sensitive display label and lifecycle state.
+- Property type, configuration, floor, area, purchase/booking date, possession date and title/registration details only when supplied and reviewed.
+- Effective-dated ownership allocations; do not infer shares from the workbook.
+
+### Acquisition and capital improvements
+- Store original payment-schedule rows as source-preserving acquisition events / cost entries, with source sheet and row.
+- Separate acquisition charges, taxes, legal/registration charges and capital improvements using explicit categories.
+- Preserve source description, amount, currency, tax component, source row and review status.
+- Ambiguous entries remain `needs_review`; no guessed mapping or deduplication.
+
+### Operating expenses
+- One expense record per maintenance or electricity source row.
+- Suggested categories: CAM/maintenance, one-time association charge, electricity, water, property tax, insurance, repairs and other.
+- Keep bill period, invoice date, due/paid state, payment date, amount, meter start/end, consumption and unit rate as distinct fields.
+- Expense corrections should be append-only adjustments or superseding records, not destructive edits to imported source facts.
+
+### Movable assets and evidence
+- Appliances and furniture remain separate economic assets, optionally linked to the property.
+- Evidence documents use the existing private encrypted asset-evidence workflow and can be linked to multiple records.
+- Store only synthetic test data in GitHub fixtures. Do not commit this workbook or its personal contents.
+
+### Valuation and liabilities
+- Historical acquisition cost, estimated current market value and estimated realisable value are separate.
+- No property valuation is present in this workbook. Initial market and realisable values must therefore remain unknown/not assessed.
+- No property loan or liability information is supplied in this workbook. Do not infer a zero balance.
+- Future valuation observations are dated, sourced, confidence-labelled and append-only.
+
+## Import and acceptance sequence
+
+1. Build a parser that preserves all populated source rows and original cell values, including incomplete rows and formula-derived summary cells.
+2. Produce a dry-run report with row counts, totals, formula lineage, duplicate candidates and all exceptions above.
+3. Require explicit owner decisions for the ₹80,00,000 “Rounding off” entry, ₹1,00,000 “Misc” entry and maintenance formula omission before assigning accepted accounting categories.
+4. Keep unreviewed rows visible in a review queue; do not silently discard them.
+5. Verify that property costs, movable assets and operating expenses do not double count.
+6. Add synthetic parser/API tests and run full CI.
+7. Only after a separate owner approval, perform a Production dry-run/reconciliation and then a separately approved Production import.
+
+## Non-goals for the first implementation slice
+
+- No property market-price scraping or automated valuation.
+- No loan assumptions or liability creation.
+- No automated appliance consumption calculation from Utilization.
+- No Production data writes in the design/parser milestone.
