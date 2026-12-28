@@ -91,7 +91,9 @@ export async function onRequestGet({env,data}) {
       COALESCE((SELECT ev.effective_date FROM real_estate_expense_events ev
         WHERE ev.expense_id=e.expense_id AND ev.payment_status IS NOT NULL
         ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.payment_date) AS payment_date,
-      e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,e.review_status,e.created_at
+      e.meter_start,e.meter_end,e.consumption,e.unit_rate,e.invoice_reference_envelope,e.notes_envelope,
+      COALESCE((SELECT ev.review_status FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id
+        AND ev.review_status IS NOT NULL ORDER BY ev.created_at DESC,ev.expense_event_id DESC LIMIT 1),e.review_status) AS review_status,e.created_at
       FROM real_estate_expenses e ORDER BY COALESCE(e.period_end,e.invoice_date,e.created_at) DESC,e.created_at DESC LIMIT 500`).all();
     const expenses=[];
     for(const row of expenseRows.results||[]) {
@@ -108,13 +110,13 @@ export async function onRequestGet({env,data}) {
         reviewStatus:row.review_status,createdAt:row.created_at
       });
     }
-    const eventRows=await env.TRADING_DB.prepare(`SELECT expense_event_id,expense_id,event_type,effective_date,payment_status,notes_envelope,created_at
+    const eventRows=await env.TRADING_DB.prepare(`SELECT expense_event_id,expense_id,event_type,effective_date,payment_status,review_status,notes_envelope,created_at
       FROM real_estate_expense_events ORDER BY created_at DESC,expense_event_id DESC`).all();
     const eventsByExpense=new Map();
     for(const row of eventRows.results||[]) {
       const event={
         id:row.expense_event_id,type:row.event_type,effectiveDate:row.effective_date,
-        paymentStatus:row.payment_status,
+        paymentStatus:row.payment_status,reviewStatus:row.review_status,
         notes:await decryptText(env,"real_estate_expense_event",row.expense_event_id,"notes",row.notes_envelope),
         createdAt:row.created_at
       };
@@ -201,6 +203,43 @@ export async function onRequestPost({request,env,data}) {
       ]);
       return json({status:"created",componentAssetId,reviewStatus:"needs_review"},201);
     } catch { return fail("real_estate_component_create_failed",503); }
+  }
+  if(body.action==="set_review_status") {
+    const {entityType,entityId,reviewStatus}=body;
+    const reviewStatuses=new Set(["needs_review","accepted","rejected"]);
+    if(!["property","component","expense"].includes(entityType)) return fail("invalid_review_entity_type",400);
+    if(typeof entityId!=="string"||!entityId||entityId.length>80) return fail("invalid_review_entity_id",400);
+    if(!reviewStatuses.has(reviewStatus)) return fail("invalid_review_status",400);
+    const now=new Date().toISOString();
+    try {
+      if(entityType==="property") {
+        const result=await db.prepare("UPDATE real_estate_properties SET review_status=?,updated_at=? WHERE property_asset_id=?")
+          .bind(reviewStatus,now,entityId).run();
+        if(result?.meta?.changes===0) return fail("property_not_found",404);
+      } else if(entityType==="component") {
+        const result=await db.prepare("UPDATE real_estate_components SET review_status=? WHERE component_asset_id=?")
+          .bind(reviewStatus,entityId).run();
+        if(result?.meta?.changes===0) return fail("component_not_found",404);
+      } else {
+        const expense=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE expense_id=?").bind(entityId).first();
+        if(!expense) return fail("expense_not_found",404);
+        const eventId=id();
+        await db.batch([
+          db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,review_status,created_at) VALUES (?,?,'reviewed',?,?)")
+            .bind(eventId,entityId,reviewStatus,now),
+          db.prepare(`INSERT INTO asset_audit_events
+            (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
+            VALUES (?,'owner','real_estate_expense_reviewed','real_estate_expense',?,'success',?,?)`)
+            .bind(id(),entityId,now,JSON.stringify({reviewStatus,eventId}))
+        ]);
+        return json({status:"review_recorded",entityType,entityId,reviewStatus});
+      }
+      await db.prepare(`INSERT INTO asset_audit_events
+        (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
+        VALUES (?,'owner','real_estate_${entityType}_reviewed',?,?, 'success',?,?)`)
+        .bind(id(),entityId,entityType==="property"?"real_estate_property":"real_estate_component",now,JSON.stringify({reviewStatus})).run();
+      return json({status:"review_recorded",entityType,entityId,reviewStatus});
+    } catch { return fail("real_estate_review_update_failed",503); }
   }
   if(body.action==="change_payment_status") {
     const {expenseId,paymentStatus,effectiveDate,notes}=body;
