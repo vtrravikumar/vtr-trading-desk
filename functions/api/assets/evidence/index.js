@@ -18,12 +18,15 @@ const SAFE_SQLITE_CODES = new Set([
 ]);
 export function safeDatabaseErrorCode(error) {
   const candidates=[error?.code,error?.cause?.code,error?.message,error?.cause?.message];
+  const matches=[];
   for(const candidate of candidates) {
     if(typeof candidate!=="string") continue;
-    const match=candidate.toUpperCase().match(/\b(?:SQLITE_[A-Z_]+|D1_ERROR|D1_TYPE_ERROR)\b/);
-    if(match && SAFE_SQLITE_CODES.has(match[0])) return match[0];
+    for(const match of candidate.toUpperCase().matchAll(/\b(?:SQLITE_[A-Z_]+|D1_ERROR|D1_TYPE_ERROR)\b/g)) {
+      if(SAFE_SQLITE_CODES.has(match[0])) matches.push(match[0]);
+    }
   }
-  return "UNCLASSIFIED";
+  // Prefer the specific SQLite cause over Cloudflare's generic D1 wrapper code.
+  return matches.find(code=>code.startsWith("SQLITE_"))||matches[0]||"UNCLASSIFIED";
 }
 function encryption(env,documentId,fieldName) {
   return buildAssetEncryptionOptions(env,{entityType:"asset_evidence_document",entityId:documentId,fieldName});
