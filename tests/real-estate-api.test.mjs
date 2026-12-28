@@ -11,7 +11,7 @@ function env(db,secret=key){return {APP_ENV:"preview",ASSET_KEK_V1:secret,TRADIN
 function request(body,origin="https://example.test"){
  return new Request("https://example.test/api/assets/real-estate",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify(body)});
 }
-function fakeDb({property=null,properties=[],expenses=[],components=[],events=[],expenseRecord=null,supersededEvent=null,batchError=null}={}) {
+function fakeDb({property=null,properties=[],expenses=[],components=[],events=[],expenseRecord=null,supersededEvent=null,sourceExpense=null,batchError=null}={}) {
  const calls=[],queries=[];
  return {
   calls,queries,
@@ -19,7 +19,7 @@ function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
-   async first(){queries.push({sql,args:this.args});return sql.startsWith("SELECT expense_event_id FROM real_estate_expense_events")?supersededEvent:(sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
+   async first(){queries.push({sql,args:this.args});return sql.startsWith("SELECT expense_id FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=?")?sourceExpense:sql.startsWith("SELECT expense_event_id FROM real_estate_expense_events")?supersededEvent:(sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});if(batchError)throw batchError;return [];}
@@ -204,6 +204,42 @@ test("expense creation validates property and persists encrypted notes and prove
  assert.match(batch[1].sql,/INSERT INTO real_estate_expense_events/);
 });
 
+
+test("historical expense backfill stores encrypted provenance and is idempotent by source row",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ const body={action:"create_expense",propertyAssetId:"property-1",category:"maintenance",costNature:"operating",
+  periodLabel:"Feb 2021",amount:2500,paymentStatus:"paid",notes:"Paid by bank",
+  sourceSheet:"Maintainance",sourceRowNumber:8,sourceMappingVersion:"ozone-workbook-v1",sourceReference:"Maintainance!D8"};
+ const r=await onRequestPost({request:request(body),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,201);
+ assert.equal(d.sourceLinked,true);
+ const insert=db.calls[0].batch[0];
+ assert.match(insert.sql,/source_sheet/);
+ assert.equal(insert.args[19],"Maintainance");
+ assert.equal(insert.args[20],8);
+ assert.equal(insert.args[21],"ozone-workbook-v1");
+ assert.ok(insert.args[22].includes("ciphertext"));
+ const duplicateDb=fakeDb({property:{property_asset_id:"property-1"},sourceExpense:{expense_id:"existing-expense"}});
+ const duplicate=await onRequestPost({request:request(body),env:env(duplicateDb),data:identity});
+ const duplicateData=await duplicate.json();
+ assert.equal(duplicate.status,200);
+ assert.equal(duplicateData.status,"already_imported");
+ assert.equal(duplicateData.expenseId,"existing-expense");
+ assert.equal(duplicateDb.calls.length,0);
+});
+
+test("historical expense backfill rejects incomplete or mismatched source provenance",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ for(const body of [
+  {action:"create_expense",propertyAssetId:"property-1",category:"maintenance",amount:10,sourceSheet:"Maintainance"},
+  {action:"create_expense",propertyAssetId:"property-1",category:"electricity",amount:10,sourceSheet:"Maintainance",sourceRowNumber:5,sourceMappingVersion:"v1",sourceReference:"Maintainance!D5"}
+ ]) {
+  const r=await onRequestPost({request:request(body),env:env(db),data:identity});
+  assert.equal(r.status,400);
+ }
+ assert.equal(db.calls.length,0);
+});
 
 test("expense correction creates a superseding encrypted record and append-only events",async()=>{
  const originalId="expense-original";
