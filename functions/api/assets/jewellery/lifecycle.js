@@ -1,3 +1,5 @@
+import { encryptSensitiveField } from "../../../lib/field-encryption.js";
+import { buildAssetEncryptionOptions } from "../../../lib/asset-key-provider.js";
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 const fail=(error,status)=>json({error},status);
 const id=()=>crypto.randomUUID();
@@ -17,16 +19,18 @@ export async function onRequestPost({request,env,data}) {
   if(reference!=null&&(typeof reference!=="string"||reference.length>1600)) return fail("invalid_reference",400);
   if(notes!=null&&(typeof notes!=="string"||notes.length>4000)) return fail("invalid_notes",400);
   if(action==="sell"&&relatedAssetId) return fail("related_asset_not_allowed_for_sale",400);
+  if(relatedAssetId!=null&&(typeof relatedAssetId!=="string"||relatedAssetId.length>80)) return fail("invalid_related_asset",400);
   if(action==="exchange"&&relatedAssetId===assetId) return fail("invalid_related_asset",400);
   const db=env.TRADING_DB, eventId=id(), auditId=id(), now=new Date().toISOString();
   const status=action==="sell"?"disposed":"exchanged", eventType=action==="sell"?"sold":"exchanged_out";
   try {
+    const notesEnvelope=await encryptSensitiveField(JSON.stringify({reference:reference||null,notes:notes||null}),buildAssetEncryptionOptions(env,{entityType:"asset_event",entityId:eventId,fieldName:"notes"}));
     const asset=await db.prepare("SELECT asset_id FROM household_assets WHERE asset_id=? AND module='jewellery' AND lifecycle_status='active'").bind(assetId).first();
     if(!asset) return fail("active_jewellery_item_not_found",404);
     if(relatedAssetId){const related=await db.prepare("SELECT asset_id FROM household_assets WHERE asset_id=? AND module='jewellery'").bind(relatedAssetId).first();if(!related)return fail("related_jewellery_item_not_found",404);}
     await db.batch([
       db.prepare("UPDATE household_assets SET lifecycle_status=? WHERE asset_id=? AND module='jewellery' AND lifecycle_status='active'").bind(status,assetId),
-      db.prepare("INSERT INTO asset_events (event_id,asset_id,event_type,effective_date,amount,currency,related_asset_id,notes_envelope) VALUES (?,?,?,?,?,?,?,?)").bind(eventId,assetId,eventType,effectiveDate,amount,currency,relatedAssetId||null,JSON.stringify({reference:reference||null,notes:notes||null})),
+      db.prepare("INSERT INTO asset_events (event_id,asset_id,event_type,effective_date,amount,currency,related_asset_id,notes_envelope) VALUES (?,?,?,?,?,?,?,?)").bind(eventId,assetId,eventType,effectiveDate,amount,currency,relatedAssetId||null,JSON.stringify(notesEnvelope)),
       db.prepare("INSERT INTO asset_audit_events (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json) VALUES (?,'owner',?,'household_asset',?,'success',?,?)").bind(auditId,action==="sell"?"jewellery_sold":"jewellery_exchanged",assetId,now,JSON.stringify({eventId,effectiveDate,amount,currency,relatedAssetId:relatedAssetId||null}))
     ]);
     const check=await db.prepare("SELECT lifecycle_status FROM household_assets WHERE asset_id=?").bind(assetId).first();
