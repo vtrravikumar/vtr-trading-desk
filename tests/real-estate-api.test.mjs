@@ -19,7 +19,7 @@ function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
-   async first(){queries.push({sql,args:this.args});return sql.includes("event_type='superseded'")?supersededEvent:(sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
+   async first(){queries.push({sql,args:this.args});return sql.startsWith("SELECT expense_event_id FROM real_estate_expense_events")?supersededEvent:(sql.includes("SELECT * FROM real_estate_expenses")||sql.startsWith("SELECT e.*"))?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});if(batchError)throw batchError;return [];}
@@ -259,7 +259,7 @@ test("expense correction rejects invalid values, missing records and already sup
  const missing=await onRequestPost({request:request({action:"correct_expense",expenseId:"missing"}),env:env(missingDb),data:identity});
  assert.equal(missing.status,404);
  const supersededDb=fakeDb({expenseRecord:base});
- supersededDb.prepare=(sql=>{const original=fakeDb({expenseRecord:base}).prepare(sql);return {...original,async first(){return sql.includes("event_type='superseded'")?{expense_event_id:"already"}:original.first();}};});
+ supersededDb.prepare=(sql=>{const original=fakeDb({expenseRecord:base}).prepare(sql);return {...original,async first(){return sql.startsWith("SELECT expense_event_id FROM real_estate_expense_events")?{expense_event_id:"already"}:original.first();}};});
  const superseded=await onRequestPost({request:request({action:"correct_expense",expenseId:"expense-1"}),env:env(supersededDb),data:identity});
  assert.equal(superseded.status,409);
 });
