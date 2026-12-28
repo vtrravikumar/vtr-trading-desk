@@ -97,19 +97,23 @@ Use the existing `household_assets` identity with `module='real_estate'`; do not
 - No property loan or liability information is supplied in this workbook. Do not infer a zero balance.
 - Future valuation observations are dated, sourced, confidence-labelled and append-only.
 
-## Import and acceptance sequence
+## Initial setup and ongoing operating sequence
 
-1. Build a parser that preserves all populated source rows and original cell values, including incomplete rows and formula-derived summary cells.
-2. Produce a dry-run report with row counts, totals, formula lineage, duplicate candidates and all exceptions above.
-3. Require explicit owner decisions for the ₹80,00,000 “Rounding off” entry, ₹1,00,000 “Misc” entry and maintenance formula omission before assigning accepted accounting categories.
-4. Keep unreviewed rows visible in a review queue; do not silently discard them.
-5. Verify that property costs, movable assets and operating expenses do not double count.
-6. Add synthetic parser/API tests and run full CI.
-7. Only after a separate owner approval, perform a Production dry-run/reconciliation and then a separately approved Production import.
+This workbook is a one-time historical reference, not a recurring feed. Do not build a dedicated workbook importer for the first Real Estate release.
+
+1. Provide a guided one-time property setup flow to capture the property identity, ownership, acquisition basis and selected historical cost details.
+2. Preserve source descriptions and figures. Ambiguous rows remain visible for owner review; do not silently correct or discard them.
+3. Treat the ₹80,00,000 “Rounding off” entry as the rounded presentation of E24 + E25, per owner confirmation; never add it as a separate cost.
+4. Let the owner decide whether to enter the historical maintenance and electricity rows for trend/history, or begin recurring tracking from a chosen start date. Do not require complete historical backfill.
+5. Going forward, record each maintenance and electricity bill/payment as a normal expense entry, with bill period, due/paid status, payment date and evidence where available.
+6. Keep meter readings and consumption as separate electricity details. Do not treat Utilization estimates as actual billed consumption.
+7. Test the guided setup and recurring expense workflows with synthetic data, then run full CI.
+8. No Production setup or historical data entry until separately approved by the owner.
 
 ## Non-goals for the first implementation slice
 
+- No dedicated workbook importer or recurring workbook synchronisation.
 - No property market-price scraping or automated valuation.
 - No loan assumptions or liability creation.
 - No automated appliance consumption calculation from Utilization.
-- No Production data writes in the design/parser milestone.
+- No Production data writes in the design milestone.
