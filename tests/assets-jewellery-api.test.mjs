@@ -116,7 +116,7 @@ test("jewellery item detail UI owns contextual evidence and lifecycle actions",a
  const source=await (await import("node:fs/promises")).readFile(new URL("../dashboard/jewellery-item.html",import.meta.url),"utf8");
  assert.match(source,/api\/assets\/evidence\?assetId=/);
  assert.match(source,/api\/assets\/jewellery\/lifecycle/);
- assert.match(source,/Confirm \+\$\("action"\)\.value/);
+ assert.match(source,/confirm\("Confirm "\+\$\("action"\)\.value\+" of this item\?"\)/);
 });
 test("jewellery register links to item detail and keeps workbook import collapsed",async()=>{
  const source=await (await import("node:fs/promises")).readFile(new URL("../dashboard/jewellery.html",import.meta.url),"utf8");
