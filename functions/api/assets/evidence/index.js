@@ -86,20 +86,24 @@ export async function onRequestPost({request,env,data}) {
   if(bytes.length!==file.size||!detected||!ALLOWED_TYPES.has(detected)) return fail("unsupported_or_invalid_file_type",415);
   const declared=String(file.type||"").toLowerCase();
   if(declared && declared!==detected && !(declared==="image/heif"&&detected==="image/heic")) return fail("content_type_mismatch",415);
+  let stage="validate_assets";
   try {
     const placeholders=assetIds.map(()=>"?").join(",");
     const assets=await env.TRADING_DB.prepare(`SELECT asset_id FROM household_assets WHERE module='jewellery' AND lifecycle_status='active' AND asset_id IN (${placeholders})`).bind(...assetIds).all();
     if((assets.results||[]).length!==assetIds.length) return fail("asset_not_found",404);
     const documentId=id();
     const objectKey=`evidence/${documentId}`;
+    stage="encrypt";
     const [contentEnvelope,filenameEnvelope,metadataEnvelope]=await Promise.all([
       encryptSensitiveField(b64(bytes),encryption(env,documentId,"file_content")),
       encryptSensitiveField(name,encryption(env,documentId,"filename")),
       encryptSensitiveField(JSON.stringify({mimeType:detected,sizeBytes:bytes.length,originalMimeType:declared||null}),encryption(env,documentId,"metadata"))
     ]);
     const now=new Date().toISOString();
+    stage="r2_put";
     await env.ASSET_EVIDENCE_BUCKET.put(objectKey,JSON.stringify(contentEnvelope),{httpMetadata:{contentType:"application/octet-stream",cacheControl:"private, no-store"}});
     try {
+      stage="d1_batch";
       const statements=[
         env.TRADING_DB.prepare(`INSERT INTO asset_evidence_documents
           (document_id,asset_id,storage_object_key,filename_envelope,metadata_envelope,document_type,content_encryption_version,uploaded_at,uploaded_by,review_status)
@@ -122,7 +126,8 @@ export async function onRequestPost({request,env,data}) {
   } catch(error) {
     const message=String(error?.message||"");
     if(message==="asset_encryption_key_unavailable"||message==="asset_encryption_environment_invalid") return fail("evidence_encryption_unavailable",503);
-    return fail("evidence_upload_failed",503);
+    console.error("evidence_upload_failed",{stage,errorName:String(error?.name||"Error")});
+    return fail(`evidence_upload_failed_${stage}`,503);
   }
 }
 export async function onRequest({request,env,data}) {
