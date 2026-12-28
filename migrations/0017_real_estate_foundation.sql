@@ -30,6 +30,19 @@ CREATE TABLE IF NOT EXISTS real_estate_properties (
 CREATE INDEX IF NOT EXISTS idx_real_estate_properties_review
   ON real_estate_properties(review_status, property_type);
 
+CREATE TRIGGER IF NOT EXISTS real_estate_property_requires_matching_asset_module
+BEFORE INSERT ON real_estate_properties
+WHEN NOT EXISTS (
+  SELECT 1 FROM household_assets
+   WHERE asset_id = NEW.property_asset_id AND module = 'real_estate'
+)
+BEGIN SELECT RAISE(ABORT, 'real estate property requires a real_estate household asset'); END;
+
+CREATE TRIGGER IF NOT EXISTS real_estate_property_module_is_immutable
+BEFORE UPDATE OF property_asset_id ON real_estate_properties
+WHEN NEW.property_asset_id <> OLD.property_asset_id
+BEGIN SELECT RAISE(ABORT, 'real estate property identity is immutable'); END;
+
 -- Historical acquisition/setup/improvement facts. Monetary values are integer
 -- minor units; sensitive descriptions and references are encrypted envelopes.
 CREATE TABLE IF NOT EXISTS real_estate_cost_records (
