@@ -11,14 +11,14 @@ function env(db,secret=key){return {APP_ENV:"preview",ASSET_KEK_V1:secret,TRADIN
 function request(body,origin="https://example.test"){
  return new Request("https://example.test/api/assets/real-estate",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify(body)});
 }
-function fakeDb({property=null,properties=[],expenses=[],components=[]}={}) {
+function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]}={}) {
  const calls=[];
  return {
   calls,
   prepare(sql){return {
    sql,
    bind(...args){this.args=args;return this;},
-   async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:[]};},
+   async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
    async first(){return sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
@@ -80,6 +80,23 @@ test("property creation rejects missing or invalid ownership shares",async()=>{
   assert.equal(r.status,400);
  }
  assert.equal(db.calls.length,0);
+});
+
+test("real estate GET returns decrypted append-only payment event history",async()=>{
+ const eventId="event-1",expenseId="expense-1";
+ const notesEnvelope=JSON.stringify(await encryptSensitiveField("Paid by bank transfer",
+  buildAssetEncryptionOptions(env(fakeDb()),{entityType:"real_estate_expense_event",entityId:eventId,fieldName:"notes"})));
+ const db=fakeDb({
+  properties:[{property_asset_id:"property-1",display_label:"Ozone Greens",acquisition_currency:"INR",review_status:"needs_review",expense_count:1}],
+  expenses:[{expense_id:expenseId,property_asset_id:"property-1",expense_category:"maintenance",amount:1200,currency:"INR",payment_status:"paid",payment_date:"2026-12-01",review_status:"needs_review"}],
+  events:[{expense_event_id:eventId,expense_id:expenseId,event_type:"payment_status_changed",effective_date:"2026-12-01",
+   payment_status:"paid",notes_envelope:notesEnvelope,created_at:"2026-12-01T10:00:00.000Z"}]
+ });
+ const r=await onRequestGet({env:env(db),data:identity}),d=await r.json();
+ assert.equal(r.status,200);
+ assert.equal(d.expenses[0].events.length,1);
+ assert.equal(d.expenses[0].events[0].paymentStatus,"paid");
+ assert.equal(d.expenses[0].events[0].notes,"Paid by bank transfer");
 });
 
 test("real estate GET returns linked property components",async()=>{
@@ -217,6 +234,8 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(detail,/id="document-upload"/);
  assert.match(detail,/data-unlink/);
  assert.match(detail,/api\/assets\/evidence\/links/);
+ assert.match(detail,/Payment event history/);
+ assert.match(detail,/v\.notes/);
  assert.match(source,/e\.paymentStatus==="paid"\?"selected":""/);
  assert.match(source,/e\.paymentStatus==="unknown"\?"selected":""/);
  assert.match(source,/e\.paymentDate\|\|""/);
