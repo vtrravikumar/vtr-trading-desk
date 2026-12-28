@@ -19,11 +19,12 @@ export async function onRequestPost({request,env,data}) {
   if(reference!=null&&(typeof reference!=="string"||reference.length>1600)) return fail("invalid_reference",400);
   if(notes!=null&&(typeof notes!=="string"||notes.length>4000)) return fail("invalid_notes",400);
   if(action==="sell"&&relatedAssetId) return fail("related_asset_not_allowed_for_sale",400);
+  if(relatedAssetId!=null&&(typeof relatedAssetId!=="string"||relatedAssetId.length>80)) return fail("invalid_related_asset",400);
   if(action==="exchange"&&relatedAssetId===assetId) return fail("invalid_related_asset",400);
   const db=env.TRADING_DB, eventId=id(), auditId=id(), now=new Date().toISOString();
   const status=action==="sell"?"disposed":"exchanged", eventType=action==="sell"?"sold":"exchanged_out";
-  const notesEnvelope=await encryptSensitiveField(JSON.stringify({reference:reference||null,notes:notes||null}),buildAssetEncryptionOptions(env,{entityType:"asset_event",entityId:eventId,fieldName:"notes"}));
   try {
+    const notesEnvelope=await encryptSensitiveField(JSON.stringify({reference:reference||null,notes:notes||null}),buildAssetEncryptionOptions(env,{entityType:"asset_event",entityId:eventId,fieldName:"notes"}));
     const asset=await db.prepare("SELECT asset_id FROM household_assets WHERE asset_id=? AND module='jewellery' AND lifecycle_status='active'").bind(assetId).first();
     if(!asset) return fail("active_jewellery_item_not_found",404);
     if(relatedAssetId){const related=await db.prepare("SELECT asset_id FROM household_assets WHERE asset_id=? AND module='jewellery'").bind(relatedAssetId).first();if(!related)return fail("related_jewellery_item_not_found",404);}
