@@ -135,7 +135,7 @@ document.getElementById("evidence-upload").addEventListener("click",async()=>{
  try{const form=new FormData();form.append("file",file);form.append("assetIds",JSON.stringify(assetIds));form.append("documentType",document.getElementById("evidence-type").value);form.append("relationshipType",document.getElementById("evidence-relationship").value);
  const r=await fetch("/api/assets/evidence",{method:"POST",body:form,credentials:"same-origin"}),d=await r.json();if(!r.ok)throw new Error(d.error||"Upload failed");
  message.textContent="Uploaded securely and linked to "+d.linkedAssetCount+" item(s). Review status: "+d.reviewStatus+".";document.getElementById("evidence-file").value="";await loadEvidence();
- }catch(e){message.textContent="Upload could not be completed: "+(e.message||"unknown error");}
+ }catch(e){const code=e?.diagnosticCode;if(code){message.textContent="Upload failed at D1 batch: "+code+". No evidence document was saved.";}else{message.textContent="Upload could not be completed: "+(e.message||"unknown error");}}
  finally{button.disabled=false;button.textContent="Upload bill and link";}
 });
 const originalJewelleryLoad=load;
