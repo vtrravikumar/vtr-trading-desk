@@ -108,7 +108,7 @@ export async function onRequestPost({request,env,data}) {
   let stage="validate_assets";
   try {
     const placeholders=assetIds.map(()=>"?").join(",");
-    const assets=await env.TRADING_DB.prepare(`SELECT asset_id FROM household_assets WHERE module='jewellery' AND lifecycle_status='active' AND asset_id IN (${placeholders})`).bind(...assetIds).all();
+    const assets=await env.TRADING_DB.prepare(`SELECT asset_id FROM household_assets WHERE module IN ('jewellery','real_estate') AND lifecycle_status='active' AND asset_id IN (${placeholders})`).bind(...assetIds).all();
     if((assets.results||[]).length!==assetIds.length) return fail("asset_not_found",404);
     const documentId=id();
     const objectKey=`evidence/${documentId}`;
