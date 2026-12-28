@@ -108,13 +108,17 @@ Use the existing `household_assets` identity with `module='real_estate'`; do not
 This workbook is a one-time historical reference, not a recurring feed. Do not build a dedicated workbook importer for the first Real Estate release.
 
 1. Provide a guided one-time property setup flow to capture the property identity, ownership and acquisition basis.
-2. Await the owner's explicit choice on historical maintenance/electricity: backfill the available rows once as source-preserving expense entries, or start application tracking from January 2027 and retain the workbook as a historical reference. This decision is intentionally unresolved.
+2. Backfill all available historical maintenance and electricity rows once as source-preserving expense entries. Preserve original workbook row identity, period labels, amounts, payment state, remarks, invoice references, billing periods and meter readings; do not infer missing dates or silently repair anomalies. Flag exceptions for owner review and reconcile accepted totals against the source workbook before Production acceptance. Future bills are entered through the normal expense workflow.
 3. Separately register only electrical fittings, furniture and appliances that can be identified from reviewed source detail, linking each to the property. Do not fabricate item-level records from grouped amounts.
 4. Treat the ₹80,00,000 “Rounding off” entry as the rounded presentation of E24 + E25, per owner confirmation; never add it as a separate cost.
 5. Going forward, record each maintenance charge and electricity bill as a normal expense entry at its actual billing frequency (monthly, bimonthly or otherwise), with bill period, due/paid status, payment date and evidence where available.
 6. Keep meter readings and consumption as separate electricity details. Do not treat Utilization estimates as actual billed consumption.
 7. Reconcile source totals and exceptions before any Production entry; test setup and recurring expense workflows with synthetic data, then run full CI.
 8. No Production setup or historical data entry until separately approved by the owner.
+
+## Historical operating-expense backfill
+
+The owner has decided to backfill the available historical maintenance and electricity records from the Ozone Greens workbook into VTR Asset Desk. This is a one-time historical data-entry exercise, not an ongoing workbook importer. Preserve the source sheet and row reference for each imported record, retain source period labels and raw values, and mark uncertain or anomalous rows for review. Backfill must be idempotent so a retry cannot duplicate a source row. Reconcile row counts and amounts by category against the workbook, explain the maintenance formula/range difference, and flag the anomalous electricity date and incomplete meter-only row. Do not silently correct dates, infer amounts or mark questionable records accepted. Future maintenance and electricity bills use ordinary expense entry.
 
 ## Cost nature and one-time setup expenditure
 
