@@ -120,6 +120,7 @@ This workbook is a one-time historical reference, not a recurring feed. Do not b
 
 - Property register cards open a dedicated property detail page.
 - The detail page displays property identity, acquisition basis, effective ownership split, linked components, property expenses and linked evidence documents.
+- Evidence can be uploaded, downloaded and unlinked from the property detail page; unlinking removes only the relationship and retains the original encrypted document.
 - Components are separate `household_assets` records with an encrypted details envelope and a `part_of_property` link. Their historical acquisition cost is not a current valuation.
 - Component creation is authenticated, validated and audited; new components begin in `needs_review`.
 - Property creation requires explicit Ravi and Pragati ownership shares totalling 100%; Ozone Greens is owner-confirmed at 50% each.
