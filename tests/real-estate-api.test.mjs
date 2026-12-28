@@ -214,6 +214,9 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(detail,/id="component-form"/);
  assert.match(detail,/create_component/);
  assert.match(detail,/part-of-property/);
+ assert.match(detail,/id="document-upload"/);
+ assert.match(detail,/data-unlink/);
+ assert.match(detail,/api\/assets\/evidence\/links/);
  assert.match(source,/e\.paymentStatus==="paid"\?"selected":""/);
  assert.match(source,/e\.paymentStatus==="unknown"\?"selected":""/);
  assert.match(source,/e\.paymentDate\|\|""/);
