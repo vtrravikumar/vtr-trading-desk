@@ -62,3 +62,12 @@ test("encrypted filename and metadata envelopes are serialized before D1 text bi
   assert.match(source,/\.bind\(documentId,objectKey,JSON\.stringify\(filenameEnvelope\),JSON\.stringify\(metadataEnvelope\),documentType/);
   assert.match(source,/JSON\.parse\(value\)/);
 });
+
+
+test("shared evidence upload and link APIs accept active real estate properties as well as jewellery",async()=>{
+ const upload=await readFile(new URL("../functions/api/assets/evidence/index.js",import.meta.url),"utf8");
+ const links=await readFile(new URL("../functions/api/assets/evidence/links.js",import.meta.url),"utf8");
+ assert.match(upload,/module IN \('jewellery','real_estate'\) AND lifecycle_status='active'/);
+ assert.match(links,/module IN \('jewellery','real_estate'\) AND lifecycle_status='active'/);
+ assert.doesNotMatch(upload,/module='jewellery' AND lifecycle_status='active'/);
+});
