@@ -1,0 +1,103 @@
+import sqlite3
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+MIGRATIONS = [
+    "0013_assets_jewellery_foundation.sql",
+    "0014_jewellery_recorded_weight.sql",
+    "0015_asset_evidence_many_to_many.sql",
+    "0016_jewellery_lifecycle.sql",
+    "0017_real_estate_foundation.sql",
+]
+
+
+def migrated_db():
+    db = sqlite3.connect(":memory:")
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("CREATE TABLE d1_migrations (name TEXT PRIMARY KEY)")
+    for filename in MIGRATIONS:
+        db.executescript((ROOT / "migrations" / filename).read_text(encoding="utf-8"))
+    return db
+
+
+def test_real_estate_schema_reuses_household_asset_and_separates_component_categories():
+    db = migrated_db()
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"household_assets", "real_estate_properties", "real_estate_asset_links"} <= tables
+
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','manual')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('component-1','other','appliance','manual')")
+    db.execute("INSERT INTO real_estate_asset_links(property_asset_id,component_asset_id,component_category) VALUES('property-1','component-1','appliance')")
+    assert db.execute("SELECT component_category FROM real_estate_asset_links WHERE component_asset_id='component-1'").fetchone()[0] == "appliance"
+
+
+def test_real_estate_expenses_preserve_historical_source_and_meter_details():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','workbook')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("""INSERT INTO real_estate_expenses(
+        expense_id,property_asset_id,expense_category,period_start,period_end,amount,
+        payment_status,meter_start,meter_end,consumption,source_sheet,source_row_number,source_mapping_version,review_status
+    ) VALUES('expense-1','property-1','electricity','2026-01-01','2026-01-31',1850,'paid',1200,1340,140,
+             'Electricity',4,'real-estate-workbook-v1','needs_review')""")
+    row = db.execute("""SELECT amount,meter_start,meter_end,consumption,source_sheet,source_row_number
+                        FROM real_estate_expenses WHERE expense_id='expense-1'""").fetchone()
+    assert row == (1850.0, 1200.0, 1340.0, 140.0, "Electricity", 4)
+
+
+def test_real_estate_expense_source_row_is_idempotent_per_mapping_version():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','workbook')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    values = ("expense-1", "property-1", "maintenance", 1250, "paid", "Maintainance", 5, "real-estate-workbook-v1")
+    db.execute("""INSERT INTO real_estate_expenses(
+        expense_id,property_asset_id,expense_category,amount,payment_status,source_sheet,source_row_number,source_mapping_version
+    ) VALUES(?,?,?,?,?,?,?,?)""", values)
+    try:
+        db.execute("""INSERT INTO real_estate_expenses(
+            expense_id,property_asset_id,expense_category,amount,payment_status,source_sheet,source_row_number,source_mapping_version
+        ) VALUES('expense-2',?,?,?,?,?,?,?)""", values[1:])
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("duplicate source row must be rejected")
+
+
+def test_real_estate_expenses_are_append_only_and_corrected_by_superseding_record():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','manual')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,amount) VALUES('expense-1','property-1','maintenance',1250)")
+    try:
+        db.execute("UPDATE real_estate_expenses SET amount=1300 WHERE expense_id='expense-1'")
+    except sqlite3.IntegrityError as error:
+        assert "append-only" in str(error)
+    else:
+        raise AssertionError("expense facts must be append-only")
+    db.execute("""INSERT INTO real_estate_expenses(
+        expense_id,property_asset_id,expense_category,amount,supersedes_expense_id
+    ) VALUES('expense-2','property-1','maintenance',1300,'expense-1')""")
+    assert db.execute("SELECT supersedes_expense_id FROM real_estate_expenses WHERE expense_id='expense-2'").fetchone()[0] == "expense-1"
+
+
+def test_real_estate_expense_events_are_append_only():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','manual')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("INSERT INTO real_estate_expenses(expense_id,property_asset_id,expense_category,amount) VALUES('expense-1','property-1','electricity',800)")
+    db.execute("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,payment_status) VALUES('event-1','expense-1','marked_paid','paid')")
+    try:
+        db.execute("DELETE FROM real_estate_expense_events WHERE expense_event_id='event-1'")
+    except sqlite3.IntegrityError as error:
+        assert "append-only" in str(error)
+    else:
+        raise AssertionError("expense event history must be append-only")
+
+
+def test_real_estate_migration_is_additive_and_registered():
+    db = migrated_db()
+    names = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'" )}
+    assert "jewellery_items" in names
+    assert db.execute("SELECT name FROM d1_migrations WHERE name='0017_real_estate_foundation.sql'").fetchone()
+    assert not db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='real_estate_workbook_imports'").fetchone()
