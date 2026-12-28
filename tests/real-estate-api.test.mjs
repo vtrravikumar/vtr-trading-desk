@@ -11,7 +11,7 @@ function env(db,secret=key){return {APP_ENV:"preview",ASSET_KEK_V1:secret,TRADIN
 function request(body,origin="https://example.test"){
  return new Request("https://example.test/api/assets/real-estate",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:JSON.stringify(body)});
 }
-function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]}={}) {
+function fakeDb({property=null,properties=[],expenses=[],components=[],events=[],expenseRecord=null}={}) {
  const calls=[];
  return {
   calls,
@@ -19,7 +19,7 @@ function fakeDb({property=null,properties=[],expenses=[],components=[],events=[]
    sql,
    bind(...args){this.args=args;return this;},
    async all(){return {results:sql.includes("FROM real_estate_properties p")?properties:sql.includes("FROM real_estate_expenses")?expenses:sql.includes("FROM real_estate_asset_links l")?components:sql.includes("FROM real_estate_expense_events")?events:[]};},
-   async first(){return sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
+   async first(){return sql.includes("SELECT * FROM real_estate_expenses")?expenseRecord:sql.includes("FROM real_estate_properties")?property:sql.includes("FROM real_estate_components")?{component_asset_id:this.args?.[0]||"component-1"}:sql.includes("FROM real_estate_expenses WHERE")?(this.args?.[0]==="missing"?null:{expense_id:this.args?.[0]||"expense-1"}):null;},
    async run(){calls.push({sql,args:this.args});return {success:true};}
   };},
   async batch(statements){calls.push({batch:statements.map(s=>({sql:s.sql,args:s.args}))});return [];}
@@ -198,6 +198,51 @@ test("expense creation validates property and persists encrypted notes and prove
  assert.ok(batch[0].args[16].includes("ciphertext"));
  assert.ok(batch[0].args[17].includes("ciphertext"));
  assert.match(batch[1].sql,/INSERT INTO real_estate_expense_events/);
+});
+
+
+test("expense correction creates a superseding encrypted record and append-only events",async()=>{
+ const originalId="expense-original";
+ const encryptionEnv=env(fakeDb());
+ const periodEnvelope=JSON.stringify(await encryptSensitiveField("Nov 2026",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"period_label"})));
+ const referenceEnvelope=JSON.stringify(await encryptSensitiveField("EB-OLD",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"invoice_reference"})));
+ const notesEnvelope=JSON.stringify(await encryptSensitiveField("Original note",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"notes"})));
+ const db=fakeDb({expenseRecord:{expense_id:originalId,property_asset_id:"property-1",expense_category:"electricity",
+  period_start:"2026-11-01",period_end:"2026-11-30",period_label_envelope:periodEnvelope,invoice_date:"2026-12-02",
+  due_date:null,amount:1750,currency:"INR",payment_status:"paid",payment_date:"2026-12-05",meter_start:1500,meter_end:1630,
+  consumption:130,unit_rate:13.46,invoice_reference_envelope:referenceEnvelope,notes_envelope:notesEnvelope}});
+ const r=await onRequestPost({request:request({action:"correct_expense",expenseId:originalId,amount:1850,invoiceReference:"EB-CORRECTED"}),env:env(db),data:identity});
+ const d=await r.json();
+ assert.equal(r.status,201);
+ assert.equal(d.status,"corrected");
+ assert.equal(d.supersedesExpenseId,originalId);
+ const batch=db.calls[0].batch;
+ assert.equal(batch.length,4);
+ assert.match(batch[0].sql,/INSERT INTO real_estate_expenses/);
+ assert.match(batch[0].sql,/supersedes_expense_id/);
+ assert.equal(batch[0].args[8],1850);
+ assert.equal(batch[0].args[18],originalId);
+ assert.ok(batch[0].args[5].includes("ciphertext"));
+ assert.ok(batch[0].args[16].includes("ciphertext"));
+ assert.ok(batch[0].args[17].includes("ciphertext"));
+ assert.match(batch[1].sql,/'superseded'/);
+ assert.equal(batch[1].args[1],originalId);
+ assert.match(batch[2].sql,/'corrected'/);
+ assert.match(batch[3].sql,/real_estate_expense_corrected/);
+});
+
+test("expense correction rejects invalid values, missing records and already superseded records",async()=>{
+ const base={expense_id:"expense-1",property_asset_id:"property-1",expense_category:"maintenance",amount:1000,currency:"INR",payment_status:"paid"};
+ const invalidDb=fakeDb({expenseRecord:base});
+ const invalid=await onRequestPost({request:request({action:"correct_expense",expenseId:"expense-1",amount:-1}),env:env(invalidDb),data:identity});
+ assert.equal(invalid.status,400);
+ const missingDb=fakeDb();
+ const missing=await onRequestPost({request:request({action:"correct_expense",expenseId:"missing"}),env:env(missingDb),data:identity});
+ assert.equal(missing.status,404);
+ const supersededDb=fakeDb({expenseRecord:base});
+ supersededDb.prepare=(sql=>{const original=fakeDb({expenseRecord:base}).prepare(sql);return {...original,async first(){return sql.includes("event_type='superseded'")?{expense_event_id:"already"}:original.first();}};});
+ const superseded=await onRequestPost({request:request({action:"correct_expense",expenseId:"expense-1"}),env:env(supersededDb),data:identity});
+ assert.equal(superseded.status,409);
 });
 
 test("expense creation rejects invalid date range, decreasing meter and unapproved categories",async()=>{
