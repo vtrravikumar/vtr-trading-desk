@@ -326,7 +326,8 @@ export async function onRequestPost({request,env,data}) {
   }
   if(body.action==="create_expense") {
     const {propertyAssetId,category,costNature="operating",periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency="INR",
-      paymentStatus="unknown",paymentDate,meterStart,meterEnd,consumption,unitRate,invoiceReference,notes}=body;
+      paymentStatus="unknown",paymentDate,meterStart,meterEnd,consumption,unitRate,invoiceReference,notes,
+      sourceSheet,sourceRowNumber,sourceMappingVersion,sourceReference}=body;
     if(typeof propertyAssetId!=="string"||propertyAssetId.length>80) return fail("invalid_property_id",400);
     if(!categories.has(category)) return fail("invalid_expense_category",400);
     if(!["operating","one_time","capital_improvement"].includes(costNature)) return fail("invalid_cost_nature",400);
@@ -338,32 +339,48 @@ export async function onRequestPost({request,env,data}) {
     if(notes!=null&&(typeof notes!=="string"||notes.length>4000)) return fail("invalid_notes",400);
     if(periodLabel!=null&&(typeof periodLabel!=="string"||periodLabel.length>120)) return fail("invalid_period_label",400);
     if(category==="electricity"&&meterStart!=null&&meterEnd!=null&&meterEnd<meterStart) return fail("invalid_meter_range",400);
+    const hasSource=sourceSheet!=null||sourceRowNumber!=null||sourceMappingVersion!=null||sourceReference!=null;
+    if(hasSource&&(!(typeof sourceSheet==="string")||!["Maintainance","Electricity"].includes(sourceSheet)||!Number.isInteger(sourceRowNumber)||sourceRowNumber<1||typeof sourceMappingVersion!=="string"||!sourceMappingVersion.trim()||sourceMappingVersion.length>80||typeof sourceReference!=="string"||!sourceReference.trim()||sourceReference.length>500)) return fail("invalid_source_provenance",400);
+    if(hasSource&&((sourceSheet==="Electricity"&&category!=="electricity")||(sourceSheet==="Maintainance"&&category!=="maintenance"))) return fail("source_category_mismatch",400);
     const expenseId=id(),now=new Date().toISOString();
     try {
       const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(propertyAssetId).first();
       if(!property) return fail("property_not_found",404);
-      const [periodEnvelope,referenceEnvelope,notesEnvelope]=await Promise.all([
+      if(hasSource) {
+        const existing=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
+          .bind(propertyAssetId,sourceSheet,sourceRowNumber,sourceMappingVersion).first();
+        if(existing) return json({status:"already_imported",expenseId:existing.expense_id,reviewStatus:"needs_review"},200);
+      }
+      const [periodEnvelope,referenceEnvelope,notesEnvelope,sourceReferenceEnvelope]=await Promise.all([
         encryptText(env,"real_estate_expense",expenseId,"period_label",periodLabel),
         encryptText(env,"real_estate_expense",expenseId,"invoice_reference",invoiceReference),
-        encryptText(env,"real_estate_expense",expenseId,"notes",notes)
+        encryptText(env,"real_estate_expense",expenseId,"notes",notes),
+        encryptText(env,"real_estate_expense",expenseId,"source_reference",sourceReference)
       ]);
       await db.batch([
         db.prepare(`INSERT INTO real_estate_expenses
           (expense_id,property_asset_id,expense_category,cost_nature,period_start,period_end,period_label_envelope,invoice_date,due_date,
            amount,currency,payment_status,payment_date,meter_start,meter_end,consumption,unit_rate,
-           invoice_reference_envelope,notes_envelope,review_status,created_at)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'needs_review',?)`)
+           invoice_reference_envelope,notes_envelope,source_sheet,source_row_number,source_mapping_version,source_reference_envelope,review_status,created_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'needs_review',?)`)
           .bind(expenseId,propertyAssetId,category,costNature,periodStart||null,periodEnd||null,periodEnvelope,invoiceDate||null,dueDate||null,
             amount,currency,paymentStatus,paymentDate||null,meterStart??null,meterEnd??null,consumption??null,unitRate??null,
-            referenceEnvelope,notesEnvelope,now),
+            referenceEnvelope,notesEnvelope,sourceSheet||null,sourceRowNumber??null,sourceMappingVersion||null,sourceReferenceEnvelope,now),
         db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,effective_date,payment_status,created_at) VALUES (?,?,'recorded',?,?,?)")
           .bind(id(),expenseId,invoiceDate||periodEnd||null,paymentStatus,now),
         db.prepare(`INSERT INTO asset_audit_events
           (audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json)
           VALUES (?,'owner','real_estate_expense_recorded','real_estate_expense',?,'success',?,'{}')`).bind(id(),expenseId,now)
       ]);
-      return json({status:"created",expenseId,reviewStatus:"needs_review"},201);
-    } catch { return fail("real_estate_expense_create_failed",503); }
+      return json({status:"created",expenseId,reviewStatus:"needs_review",sourceLinked:hasSource},201);
+    } catch {
+      if(hasSource) {
+        const existing=await db.prepare("SELECT expense_id FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
+          .bind(propertyAssetId,sourceSheet,sourceRowNumber,sourceMappingVersion).first().catch(()=>null);
+        if(existing) return json({status:"already_imported",expenseId:existing.expense_id,reviewStatus:"needs_review"},200);
+      }
+      return fail("real_estate_expense_create_failed",503);
+    }
   }
   return fail("unsupported_action",400);
 }
