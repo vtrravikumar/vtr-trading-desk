@@ -20,7 +20,7 @@ function safeDatabaseErrorCode(error) {
   const candidates=[error?.code,error?.cause?.code,error?.message,error?.cause?.message];
   for(const candidate of candidates) {
     if(typeof candidate!=="string") continue;
-    const match=candidate.toUpperCase().match(/\\b(?:SQLITE_[A-Z_]+|D1_ERROR|D1_TYPE_ERROR)\\b/);
+    const match=candidate.toUpperCase().match(/\b(?:SQLITE_[A-Z_]+|D1_ERROR|D1_TYPE_ERROR)\b/);
     if(match && SAFE_SQLITE_CODES.has(match[0])) return match[0];
   }
   return "UNCLASSIFIED";
