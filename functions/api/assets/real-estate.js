@@ -108,6 +108,20 @@ export async function onRequestGet({env,data}) {
         reviewStatus:row.review_status,createdAt:row.created_at
       });
     }
+    const eventRows=await env.TRADING_DB.prepare(`SELECT expense_event_id,expense_id,event_type,effective_date,payment_status,notes_envelope,created_at
+      FROM real_estate_expense_events ORDER BY created_at DESC,expense_event_id DESC`).all();
+    const eventsByExpense=new Map();
+    for(const row of eventRows.results||[]) {
+      const event={
+        id:row.expense_event_id,type:row.event_type,effectiveDate:row.effective_date,
+        paymentStatus:row.payment_status,
+        notes:await decryptText(env,"real_estate_expense_event",row.expense_event_id,"notes",row.notes_envelope),
+        createdAt:row.created_at
+      };
+      const list=eventsByExpense.get(row.expense_id)||[];
+      list.push(event);eventsByExpense.set(row.expense_id,list);
+    }
+    for(const expense of expenses) expense.events=eventsByExpense.get(expense.id)||[];
     return json({status:"ready",properties,expenses});
   } catch { return fail("real_estate_data_unavailable",503); }
 }
