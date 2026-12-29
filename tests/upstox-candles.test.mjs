@@ -5,10 +5,10 @@ import { onRequestGet } from "../functions/api/market-data/candles.js";
 const url = "https://tradingpreview.vtrrk.in/api/market-data/candles?instrument_key=NSE_EQ%7CINE848E01016&from_date=2025-01-01&to_date=2025-01-31";
 const request = (origin = "https://tradingpreview.vtrrk.in", fetchSite = "same-origin") => new Request(url, { headers: { ...(origin ? { Origin: origin } : {}), "Sec-Fetch-Site": fetchSite } });
 const identity = { identity: { email: "owner@example.test" } };
-const env = { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: "test-token" };
+const env = { APP_ENV: "preview", UPSTOX_ANALYTICS_TOKEN: "test-token", TRADING_DB: { prepare: () => ({ bind: () => ({ run: async () => ({ success: true }), first: async () => ({ count: 1 }) }) }), batch: async statements => statements.map(() => ({ success: true })) } };
 
 test("daily candles are Preview-only, authenticated and same-origin", async () => {
-  assert.equal((await onRequestGet({ request: request(), env: { ...env, APP_ENV: "production" }, data: identity })).status, 403);
+  assert.equal((await onRequestGet({ request: request(), env: { ...env, APP_ENV: "invalid" }, data: identity })).status, 403);
   assert.equal((await onRequestGet({ request: request(), env, data: {} })).status, 401);
   assert.equal((await onRequestGet({ request: request("https://attacker.example"), env, data: identity })).status, 403);
   assert.equal((await onRequestGet({ request: request(null), env, data: identity })).status, 200); // Origin may be absent on same-origin GET.
@@ -30,7 +30,7 @@ test("daily candles validate instrument and bounded date range", async () => {
 });
 
 test("daily candles require a configured token and never expose it", async () => {
-  const missing = await onRequestGet({ request: request(), env: { APP_ENV: "preview" }, data: identity });
+  const missing = await onRequestGet({ request: request(), env: { APP_ENV: "preview", TRADING_DB: env.TRADING_DB }, data: identity });
   assert.equal(missing.status, 503);
 
   const originalFetch = globalThis.fetch;
@@ -49,6 +49,8 @@ test("daily candles require a configured token and never expose it", async () =>
     assert.equal(captured.authorization, "Bearer test-token");
     assert.match(captured.url, /v3\/historical-candle\/NSE_EQ%7CINE848E01016\/days\/1\/2025-01-31\/2025-01-01/);
     assert.equal(body.candleCount, 1);
+    assert.equal(body.persistedCount, 1);
+    assert.match(body.sourceSha256, /^[a-f0-9]{64}$/);
     assert.equal(body.candles[0].close, 105);
     assert.equal(body.candles[0].priceType, "historical_daily_candle");
     assert.equal(raw.includes("test-token"), false);
@@ -95,4 +97,23 @@ test("daily candle route rejects malformed candles and provider failures", async
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("daily candles persist to D1 in Production as well as Preview", async () => {
+  const originalFetch = globalThis.fetch;
+  let batchCount = 0;
+  const db = {
+    prepare: () => ({ bind: () => ({ first: async () => ({ count: 1 }) }) }),
+    batch: async statements => { batchCount += 1; return statements.map(() => ({ success: true })); }
+  };
+  globalThis.fetch = async () => Response.json({ status: "success", data: { candles: [
+    ["2025-01-02T00:00:00+05:30", 100, 110, 95, 105, 1234, 0]
+  ] } });
+  try {
+    const response = await onRequestGet({ request: request(), env: { ...env, APP_ENV: "production", TRADING_DB: db }, data: identity });
+    assert.equal(response.status, 200);
+    assert.equal(batchCount, 1);
+    assert.equal((await response.json()).persistedCount, 1);
+  } finally { globalThis.fetch = originalFetch; }
 });
