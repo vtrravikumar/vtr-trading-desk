@@ -12,6 +12,7 @@ test("scheduled worker fetches and persists validated daily candles and records 
         bind(...args) {
           return {
             all: async () => ({ results: [{ isin: "INE00Q601028", symbol: "STUDDS" }] }),
+            all: async () => ({ results: [{ isin: "INE00Q601028", symbol: "STUDDS" }] }),
             run: async () => { statements.push({ sql, args }); return { success: true }; }
           };
         }
