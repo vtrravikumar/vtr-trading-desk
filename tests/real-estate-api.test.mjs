@@ -400,6 +400,10 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(source,/id="evidence-upload"/);
  assert.match(source,/name="raviSharePercent"/);
  assert.match(source,/name="pragatiSharePercent"/);
+ assert.match(source,/name="sourceSheet"/);
+ assert.match(source,/name="sourceRowNumber"/);
+ assert.match(source,/name="sourceReference"/);
+ assert.match(source,/sourceMappingVersion:"ozone-workbook-v1"/);
  const detail=await (await import("node:fs/promises")).readFile(new URL("../dashboard/real-estate-property.html",import.meta.url),"utf8");
  assert.match(source,/real-estate-property\.html\?assetId=/);
  assert.match(detail,/id="component-form"/);
