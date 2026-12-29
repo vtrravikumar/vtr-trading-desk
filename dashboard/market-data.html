@@ -20,6 +20,14 @@
 <div id="upstoxTestResult" class="hidden" style="margin-top:14px"></div>
 <p class="muted">This test only retrieves the selected instrument and dates. It does not place orders, change holdings, overwrite NSE prices or start scheduled ingestion.</p>
 </section>
+<section class="card" id="upstoxPortfolioBackfill">
+<div class="row"><h2>Upstox · Five-year portfolio history</h2><span class="tag good">Owner-only · Production</span></div>
+<p class="muted">Fetches daily candles for every active instrument in the latest portfolio snapshot. Requests run sequentially with a delay and bounded retries. Existing identical candles are skipped; NSE EOD prices and portfolio valuations are not modified.</p>
+<div class="row"><div><strong>Lookback</strong><div class="muted">29 Dec 2021 – 29 Dec 2026</div></div><div><strong>Scope</strong><div class="muted">Latest snapshot · active NSE holdings only</div></div><button id="upstoxBackfillButton" type="button">Start five-year backfill</button></div>
+<div id="upstoxBackfillStatus" class="muted" role="status" aria-live="polite" style="margin-top:12px">Ready. No portfolio history requests have been sent.</div>
+<div id="upstoxBackfillResults" class="table-wrap hidden"><table><thead><tr><th>Instrument</th><th>Asset class</th><th>Status</th><th class="right">Candles</th><th class="right">Stored in range</th></tr></thead><tbody id="upstoxBackfillRows"></tbody></table></div>
+<p class="muted">This is a resumable-by-retry operation: if interrupted, run it again. Content fingerprints prevent duplicate candle rows. Unsupported instruments are reported individually and do not block the rest.</p>
+</section>
 <section class="card"><h2>1. Download the NSE CM final Bhavcopy</h2><p class="muted">Choose the trading session date. The direct NSE archive link below is generated for that date. For weekends or market holidays, select the most recent completed trading session.</p>
 <label>Trading session date<input id="downloadDate" type="date" style="width:min(100%,240px)"></label>
 <p><a id="downloadLink" href="https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261223_F_0000.csv.zip" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">Download NSE CM final Bhavcopy ZIP ↗</a></p>
@@ -80,6 +88,53 @@ document.getElementById('upstoxTestButton').addEventListener('click',async()=>{
   result.classList.remove('hidden');status.textContent='Success. Repeat the same request to validate duplicate protection.';status.className='good';
  }catch(error){status.textContent='Test failed: '+error.message;status.className='bad';}
  finally{button.disabled=false;button.textContent='Fetch and persist daily candles';}
+});
+const backfillButton=document.getElementById('upstoxBackfillButton');
+const backfillStatus=document.getElementById('upstoxBackfillStatus');
+const backfillResults=document.getElementById('upstoxBackfillResults');
+const backfillRows=document.getElementById('upstoxBackfillRows');
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+backfillButton.addEventListener('click',async()=>{
+ if(!confirm('Fetch and persist five years of Upstox daily candles for every active NSE holding in the latest portfolio snapshot? This will not change NSE EOD prices, holdings or orders.'))return;
+ backfillButton.disabled=true;backfillButton.textContent='Backfill running…';backfillRows.innerHTML='';backfillResults.classList.remove('hidden');
+ let summary={total:0,success:0,empty:0,failed:0,candles:0,stored:0};
+ try{
+  const universeResponse=await fetch('/api/market-data/portfolio-instruments',{cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}});
+  const universe=await universeResponse.json();
+  if(!universeResponse.ok)throw new Error(universe.error||('Portfolio lookup HTTP '+universeResponse.status));
+  if(!Array.isArray(universe.instruments)||!universe.instruments.length)throw new Error('No active NSE portfolio instruments were found.');
+  summary.total=universe.instruments.length;
+  const from='2021-12-29',to='2026-12-29';
+  for(let index=0;index<universe.instruments.length;index++){
+   const instrument=universe.instruments[index];
+   backfillStatus.textContent='Processing '+(index+1)+' of '+summary.total+': '+(instrument.symbol||instrument.instrumentName||instrument.isin)+'…';
+   let outcome='failed',count=0,stored=0,errorText='';
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const query=new URLSearchParams({instrument_key:instrument.instrumentKey,from_date:from,to_date:to});
+     const response=await fetch('/api/market-data/candles?'+query.toString(),{cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}});
+     const body=await response.json();
+     if(response.status===429||response.status===503&&body.error==='upstox_rate_limited'){
+      if(attempt<2){await pause(30000*(attempt+1));continue;}
+     }
+     if(!response.ok)throw new Error(body.error||('HTTP '+response.status));
+     if(body.provider!=='upstox'||!Array.isArray(body.candles)||Number(body.persistedCount)<Number(body.candleCount))throw new Error('Persistence reconciliation mismatch');
+     count=Number(body.candleCount);stored=Number(body.persistedCount);outcome=count?'success':'empty';errorText='';break;
+    }catch(error){errorText=error.message;if(attempt<2&&/upstox_provider_unavailable|upstox_provider_error|upstox_rate_limited|HTTP 5/.test(errorText)){await pause(5000*(attempt+1));continue;}break;}
+   }
+   if(outcome==='success'){summary.success++;summary.candles+=count;summary.stored+=stored;}
+   else if(outcome==='empty')summary.empty++;
+   else summary.failed++;
+   const tr=document.createElement('tr');
+   [instrument.symbol||instrument.instrumentName||instrument.isin,instrument.assetClass||'—',outcome==='success'?'Stored':outcome==='empty'?'No candles':('Failed: '+errorText),String(count),String(stored)].forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i>=3)td.className='right';tr.appendChild(td);});
+   backfillRows.appendChild(tr);
+   backfillStatus.textContent='Completed '+(index+1)+' of '+summary.total+' · successful '+summary.success+' · empty '+summary.empty+' · failed '+summary.failed;
+   if(index<universe.instruments.length-1)await pause(1500);
+  }
+  backfillStatus.textContent='Finished: '+summary.success+' successful, '+summary.empty+' with no candles, '+summary.failed+' failed out of '+summary.total+' instruments. '+summary.candles.toLocaleString('en-IN')+' candles returned; '+summary.stored.toLocaleString('en-IN')+' stored in requested ranges. Review each row below.';
+  backfillStatus.className=summary.failed?'bad':'good';
+ }catch(error){backfillStatus.textContent='Backfill stopped: '+error.message+'. You can safely rerun; identical candles are deduplicated.';backfillStatus.className='bad';}
+ finally{backfillButton.disabled=false;backfillButton.textContent='Run / resume five-year backfill';}
 });
 const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 let currentFilter='all',reconciliationRows=[],latestPreview=null;
