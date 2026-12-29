@@ -338,14 +338,14 @@ export async function onRequestPost({request,env,data}) {
       if(!record||typeof record!=="object"||Array.isArray(record)) return fail("invalid_backfill_record",400);
       const {sourceSheet,sourceRowNumber,category,amount,sourceReference,costNature="operating",
         periodStart,periodEnd,periodLabel,invoiceDate,dueDate,meterStart,meterEnd,consumption,unitRate,
-        invoiceReference,notes}=record;
+        invoiceReference,notes,paymentStatus="unknown",paymentDate}=record;
       if(!["Maintainance","Electricity"].includes(sourceSheet)||!Number.isInteger(sourceRowNumber)||
         sourceRowNumber<(sourceSheet==="Maintainance"?5:4)||sourceRowNumber>(sourceSheet==="Maintainance"?33:40)||
         category!==(sourceSheet==="Maintainance"?"maintenance":"electricity")||
         !validAmount(amount)||!Number.isFinite(amount)||!["operating","one_time"].includes(costNature)||
         typeof sourceReference!=="string"||!sourceReference.trim()||sourceReference.length>500||
-        !validDate(periodStart)||!validDate(periodEnd)||!validDate(invoiceDate)||!validDate(dueDate)||
-        (periodStart&&periodEnd&&periodStart>periodEnd)||
+        !validDate(periodStart)||!validDate(periodEnd)||!validDate(invoiceDate)||!validDate(dueDate)||!validDate(paymentDate)||
+        !statuses.has(paymentStatus)||(periodStart&&periodEnd&&periodStart>periodEnd)||
         (periodLabel!=null&&(typeof periodLabel!=="string"||periodLabel.length>120))||
         (invoiceReference!=null&&(typeof invoiceReference!=="string"||invoiceReference.length>300))||
         (notes!=null&&(typeof notes!=="string"||notes.length>4000))||
@@ -367,8 +367,8 @@ export async function onRequestPost({request,env,data}) {
     if(!property) return fail("property_not_found",404);
     const results=[];
     for(const record of records) {
-      const payload={...record,action:"create_expense",propertyAssetId,currency:"INR",paymentStatus:"paid",
-        sourceMappingVersion:version};
+      const payload={...record,action:"create_expense",propertyAssetId,currency:"INR",
+        paymentStatus:record.paymentStatus||"unknown",paymentDate:record.paymentDate||null,sourceMappingVersion:version};
       const response=await onRequestPost({request:new Request(request.url,{method:"POST",headers:request.headers,body:JSON.stringify(payload)}),env,data});
       const result=await response.json();
       if(!response.ok) return json({status:"partial_or_failed",processed:results.length,failedSource:{sheet:record.sourceSheet,rowNumber:record.sourceRowNumber},error:result.error||"backfill_failed"},response.status);
