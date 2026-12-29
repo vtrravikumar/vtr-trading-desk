@@ -217,6 +217,14 @@ test("expense creation validates property and persists encrypted notes and prove
 });
 
 
+test("expense creation requires an active property",async()=>{
+ const inactiveDb=fakeDb();
+ const r=await onRequestPost({request:request({action:"create_expense",propertyAssetId:"property-1",category:"maintenance",amount:100}),env:env(inactiveDb),data:identity});
+ assert.equal(r.status,404);
+ assert.match(inactiveDb.queries[0].sql,/lifecycle_status='active'/);
+ assert.equal(inactiveDb.calls.length,0);
+});
+
 test("historical expense backfill stores encrypted provenance and is idempotent by source row",async()=>{
  const db=fakeDb({property:{property_asset_id:"property-1"}});
  const body={action:"create_expense",propertyAssetId:"property-1",category:"maintenance",costNature:"operating",
