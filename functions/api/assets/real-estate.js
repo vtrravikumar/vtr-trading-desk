@@ -336,12 +336,22 @@ export async function onRequestPost({request,env,data}) {
     let maintenanceCount=0,electricityCount=0,maintenanceTotal=0,electricityTotal=0;
     for(const record of records) {
       if(!record||typeof record!=="object"||Array.isArray(record)) return fail("invalid_backfill_record",400);
-      const {sourceSheet,sourceRowNumber,category,amount,sourceReference,costNature="operating"}=record;
+      const {sourceSheet,sourceRowNumber,category,amount,sourceReference,costNature="operating",
+        periodStart,periodEnd,periodLabel,invoiceDate,dueDate,meterStart,meterEnd,consumption,unitRate,
+        invoiceReference,notes}=record;
       if(!["Maintainance","Electricity"].includes(sourceSheet)||!Number.isInteger(sourceRowNumber)||
         sourceRowNumber<(sourceSheet==="Maintainance"?5:4)||sourceRowNumber>(sourceSheet==="Maintainance"?33:40)||
         category!==(sourceSheet==="Maintainance"?"maintenance":"electricity")||
         !validAmount(amount)||!Number.isFinite(amount)||!["operating","one_time"].includes(costNature)||
-        typeof sourceReference!=="string"||sourceReference.length>500) return fail("invalid_backfill_record",400);
+        typeof sourceReference!=="string"||!sourceReference.trim()||sourceReference.length>500||
+        !validDate(periodStart)||!validDate(periodEnd)||!validDate(invoiceDate)||!validDate(dueDate)||
+        (periodStart&&periodEnd&&periodStart>periodEnd)||
+        (periodLabel!=null&&(typeof periodLabel!=="string"||periodLabel.length>120))||
+        (invoiceReference!=null&&(typeof invoiceReference!=="string"||invoiceReference.length>300))||
+        (notes!=null&&(typeof notes!=="string"||notes.length>4000))||
+        [meterStart,meterEnd,consumption,unitRate].some(v=>v!=null&&(!Number.isFinite(v)||v<0))||
+        (category==="electricity"&&meterStart!=null&&meterEnd!=null&&meterEnd<meterStart))
+        return fail("invalid_backfill_record",400);
       const key=sourceSheet+":"+sourceRowNumber;
       if(seen.has(key)) return fail("duplicate_backfill_source_row",400);
       seen.add(key);
