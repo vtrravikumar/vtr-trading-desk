@@ -459,6 +459,8 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  const source=await (await import("node:fs/promises")).readFile(new URL("../dashboard/real-estate.html",import.meta.url),"utf8");
  assert.match(source,/id="property-form"/);
  assert.match(source,/id="expense-form"/);
+  assert.ok(source.includes('<option value="property_tax">Property tax</option>'));
+  assert.ok(source.includes('<option value="water">Water tax / water charges</option>'));
  assert.match(source,/id="evidence-upload"/);
  assert.match(source,/name="raviSharePercent"/);
  assert.match(source,/name="pragatiSharePercent"/);
