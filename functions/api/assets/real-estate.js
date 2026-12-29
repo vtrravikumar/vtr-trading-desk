@@ -347,7 +347,7 @@ export async function onRequestPost({request,env,data}) {
     if(hasSource&&((sourceSheet==="Electricity"&&category!=="electricity")||(sourceSheet==="Maintainance"&&category!=="maintenance"))) return fail("source_category_mismatch",400);
     const expenseId=id(),now=new Date().toISOString();
     try {
-      const property=await db.prepare("SELECT property_asset_id FROM real_estate_properties WHERE property_asset_id=?").bind(propertyAssetId).first();
+      const property=await db.prepare("SELECT p.property_asset_id FROM real_estate_properties p JOIN household_assets a ON a.asset_id=p.property_asset_id WHERE p.property_asset_id=? AND a.lifecycle_status='active'").bind(propertyAssetId).first();
       if(!property) return fail("property_not_found",404);
       if(hasSource) {
         const existing=await db.prepare("SELECT expense_id,review_status FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
