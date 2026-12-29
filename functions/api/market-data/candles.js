@@ -122,7 +122,11 @@ export async function onRequestGet({ request, env, data }) {
     new TextEncoder().encode(JSON.stringify(candles))
   ).then(bytes => [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join(""));
   try {
-    if (statements.length) await db.batch(statements);
+    // Keep each D1 batch bounded; a five-year daily response can contain
+    // roughly 1,250 statements for one instrument.
+    for (let offset = 0; offset < statements.length; offset += 100) {
+      await db.batch(statements.slice(offset, offset + 100));
+    }
   } catch (error) {
     console.error("Upstox daily candle persistence failed", { type: error?.name || "Error" });
     return fail("candle_persistence_failed", 503);
