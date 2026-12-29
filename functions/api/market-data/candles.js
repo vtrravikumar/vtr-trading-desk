@@ -26,7 +26,7 @@ function validCandle(row, fromDate, toDate) {
 }
 
 export async function onRequestGet({ request, env, data }) {
-  if (env.APP_ENV !== "preview") return fail("preview_only", 403);
+  if (!["preview", "production"].includes(env.APP_ENV)) return fail("unsupported_environment", 403);
   if (!data?.identity?.email) return fail("authentication_required", 401);
   // Browsers omit Origin on some same-origin GET requests. Fetch Metadata
   // provides the browser-enforced same-origin signal; validate Origin whenever
@@ -97,6 +97,31 @@ export async function onRequestGet({ request, env, data }) {
     priceType: "historical_daily_candle"
   }));
 
+  const receivedAt = new Date().toISOString();
+  const sourceSha256 = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify({ instrumentKey, fromDate, toDate, candles }))
+  ).then(bytes => [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join(""));
+  const db = env.TRADING_DB;
+  if (!db) return fail("database_unavailable", 503);
+  const statements = candles.map(candle => {
+    const candleDate = candle.timestamp.slice(0, 10);
+    return db.prepare(`INSERT OR IGNORE INTO upstox_daily_candles
+      (candle_id, instrument_key, candle_date, open_price, high_price, low_price, close_price,
+       volume, open_interest, source, source_sha256, retrieved_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'upstox_historical_candle_v3', ?, ?)`)
+      .bind(crypto.randomUUID(), instrumentKey, candleDate, candle.open, candle.high, candle.low,
+        candle.close, candle.volume, candle.openInterest, sourceSha256, receivedAt);
+  });
+  try {
+    if (statements.length) await db.batch(statements);
+  } catch (error) {
+    console.error("Upstox daily candle persistence failed", { type: error?.name || "Error" });
+    return fail("candle_persistence_failed", 503);
+  }
+  const stored = await db.prepare(
+    "SELECT COUNT(*) AS count FROM upstox_daily_candles WHERE instrument_key = ? AND candle_date >= ? AND candle_date <= ?"
+  ).bind(instrumentKey, fromDate, toDate).first();
   return Response.json({
     provider: "upstox",
     instrumentKey,
@@ -104,8 +129,10 @@ export async function onRequestGet({ request, env, data }) {
     interval: 1,
     fromDate,
     toDate,
-    receivedAt: new Date().toISOString(),
+    receivedAt,
+    sourceSha256,
     candleCount: candles.length,
+    persistedCount: Number(stored?.count || 0),
     candles
   });
 }
