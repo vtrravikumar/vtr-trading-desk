@@ -14,7 +14,7 @@ export async function onRequestPost({request,env,data}) {
     const unique=[...new Set(assetIds)];
     if(unique.length!==assetIds.length) return fail("duplicate_asset_ids",400);
     const placeholders=unique.map(()=>"?").join(",");
-    const assets=await env.TRADING_DB.prepare(`SELECT asset_id FROM household_assets WHERE module='jewellery' AND lifecycle_status='active' AND asset_id IN (${placeholders})`).bind(...unique).all();
+    const assets=await env.TRADING_DB.prepare(`SELECT asset_id FROM household_assets WHERE module IN ('jewellery','real_estate') AND lifecycle_status='active' AND asset_id IN (${placeholders})`).bind(...unique).all();
     if((assets.results||[]).length!==unique.length) return fail("asset_not_found",404);
     const now=new Date().toISOString();
     const statements=unique.map(assetId=>action==="link"

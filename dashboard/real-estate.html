@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#65c7e8"><title>Real Estate · VTR Assets Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--amber:#e8b65c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}.shell{max-width:1280px;margin:auto;padding:22px}.top,.head,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.top{margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.mark{width:40px;height:40px;border-radius:11px;background:#203c62;color:#9bc4ff;display:grid;place-items:center;font-weight:800}.brand h1{font-size:19px;margin:0}.muted{color:var(--muted);font-size:12px}.link{color:var(--blue);text-decoration:none}.tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:18px}.tabs a{color:var(--muted);text-decoration:none}.tabs a.active{color:#fff}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.card h2{font-size:16px;margin:0 0 12px}.fieldgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}input,select,textarea,button{font:inherit;color:var(--text);background:#162338;border:1px solid #40516b;border-radius:7px;padding:9px}textarea{min-height:70px;resize:vertical}button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}.primary{border-color:#4979bb;background:#203c62}.section{margin-top:18px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted)}.right{text-align:right;font-variant-numeric:tabular-nums}.notice{margin-top:12px;padding:11px 13px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:9px;font-size:12px}.status{font-size:11px;padding:3px 8px;border-radius:16px;background:#26364d;color:#b9c8dc}@media(max-width:800px){.grid{grid-template-columns:1fr}}@media(max-width:560px){.shell{padding:14px}.fieldgrid{grid-template-columns:1fr}}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand"><div class="mark">VTR</div><div><h1>Real Estate</h1><p class="muted">Property register · Historical cost · Recurring expenses</p></div></div><a class="link" href="/assets.html">← Assets overview</a></header>
+<nav class="tabs"><a href="/">Investment &amp; Trading</a><a href="/assets.html">Assets Desk</a><a class="active" href="/real-estate.html">Real Estate</a></nav>
+<p class="muted">Property acquisition cost is historical expenditure, not today's market value. Maintenance and utility bills are recorded separately. Sensitive address and notes are encrypted before storage.</p>
+<section class="grid section">
+<div class="card"><h2>Register a property</h2>
+<form id="property-form"><div class="fieldgrid">
+<label class="field">Property label<input name="label" maxlength="120" placeholder="e.g. Ozone Greens apartment" required></label>
+<label class="field">Acquisition date<input name="acquisitionDate" type="date"></label>
+<label class="field">Acquisition cost (optional)<input name="acquisitionCost" type="number" min="0" step="0.01"></label>
+<label class="field">Currency<select name="acquisitionCurrency"><option>INR</option><option>AED</option></select></label>
+<label class="field">Ravi ownership (%)<input name="raviSharePercent" type="number" min="0" max="100" step="0.01" required></label>
+<label class="field">Pragati ownership (%)<input name="pragatiSharePercent" type="number" min="0" max="100" step="0.01" required></label>
+<label class="field" style="grid-column:1/-1">Address<input name="address" maxlength="1200" autocomplete="off"></label>
+<label class="field" style="grid-column:1/-1">Details / notes<textarea name="details" maxlength="4000"></textarea></label>
+</div><div class="actions" style="margin-top:12px"><button class="primary" type="submit">Create property record</button><span class="muted">Created as needs review; no valuation is inferred.</span></div></form><div id="property-message" class="muted" aria-live="polite"></div>
+</div>
+<div class="card"><h2>Record an expense</h2>
+<form id="expense-form"><input type="hidden" name="correctionExpenseId"><div class="fieldgrid">
+<label class="field">Property<select name="propertyAssetId" id="expense-property" required><option value="">Select property</option></select></label>
+<label class="field">Cost nature<select name="costNature"><option value="operating">Recurring / operating</option><option value="one_time">One-time property cost</option><option value="capital_improvement">Capital improvement</option></select></label>
+<label class="field">Category<select name="category"><option value="maintenance">Maintenance / CAM</option><option value="electricity">Electricity</option><option value="water">Water</option><option value="property_tax">Property tax</option><option value="insurance">Insurance</option><option value="repair">Repair</option><option value="other">Other</option></select></label>
+<label class="field">Billing period start<input name="periodStart" type="date"></label>
+<label class="field">Billing period end<input name="periodEnd" type="date"></label>
+<label class="field">Period label<input name="periodLabel" maxlength="120" placeholder="e.g. Nov 2026"></label>
+<label class="field">Invoice date<input name="invoiceDate" type="date"></label>
+<label class="field">Amount<input name="amount" type="number" min="0" step="0.01" required></label>
+<label class="field">Currency<select name="currency"><option>INR</option><option>AED</option></select></label>
+<label class="field">Payment status<select name="paymentStatus"><option value="unknown">Unknown</option><option value="unpaid">Unpaid</option><option value="partially_paid">Partially paid</option><option value="paid">Paid</option><option value="disputed">Disputed</option></select></label>
+<label class="field">Payment date<input name="paymentDate" type="date"></label>
+<label class="field">Meter start<input name="meterStart" type="number" min="0" step="0.01"></label>
+<label class="field">Meter end<input name="meterEnd" type="number" min="0" step="0.01"></label>
+<label class="field">Consumption (units)<input name="consumption" type="number" min="0" step="0.01"></label>
+<label class="field">Unit rate<input name="unitRate" type="number" min="0" step="0.0001"></label>
+<label class="field" style="grid-column:1/-1">Invoice reference<input name="invoiceReference" maxlength="300"></label>
+<div class="field" style="grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px"><strong>Historical workbook source (optional)</strong><span class="muted">Use only when recording a historical row. Keep the exact worksheet and row number.</span></div>
+<label class="field">Source worksheet<select name="sourceSheet"><option value="">Not a workbook backfill</option><option value="Maintainance">Maintainance</option><option value="Electricity">Electricity</option></select></label>
+<label class="field">Source row number<input name="sourceRowNumber" type="number" min="1" step="1" placeholder="e.g. 12"></label>
+<label class="field" style="grid-column:1/-1">Source reference<input name="sourceReference" maxlength="500" placeholder="e.g. Electricity!A12 / invoice number"></label>
+<label class="field" style="grid-column:1/-1">Notes<textarea name="notes" maxlength="4000"></textarea></label>
+</div><div class="actions" style="margin-top:12px"><button class="primary" id="expense-submit" type="submit">Save expense</button><button id="cancel-expense-correction" type="button" hidden>Cancel correction</button><span class="muted">Saved as needs review. Corrections retain the original record.</span></div></form><div id="expense-message" class="muted" aria-live="polite"></div>
+</div></section>
+<section class="section card"><div class="head"><h2>Properties</h2><span class="status" id="property-count">Loading</span></div><div id="properties" class="grid"><p class="muted">Loading property records…</p></div></section>
+<section class="section card"><div class="head"><h2>Expense history</h2><span class="muted">Latest 500 records</span></div><div class="tablewrap"><table><thead><tr><th>Property</th><th>Category / period</th><th>Invoice date</th><th class="right">Amount</th><th>Payment</th><th>Meter / usage</th><th>Review</th></tr></thead><tbody id="expenses"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></section>
+<section class="section card"><div class="head"><h2>Property bills &amp; documents</h2><span class="muted">Private · encrypted</span></div>
+<div class="fieldgrid"><label class="field">Property<select id="evidence-property"><option value="">Select property</option></select></label>
+<label class="field">Document type<select id="evidence-type"><option value="invoice">Invoice / bill</option><option value="other">Other</option></select></label>
+<label class="field">Relationship<select id="evidence-relationship"><option value="purchase_evidence">Purchase / property evidence</option><option value="other">Other</option></select></label>
+<label class="field">Choose PDF or image<input id="evidence-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"></label></div>
+<div class="actions" style="margin-top:12px"><button id="evidence-upload" type="button">Encrypt and upload document</button><span id="evidence-message" class="muted" aria-live="polite"></span></div>
+<div id="evidence-list" class="section muted">Select a property to view its linked documents.</div></section>
+<div class="notice">Historical workbook figures are not automatically treated as imported transactions. We will enter or backfill them only after reconciliation. The reported TCO remains a historical cost summary, never a property valuation.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let properties=[],expenses=[];
+const money=(v,c)=>v==null?"Unknown":new Intl.NumberFormat("en-IN",{style:"currency",currency:c||"INR",maximumFractionDigits:2}).format(v);
+function value(form,name){return form.elements[name]?.value??"";}
+function optionalNumber(v){return v===""?null:Number(v);}
+async function load(){
+ const r=await fetch("/api/assets/real-estate",{credentials:"same-origin",headers:{Accept:"application/json"}});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load real-estate records");
+ properties=d.properties||[];expenses=d.expenses||[];
+ $("property-count").textContent=properties.length+" property record(s)";
+ $("properties").innerHTML=properties.length?properties.map(p=>'<article class="card property"><strong>'+esc(p.label)+'</strong><p class="muted">'+esc(p.address||"Address not recorded")+'</p><p>Acquisition cost: <strong>'+esc(money(p.acquisitionCost,p.acquisitionCurrency))+'</strong></p><p class="muted">Ownership: Ravi '+esc(p.ownership?.raviSharePercent??"Unknown")+'% · Pragati '+esc(p.ownership?.pragatiSharePercent??"Unknown")+'%</p><p class="muted">Acquisition date: '+esc(p.acquisitionDate||"Unknown")+' · '+esc(p.expenseCount)+' expense(s) · '+esc((p.components||[]).length)+' component(s)</p><span class="status">'+esc(p.reviewStatus)+'</span><p><a class="link" href="/real-estate-property.html?assetId='+encodeURIComponent(p.assetId)+'">Open property details →</a></p></article>').join(""):'<p class="muted">No property records yet. Add the first property above.</p>';
+ const propertyOptions='<option value="">Select property</option>'+properties.map(p=>'<option value="'+esc(p.assetId)+'">'+esc(p.label)+'</option>').join("");
+ const previousExpenseProperty=$("expense-property").value,previousEvidenceProperty=$("evidence-property").value;
+ $("expense-property").innerHTML=propertyOptions;
+ $("evidence-property").innerHTML=propertyOptions;
+ if(properties.some(p=>p.assetId===previousExpenseProperty)) $("expense-property").value=previousExpenseProperty;
+ if(properties.some(p=>p.assetId===previousEvidenceProperty)) $("evidence-property").value=previousEvidenceProperty;
+ $("expenses").innerHTML=expenses.length?expenses.map(e=>{const p=properties.find(x=>x.assetId===e.propertyAssetId);return '<tr><td>'+esc(p?.label||"Property")+'</td><td>'+esc(e.category.replaceAll("_"," "))+" · "+esc((e.costNature||"operating").replaceAll("_"," "))+'<div class="muted">'+esc(e.periodLabel||[e.periodStart,e.periodEnd].filter(Boolean).join(" – ")||"Period not specified")+'</div></td><td>'+esc(e.invoiceDate||"—")+'</td><td class="right">'+esc(money(e.amount,e.currency))+'</td><td><span class="status">'+esc(e.paymentStatus)+'</span><div class="payment-update" data-expense-id="'+esc(e.id)+'" '+(e.isSuperseded?'hidden':'')+'><select aria-label="New payment status"><option value="unknown" disabled '+(!e.paymentStatus||e.paymentStatus==="unknown"?"selected":"")+' >Choose status…</option><option value="paid" '+(e.paymentStatus==="paid"?"selected":"")+' >Paid</option><option value="partially_paid" '+(e.paymentStatus==="partially_paid"?"selected":"")+' >Partially paid</option><option value="unpaid" '+(e.paymentStatus==="unpaid"?"selected":"")+' >Unpaid</option><option value="disputed" '+(e.paymentStatus==="disputed"?"selected":"")+' >Disputed</option></select><input type="date" aria-label="Payment status effective date" value="'+esc(e.paymentDate||"")+'"><button type="button" data-payment-update>Update</button></div></td><td>'+esc(e.consumption??"—")+(e.meterStart!=null?" · "+esc(e.meterStart)+" → "+esc(e.meterEnd):"")+'</td><td><span class="status">'+esc(e.isSuperseded?"superseded":e.reviewStatus)+'</span>'+(e.supersedesExpenseId?'<div class="muted">Correction of an earlier record</div>':'')+(e.isSuperseded?'<div class="muted">Superseded by a correction</div>':'<div><button type="button" data-correct-expense="'+esc(e.id)+'">Correct record</button></div>')+'</td></tr>';}).join(""):'<tr><td colspan="7" class="muted">No expenses recorded yet.</td></tr>';
+}
+$("property-form").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;
+ const cost=value(f,"acquisitionCost");
+ const payload={action:"create_property",label:value(f,"label").trim(),address:value(f,"address"),details:value(f,"details"),acquisitionDate:value(f,"acquisitionDate")||null,acquisitionCost:cost===""?null:Number(cost),acquisitionCurrency:value(f,"acquisitionCurrency"),raviSharePercent:Number(value(f,"raviSharePercent")),pragatiSharePercent:Number(value(f,"pragatiSharePercent"))};
+ try{const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Property creation failed");$("property-message").textContent="Property record created. Status: needs review.";f.reset();await load();}catch(err){$("property-message").textContent="Unable to create property: "+err.message;}finally{b.disabled=false;}
+});
+$("expense-form").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.currentTarget,b=f.querySelector("button");b.disabled=true;
+ const correctionId=value(f,"correctionExpenseId");
+ const sourceSheet=value(f,"sourceSheet"),sourceRowRaw=value(f,"sourceRowNumber");
+ const sourceFields=!correctionId&&sourceSheet?{sourceSheet,sourceRowNumber:Number(sourceRowRaw),sourceMappingVersion:"ozone-workbook-v1",sourceReference:value(f,"sourceReference")}:{};
+ const payload={action:correctionId?"correct_expense":"create_expense",...(correctionId?{expenseId:correctionId}:{}),...sourceFields,propertyAssetId:value(f,"propertyAssetId"),category:value(f,"category"),costNature:value(f,"costNature"),periodStart:value(f,"periodStart")||null,periodEnd:value(f,"periodEnd")||null,periodLabel:value(f,"periodLabel")||null,invoiceDate:value(f,"invoiceDate")||null,amount:Number(value(f,"amount")),currency:value(f,"currency"),paymentStatus:value(f,"paymentStatus"),paymentDate:value(f,"paymentDate")||null,meterStart:optionalNumber(value(f,"meterStart")),meterEnd:optionalNumber(value(f,"meterEnd")),consumption:optionalNumber(value(f,"consumption")),unitRate:optionalNumber(value(f,"unitRate")),invoiceReference:value(f,"invoiceReference"),notes:value(f,"notes")};
+ try{const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Expense save failed");$("expense-message").textContent=correctionId?"Correction saved as a new record. The original remains in history.":"Expense recorded and marked needs review.";f.reset();$("cancel-expense-correction").hidden=true;$("expense-submit").textContent="Save expense";await load();}catch(err){$("expense-message").textContent="Unable to save expense: "+err.message;}finally{b.disabled=false;}
+});
+
+
+$("cancel-expense-correction").addEventListener("click",()=>{
+ const form=$("expense-form");form.reset();$("cancel-expense-correction").hidden=true;$("expense-submit").textContent="Save expense";
+ $("expense-message").textContent="Correction cancelled; no record was changed.";
+});
+$("expenses").addEventListener("click",event=>{
+ const button=event.target.closest("[data-correct-expense]");if(!button)return;
+ const expense=expenses.find(item=>item.id===button.dataset.correctExpense);if(!expense||expense.isSuperseded)return;
+ const form=$("expense-form");
+ const fields={correctionExpenseId:expense.id,propertyAssetId:expense.propertyAssetId,category:expense.category,costNature:expense.costNature||"operating",
+  periodStart:expense.periodStart,periodEnd:expense.periodEnd,periodLabel:expense.periodLabel,invoiceDate:expense.invoiceDate,
+  amount:expense.amount,currency:expense.currency,paymentStatus:expense.paymentStatus,paymentDate:expense.paymentDate,
+  meterStart:expense.meterStart,meterEnd:expense.meterEnd,consumption:expense.consumption,unitRate:expense.unitRate,
+  invoiceReference:expense.invoiceReference,notes:expense.notes};
+ for(const [name,value] of Object.entries(fields))form.elements[name].value=value??"";
+ $("expense-submit").textContent="Save correction";$("cancel-expense-correction").hidden=false;
+ $("expense-message").textContent="Editing a copy of this expense. Saving creates a new record and preserves the original.";
+ form.scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("expenses").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-payment-update]");if(!button)return;
+ const row=button.closest("[data-expense-id]"),status=row.querySelector("select").value,effectiveDate=row.querySelector('input[type="date"]').value;
+ if(!effectiveDate){$("expense-message").textContent="Choose the effective date for this payment status.";return;}
+ button.disabled=true;
+ try{
+  const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"change_payment_status",expenseId:row.dataset.expenseId,paymentStatus:status,effectiveDate})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Payment status update failed");
+  $("expense-message").textContent="Payment status event recorded. The previous event remains in history.";
+  await load();
+ }catch(error){$("expense-message").textContent="Unable to update payment status: "+error.message;}
+ finally{button.disabled=false;}
+});
+$("evidence-property").addEventListener("change",loadPropertyEvidence);
+async function loadPropertyEvidence(){
+ const assetId=$("evidence-property").value,box=$("evidence-list");
+ if(!assetId){box.textContent="Select a property to view its linked documents.";return;}
+ try{
+  const r=await fetch("/api/assets/evidence?assetId="+encodeURIComponent(assetId),{credentials:"same-origin"});
+  const d=await r.json();if(!r.ok)throw new Error();
+  box.innerHTML=(d.documents||[]).map(x=>'<p><strong>'+esc(x.filename||"Property document")+'</strong> · '+esc(x.reviewStatus)+' · <a class="link" href="'+esc(x.downloadUrl)+'">Download</a> <button type="button" data-unlink-document="'+esc(x.id)+'">Unlink</button></p>').join("")||"No documents linked to this property.";
+ }catch{box.textContent="Unable to load property documents.";}
+}
+$("evidence-list").addEventListener("click",async event=>{
+ const button=event.target.closest("[data-unlink-document]");if(!button)return;
+ const assetId=$("evidence-property").value;
+ if(!confirm("Unlink this document from the property? The original document will be retained."))return;
+ button.disabled=true;
+ try{const r=await fetch("/api/assets/evidence/links",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"unlink",documentId:button.dataset.unlinkDocument,assetIds:[assetId]})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unlink failed");await loadPropertyEvidence();}
+ catch(error){$("evidence-message").textContent="Unlink failed: "+error.message;}
+ finally{button.disabled=false;}
+});
+$("evidence-upload").addEventListener("click",async()=>{
+ const assetId=$("evidence-property").value,file=$("evidence-file").files?.[0],button=$("evidence-upload");
+ if(!assetId||!file){$("evidence-message").textContent="Select a property and a document.";return;}
+ const form=new FormData();form.append("file",file);form.append("assetIds",JSON.stringify([assetId]));form.append("documentType",$("evidence-type").value);form.append("relationshipType",$("evidence-relationship").value);
+ button.disabled=true;button.textContent="Encrypting and uploading…";
+ try{const r=await fetch("/api/assets/evidence",{method:"POST",credentials:"same-origin",body:form}),d=await r.json();if(!r.ok)throw new Error(d.error||"Upload failed");$("evidence-message").textContent="Document uploaded and linked."; $("evidence-file").value="";await loadPropertyEvidence();}
+ catch(error){$("evidence-message").textContent="Document upload failed: "+error.message;}
+ finally{button.disabled=false;button.textContent="Encrypt and upload document";}
+});
+
+load().catch(()=>{$("property-count").textContent="Unavailable";$("properties").textContent="Sign in through Cloudflare Access and reload."; $("expenses").innerHTML='<tr><td colspan="7">Real-estate data unavailable. No sensitive information is displayed.</td></tr>';});
+</script></body></html>

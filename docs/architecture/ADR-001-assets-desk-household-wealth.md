@@ -17,6 +17,8 @@ Adopt **VTR Assets Desk** as the umbrella private household wealth application. 
 ### Household and operator model
 
 - Create two owner records: Ravi and Pragati.
+- Canonical owner-code mapping: `owner_1` = Ravi and `owner_2` = Pragati; these are stable identity codes, not login accounts.
+- Ozone Greens residential property ownership is owner-confirmed at 50% Ravi (`owner_1`) and 50% Pragati (`owner_2`), effective from the recorded acquisition date. This is a property-specific confirmed allocation, not a default for future properties.
 - Ravi is the sole system operator and manages all records.
 - No separate Pragati login, role, permissions workflow or access boundary is required in the current scope.
 - Each asset is attributed to Ravi, Pragati or both, with an explicit ownership share where joint.
