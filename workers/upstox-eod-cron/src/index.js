@@ -93,7 +93,7 @@ async function runIngestion(env, scheduledTime) {
 
     // Fetch a rolling seven-calendar-day window. Repeated cron runs catch
     // delayed publications and holidays; candle fingerprints make replays safe.
-    const to = new Date();
+    const to = new Date(scheduledTime);
     const from = new Date(to.getTime() - 7 * DAY_MS);
     const fromDate = isoDate(from), toDate = isoDate(to);
     for (const instrument of instruments) {
