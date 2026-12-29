@@ -11,6 +11,15 @@
 <body><main class="shell">
 <header class="row"><div><h1>Market Data · NSE EOD</h1><div class="muted">Owner-only · Exact ISIN reconciliation · Official NSE final Bhavcopy</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
 <div id="environmentNotice" class="notice">This tool validates a manually downloaded NSE CM final UDiFF Bhavcopy against the latest portfolio snapshot. Saving requires exact ISIN reconciliation and explicit owner confirmation. No automatic market feed is activated.</div>
+<section class="card" id="upstoxDailyTest">
+<div class="row"><h2>Upstox · Daily candle persistence test</h2><span class="tag good">Production enabled</span></div>
+<p class="muted">Owner-authenticated single-instrument test. Retrieves daily candles from Upstox and stores them separately from NSE EOD prices. Repeating the same date range is safe; unchanged candles are deduplicated.</p>
+<label>Upstox instrument key<input id="upstoxInstrumentKey" type="text" value="NSE_EQ|INE00Q601028" autocomplete="off" style="width:min(100%,420px)"></label>
+<div class="row" style="justify-content:flex-start"><label>From date<input id="upstoxFromDate" type="date"></label><label>To date<input id="upstoxToDate" type="date"></label></div>
+<div class="row"><span id="upstoxTestStatus" class="muted" role="status" aria-live="polite">No request sent. No candle data has been changed.</span><button id="upstoxTestButton" type="button">Fetch and persist daily candles</button></div>
+<div id="upstoxTestResult" class="hidden" style="margin-top:14px"></div>
+<p class="muted">This test only retrieves the selected instrument and dates. It does not place orders, change holdings, overwrite NSE prices or start scheduled ingestion.</p>
+</section>
 <section class="card"><h2>1. Download the NSE CM final Bhavcopy</h2><p class="muted">Choose the trading session date. The direct NSE archive link below is generated for that date. For weekends or market holidays, select the most recent completed trading session.</p>
 <label>Trading session date<input id="downloadDate" type="date" style="width:min(100%,240px)"></label>
 <p><a id="downloadLink" href="https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261223_F_0000.csv.zip" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">Download NSE CM final Bhavcopy ZIP ↗</a></p>
@@ -51,6 +60,27 @@ file.addEventListener('change',()=>{
   : 'No file selected. No database changes will be made.';
 });
 refreshDownloadLink();
+const upstoxFrom=document.getElementById('upstoxFromDate'),upstoxTo=document.getElementById('upstoxToDate');
+upstoxFrom.value='2026-12-28';upstoxTo.value='2026-12-28';
+document.getElementById('upstoxTestButton').addEventListener('click',async()=>{
+ const key=document.getElementById('upstoxInstrumentKey').value.trim();
+ const from=upstoxFrom.value,to=upstoxTo.value;
+ const status=document.getElementById('upstoxTestStatus'),result=document.getElementById('upstoxTestResult'),button=document.getElementById('upstoxTestButton');
+ if(!/^NSE_EQ\\|[A-Z0-9]{12}$/.test(key)){status.textContent='Enter a valid NSE_EQ instrument key with a 12-character ISIN.';status.className='bad';return;}
+ if(!from||!to||from>to){status.textContent='Choose a valid date range.';status.className='bad';return;}
+ button.disabled=true;button.textContent='Requesting Upstox…';status.textContent='Fetching daily candles and waiting for D1 persistence confirmation…';status.className='muted';result.classList.add('hidden');
+ try{
+  const query=new URLSearchParams({instrument_key:key,from_date:from,to_date:to});
+  const response=await fetch('/api/market-data/candles?'+query.toString(),{method:'GET',cache:'no-store',credentials:'same-origin'});
+  let body;try{body=await response.json();}catch{throw new Error('Non-JSON response (HTTP '+response.status+')');}
+  if(!response.ok)throw new Error(body.error||('HTTP '+response.status));
+  if(body.provider!=='upstox'||!Array.isArray(body.candles)||Number(body.persistedCount)<body.candles.length)throw new Error('Persistence reconciliation did not confirm every returned candle.');
+  const rows=body.candles.map(x=>'<tr><td>'+String(x.timestamp).slice(0,10)+'</td><td class="right">'+Number(x.open).toFixed(2)+'</td><td class="right">'+Number(x.high).toFixed(2)+'</td><td class="right">'+Number(x.low).toFixed(2)+'</td><td class="right">'+Number(x.close).toFixed(2)+'</td><td class="right">'+Number(x.volume).toLocaleString('en-IN')+'</td></tr>').join('');
+  result.innerHTML='<div class="notice"><strong class="good">Upstox response and D1 persistence confirmed</strong><div class="muted">Instrument: '+key+' · Candles returned: '+body.candleCount+' · Rows currently stored in requested date range: '+body.persistedCount+' · Retrieved: '+body.receivedAt+' · Response SHA-256: '+body.sourceSha256+'</div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th class="right">Open</th><th class="right">High</th><th class="right">Low</th><th class="right">Close</th><th class="right">Volume</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  result.classList.remove('hidden');status.textContent='Success. Repeat the same request to validate duplicate protection.';status.className='good';
+ }catch(error){status.textContent='Test failed: '+error.message;status.className='bad';}
+ finally{button.disabled=false;button.textContent='Fetch and persist daily candles';}
+});
 const money=value=>value==null?'—':'₹'+Number(value).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 let currentFilter='all',reconciliationRows=[],latestPreview=null;
 function applyFilter(){
