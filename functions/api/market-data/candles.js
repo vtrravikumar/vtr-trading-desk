@@ -98,21 +98,29 @@ export async function onRequestGet({ request, env, data }) {
   }));
 
   const receivedAt = new Date().toISOString();
-  const sourceSha256 = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(JSON.stringify({ instrumentKey, fromDate, toDate, candles }))
-  ).then(bytes => [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join(""));
   const db = env.TRADING_DB;
   if (!db) return fail("database_unavailable", 503);
-  const statements = candles.map(candle => {
+  const statements = await Promise.all(candles.map(async candle => {
     const candleDate = candle.timestamp.slice(0, 10);
+    const candleFingerprint = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(JSON.stringify({
+        instrumentKey, candleDate, open: candle.open, high: candle.high,
+        low: candle.low, close: candle.close, volume: candle.volume,
+        openInterest: candle.openInterest
+      }))
+    ).then(bytes => [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join(""));
     return db.prepare(`INSERT OR IGNORE INTO upstox_daily_candles
       (candle_id, instrument_key, candle_date, open_price, high_price, low_price, close_price,
        volume, open_interest, source, source_sha256, retrieved_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'upstox_historical_candle_v3', ?, ?)`)
       .bind(crypto.randomUUID(), instrumentKey, candleDate, candle.open, candle.high, candle.low,
-        candle.close, candle.volume, candle.openInterest, sourceSha256, receivedAt);
-  });
+        candle.close, candle.volume, candle.openInterest, candleFingerprint, receivedAt);
+  }));
+  const sourceSha256 = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify(candles))
+  ).then(bytes => [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, "0")).join(""));
   try {
     if (statements.length) await db.batch(statements);
   } catch (error) {
