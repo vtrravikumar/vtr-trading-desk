@@ -384,6 +384,43 @@ test("payment status change rejects invalid status, date and missing expense",as
  }
 });
 
+test("Ozone Greens backfill validates the complete reconciled source set before writing",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ const maintenance=Array.from({length:29},(_,i)=>({action:"create_expense",sourceSheet:"Maintainance",sourceRowNumber:i+5,
+  category:"maintenance",costNature:i===26?"one_time":"operating",amount:388760/29,sourceReference:`Maintainance!D${i+5}`}));
+ const electricity=Array.from({length:37},(_,i)=>({action:"create_expense",sourceSheet:"Electricity",sourceRowNumber:i+4,
+  category:"electricity",costNature:"operating",amount:229841/37,sourceReference:`Electricity!G${i+4}`}));
+ const records=[...maintenance,...electricity];
+ const response=await onRequestPost({request:request({action:"backfill_historical_expenses",propertyAssetId:"property-1",version:"ozone-workbook-v1",records}),env:env(db),data:identity});
+ const result=await response.json();
+ assert.equal(response.status,200);
+ assert.equal(result.processed,66);
+ assert.equal(result.created,66);
+ assert.equal(result.maintenanceTotal,388760);
+ assert.equal(result.electricityTotal,229841);
+ assert.equal(db.calls.length,66);
+ assert.ok(db.calls.every(call=>call.batch?.length===3));
+});
+
+test("Ozone Greens backfill rejects incomplete or altered reconciliations without writing",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ const records=Array.from({length:66},(_,i)=>({sourceSheet:i<29?"Maintainance":"Electricity",
+  sourceRowNumber:i<29?i+5:i-29+4,category:i<29?"maintenance":"electricity",
+  costNature:i===26?"one_time":"operating",amount:i<29?388760/29:229841/37,
+  sourceReference:`source-${i}`}));
+ const cases=[
+  {version:"wrong",records},
+  {version:"ozone-workbook-v1",records:records.slice(1)},
+  {version:"ozone-workbook-v1",records:records.map((r,i)=>i===0?{...r,amount:r.amount+1}:r)},
+  {version:"ozone-workbook-v1",records:records.map((r,i)=>i===0?{...r,sourceRowNumber:6}:r)}
+ ];
+ for(const item of cases) {
+  const r=await onRequestPost({request:request({action:"backfill_historical_expenses",propertyAssetId:"property-1",...item}),env:env(db),data:identity});
+  assert.equal(r.status,400);
+ }
+ assert.equal(db.calls.length,0);
+});
+
 test("real estate POST rejects cross-origin requests",async()=>{
  const r=await onRequestPost({request:request({action:"create_property",label:"Home"},"https://evil.example"),env:env(fakeDb()),data:identity});
  assert.equal(r.status,403);
