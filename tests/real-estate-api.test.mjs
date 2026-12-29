@@ -412,7 +412,9 @@ test("Ozone Greens backfill rejects incomplete or altered reconciliations withou
   {version:"wrong",records},
   {version:"ozone-workbook-v1",records:records.slice(1)},
   {version:"ozone-workbook-v1",records:records.map((r,i)=>i===0?{...r,amount:r.amount+1}:r)},
-  {version:"ozone-workbook-v1",records:records.map((r,i)=>i===0?{...r,sourceRowNumber:6}:r)}
+  {version:"ozone-workbook-v1",records:records.map((r,i)=>i===0?{...r,sourceRowNumber:6}:r)},
+  {version:"ozone-workbook-v1",records:records.map((r,i)=>i===0?{...r,sourceReference:" "}:r)},
+  {version:"ozone-workbook-v1",records:records.map((r,i)=>i===0?{...r,invoiceDate:"2026-02-31"}:r)}
  ];
  for(const item of cases) {
   const r=await onRequestPost({request:request({action:"backfill_historical_expenses",propertyAssetId:"property-1",...item}),env:env(db),data:identity});
