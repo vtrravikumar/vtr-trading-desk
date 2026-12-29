@@ -327,6 +327,47 @@ export async function onRequestPost({request,env,data}) {
       return fail("real_estate_expense_correction_failed",503);
     }
   }
+  if(body.action==="backfill_historical_expenses") {
+    const {propertyAssetId,version,records}=body;
+    if(version!=="ozone-workbook-v1") return fail("unsupported_backfill_version",400);
+    if(typeof propertyAssetId!=="string"||!propertyAssetId||propertyAssetId.length>80) return fail("invalid_property_id",400);
+    if(!Array.isArray(records)||records.length!==66) return fail("invalid_backfill_record_count",400);
+    const seen=new Set();
+    let maintenanceCount=0,electricityCount=0,maintenanceTotal=0,electricityTotal=0;
+    for(const record of records) {
+      if(!record||typeof record!=="object"||Array.isArray(record)) return fail("invalid_backfill_record",400);
+      const {sourceSheet,sourceRowNumber,category,amount,sourceReference,costNature="operating"}=record;
+      if(!["Maintainance","Electricity"].includes(sourceSheet)||!Number.isInteger(sourceRowNumber)||
+        sourceRowNumber<(sourceSheet==="Maintainance"?5:4)||sourceRowNumber>(sourceSheet==="Maintainance"?33:40)||
+        category!==(sourceSheet==="Maintainance"?"maintenance":"electricity")||
+        !validAmount(amount)||!Number.isFinite(amount)||!["operating","one_time"].includes(costNature)||
+        typeof sourceReference!=="string"||sourceReference.length>500) return fail("invalid_backfill_record",400);
+      const key=sourceSheet+":"+sourceRowNumber;
+      if(seen.has(key)) return fail("duplicate_backfill_source_row",400);
+      seen.add(key);
+      if(sourceSheet==="Maintainance") {maintenanceCount++;maintenanceTotal+=amount;}
+      else {electricityCount++;electricityTotal+=amount;}
+      if(sourceSheet==="Maintainance"&&sourceRowNumber===31&&costNature!=="one_time") return fail("invalid_swt_cost_nature",400);
+      if(sourceSheet==="Maintainance"&&sourceRowNumber!==31&&costNature!=="operating") return fail("invalid_maintenance_cost_nature",400);
+      if(sourceSheet==="Electricity"&&costNature!=="operating") return fail("invalid_electricity_cost_nature",400);
+    }
+    if(maintenanceCount!==29||electricityCount!==37||Math.round(maintenanceTotal)!==388760||Math.round(electricityTotal)!==229841)
+      return fail("backfill_reconciliation_failed",400);
+    const property=await db.prepare("SELECT p.property_asset_id FROM real_estate_properties p JOIN household_assets a ON a.asset_id=p.property_asset_id WHERE p.property_asset_id=? AND a.lifecycle_status='active'").bind(propertyAssetId).first();
+    if(!property) return fail("property_not_found",404);
+    const results=[];
+    for(const record of records) {
+      const payload={...record,action:"create_expense",propertyAssetId,currency:"INR",paymentStatus:"paid",
+        sourceMappingVersion:version};
+      const response=await onRequestPost({request:new Request(request.url,{method:"POST",headers:request.headers,body:JSON.stringify(payload)}),env,data});
+      const result=await response.json();
+      if(!response.ok) return json({status:"partial_or_failed",processed:results.length,failedSource:{sheet:record.sourceSheet,rowNumber:record.sourceRowNumber},error:result.error||"backfill_failed"},response.status);
+      results.push({sourceSheet:record.sourceSheet,sourceRowNumber:record.sourceRowNumber,status:result.status});
+    }
+    return json({status:"backfill_complete",version,processed:results.length,created:results.filter(x=>x.status==="created").length,
+      alreadyImported:results.filter(x=>x.status==="already_imported").length,maintenanceCount,electricityCount,
+      maintenanceTotal:Math.round(maintenanceTotal),electricityTotal:Math.round(electricityTotal)});
+  }
   if(body.action==="create_expense") {
     const {propertyAssetId,category,costNature="operating",periodStart,periodEnd,periodLabel,invoiceDate,dueDate,amount,currency="INR",
       paymentStatus="unknown",paymentDate,meterStart,meterEnd,consumption,unitRate,invoiceReference,notes,
