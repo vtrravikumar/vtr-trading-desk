@@ -423,6 +423,21 @@ test("Ozone Greens backfill rejects incomplete or altered reconciliations withou
  assert.equal(db.calls.length,0);
 });
 
+test("Ozone Greens backfill preserves each workbook payment status and date",async()=>{
+ const db=fakeDb({property:{property_asset_id:"property-1"}});
+ const maintenance=Array.from({length:29},(_,i)=>({sourceSheet:"Maintainance",sourceRowNumber:i+5,
+  category:"maintenance",costNature:i===26?"one_time":"operating",amount:388760/29,sourceReference:`Maintainance!D${i+5}`,
+  paymentStatus:i===0?"unknown":"paid",paymentDate:null}));
+ const electricity=Array.from({length:37},(_,i)=>({sourceSheet:"Electricity",sourceRowNumber:i+4,
+  category:"electricity",costNature:"operating",amount:229841/37,sourceReference:`Electricity!G${i+4}`,
+  paymentStatus:i===0?"unpaid":"paid",paymentDate:i===0?"2026-02-05":null}));
+ const response=await onRequestPost({request:request({action:"backfill_historical_expenses",propertyAssetId:"property-1",version:"ozone-workbook-v1",records:[...maintenance,...electricity]}),env:env(db),data:identity});
+ assert.equal(response.status,200);
+ assert.equal(db.calls[0].batch[0].args[11],"unknown");
+ assert.equal(db.calls[29].batch[0].args[11],"unpaid");
+ assert.equal(db.calls[29].batch[0].args[12],"2026-02-05");
+});
+
 test("real estate POST rejects cross-origin requests",async()=>{
  const r=await onRequestPost({request:request({action:"create_property",label:"Home"},"https://evil.example"),env:env(fakeDb()),data:identity});
  assert.equal(r.status,403);
@@ -453,6 +468,11 @@ test("real estate UI exposes property, expense and encrypted evidence workflows"
  assert.match(source,/sourceMappingVersion:"ozone-workbook-v1"/);
  const detail=await (await import("node:fs/promises")).readFile(new URL("../dashboard/real-estate-property.html",import.meta.url),"utf8");
  assert.match(source,/real-estate-property\.html\?assetId=/);
+ assert.match(detail,/id="historical-backfill"/);
+ assert.match(detail,/backfill-preflight/);
+ assert.match(detail,/backfill-submit/);
+ assert.match(detail,/ozone-workbook-v1/);
+ assert.match(detail,/backfill_historical_expenses/);
  assert.match(detail,/id="component-form"/);
  assert.match(detail,/create_component/);
  assert.match(detail,/part-of-property/);

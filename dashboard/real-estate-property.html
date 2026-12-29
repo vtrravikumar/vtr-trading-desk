@@ -19,6 +19,11 @@
 </div>
 <div class="card"><h2>Components linked to this property</h2><div id="components" class="muted">Loading components…</div></div>
 </section>
+<section class="card" id="historical-backfill"><div class="head"><h2>One-time historical workbook backfill</h2><span class="status">Owner-reviewed source required</span></div>
+<p class="muted">Select the exported Ozone Greens JSON payload. The page checks its property, version, row counts and totals before sending it through the authenticated encrypted backfill API. Existing source rows are safely skipped on retry.</p>
+<label class="field">Backfill JSON file<input id="backfill-file" type="file" accept="application/json,.json"></label>
+<div class="actions" style="margin-top:10px"><button id="backfill-preflight" type="button">Validate workbook export</button><button id="backfill-submit" class="primary" type="button" disabled>Submit 66 records to Production</button></div>
+<div id="backfill-summary" class="muted" aria-live="polite">No file selected. No records have been submitted.</div></section>
 <section class="card"><div class="head"><h2>Property expenses</h2><span class="muted">Recorded bills and operating costs</span></div><div class="tablewrap"><table><thead><tr><th>Category / period</th><th>Invoice date</th><th>Amount</th><th>Payment</th><th>Review</th></tr></thead><tbody id="expenses"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
 <section class="card"><div class="head"><h2>Evidence documents</h2><span class="muted">Encrypted and private</span></div>
 <div class="fieldgrid">
@@ -101,6 +106,45 @@ $("component-form").addEventListener("submit",async event=>{
   $("component-message").textContent="Component created and linked; review is required.";form.reset();await load();
  }catch(error){$("component-message").textContent="Unable to add component: "+error.message;}
  finally{button.disabled=false;}
+});
+let backfillPayload=null;
+function backfillCheck(payload){
+ if(!payload||payload.action!=="backfill_historical_expenses"||payload.propertyAssetId!==assetId||payload.version!=="ozone-workbook-v1"||!Array.isArray(payload.records)||payload.records.length!==66)throw new Error("Wrong property, version or record count.");
+ const seen=new Set();let m=0,e=0,mt=0,et=0;
+ for(const row of payload.records){
+  const key=row.sourceSheet+":"+row.sourceRowNumber;
+  if(seen.has(key))throw new Error("Duplicate source row: "+key);seen.add(key);
+  if(row.sourceSheet==="Maintainance"&&row.category==="maintenance"){m++;mt+=Number(row.amount);}
+  else if(row.sourceSheet==="Electricity"&&row.category==="electricity"){e++;et+=Number(row.amount);}
+  else throw new Error("Invalid source sheet/category mapping.");
+ }
+ if(m!==29||e!==37||Math.round(mt)!==388760||Math.round(et)!==229841)throw new Error("Workbook totals do not match the approved reconciliation.");
+ if(!payload.records.some(x=>x.sourceSheet==="Maintainance"&&x.sourceRowNumber===31&&x.costNature==="one_time"))throw new Error("SWT one-time classification is missing.");
+ return {maintenanceCount:m,electricityCount:e,maintenanceTotal:Math.round(mt),electricityTotal:Math.round(et)};
+}
+$("backfill-preflight").addEventListener("click",async()=>{
+ const file=$("backfill-file").files?.[0],box=$("backfill-summary"),submit=$("backfill-submit");
+ backfillPayload=null;submit.disabled=true;
+ if(!file){box.textContent="Choose the exported JSON file first.";return;}
+ try{
+  const payload=JSON.parse(await file.text()),summary=backfillCheck(payload);backfillPayload=payload;
+  box.textContent="Preflight passed: "+summary.maintenanceCount+" maintenance records (₹"+summary.maintenanceTotal.toLocaleString("en-IN")+") + "+summary.electricityCount+" electricity records (₹"+summary.electricityTotal.toLocaleString("en-IN")+") = 66 records, ₹"+(summary.maintenanceTotal+summary.electricityTotal).toLocaleString("en-IN")+". Ready for Production submission.";
+  submit.disabled=false;
+ }catch(error){box.textContent="Preflight failed: "+error.message;}
+});
+$("backfill-file").addEventListener("change",()=>{$("backfill-submit").disabled=true;backfillPayload=null;$("backfill-summary").textContent="File changed. Run validation again.";});
+$("backfill-submit").addEventListener("click",async()=>{
+ const button=$("backfill-submit"),box=$("backfill-summary");
+ if(!backfillPayload)return;
+ if(!confirm("Submit 66 historical expenses to Production for Ozone Greens? All new records will be marked needs review."))return;
+ button.disabled=true;box.textContent="Submitting records through the encrypted application API…";
+ try{
+  const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(backfillPayload)}),d=await r.json();
+  if(!r.ok||d.status!=="backfill_complete")throw new Error(d.error||("Backfill "+(d.status||"failed")+" after "+(d.processed??0)+" processed."));
+  box.textContent="Backfill complete: "+d.processed+" processed; "+d.created+" created; "+d.alreadyImported+" already present. Maintenance "+d.maintenanceCount+" / ₹"+d.maintenanceTotal.toLocaleString("en-IN")+"; electricity "+d.electricityCount+" / ₹"+d.electricityTotal.toLocaleString("en-IN")+".";
+  backfillPayload=null;$("backfill-file").value="";await load();
+ }catch(error){box.textContent="Backfill did not complete: "+error.message+". You can safely retry the same file; existing source rows are idempotently skipped.";}
+ finally{button.disabled=!backfillPayload;}
 });
 load().catch(error=>{$("property-summary").textContent=error.message;$("property-title").textContent="Property unavailable";});
 </script></body></html>
