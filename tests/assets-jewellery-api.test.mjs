@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { onRequest, onRequestGet } from "../functions/api/assets/jewellery.js";
 import { onRequestPost as onValuationPost, onRequestGet as onValuationHistoryGet } from "../functions/api/assets/valuations.js";
-import { onRequestGet as onValuationHistoryGet } from "../functions/api/assets/valuations.js";
 import { onRequestPost as onJewelleryLifecyclePost } from "../functions/api/assets/jewellery/lifecycle.js";
 import { encryptSensitiveField } from "../functions/lib/field-encryption.js";
 import { buildAssetEncryptionOptions } from "../functions/lib/asset-key-provider.js";
@@ -111,9 +110,9 @@ test("jewellery valuation API appends an encrypted-source observation without up
     },
     async batch(statements) { batches.push(statements); return []; }
   };
-  const request = new Request("https://example.test/api/assets/jewellery", {
+  const request = new Request("https://example.test/api/assets/valuations", {
     method: "POST", headers: { Origin: "https://example.test", "Sec-Fetch-Site": "same-origin", "Content-Type": "application/json" },
-    body: JSON.stringify({ assetId: "asset-1", amount: 52000, asOfDate: "2026-12-30", sourceCode: "jeweller_quote", confidence: "medium" })
+    body: JSON.stringify({ assetId: "asset-1", amount: 52000, asOfDate: "2026-12-30", sourceCode: "jeweller_quote", sourceReference: "quote ref 123", confidence: "medium" })
   });
   const response = await onValuationPost({ request, env: env(db), data: identity });
   const body = await response.json();
