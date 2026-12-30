@@ -30,49 +30,82 @@ export async function onRequestGet({env,data}) {
       (SELECT v.valuation_date FROM portfolio_valuations v
        WHERE v.completeness_status='complete'
        ORDER BY v.valuation_date DESC,v.calculated_at DESC LIMIT 1) AS valuation_date`).first(),
-   db.prepare(`SELECT COUNT(*) AS records,
-      SUM(j.historical_inr_equivalent) AS invested,
-      SUM((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
-        WHERE s.asset_id=j.asset_id AND s.value_type='market' AND s.currency='INR'
-          AND o.quality_status='accepted'
-        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS current_value,
-      COUNT((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
-        WHERE s.asset_id=j.asset_id AND s.value_type='market' AND s.currency='INR'
-          AND o.quality_status='accepted'
-        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valued_records,
-      MAX((SELECT o.as_of_date FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
-        WHERE s.asset_id=j.asset_id AND s.value_type='market' AND s.currency='INR'
-          AND o.quality_status='accepted'
-        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valuation_date
-    FROM jewellery_items j JOIN household_assets a ON a.asset_id=j.asset_id
-    WHERE a.lifecycle_status='active'`).first(),
-   db.prepare(`SELECT COUNT(*) AS records,
-      SUM(CASE WHEN acquisition_currency='INR' THEN acquisition_cost ELSE NULL END) AS invested,
-      SUM((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
-        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
-        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS current_value,
-      COUNT((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
-        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
-        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valued_records,
-      MAX((SELECT o.as_of_date FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
-        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
-        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valuation_date
+   db.prepare(`WITH active AS (
+      SELECT j.*,a.lifecycle_status FROM jewellery_items j
+      JOIN household_assets a ON a.asset_id=j.asset_id
+      WHERE a.lifecycle_status='active'
+    ), valued AS (
+      SELECT active.*,
+       CASE WHEN subtype='diamond' THEN historical_inr_equivalent
+        WHEN subtype='gold' AND metal_karat=24 THEN
+          COALESCE(NULLIF(net_metal_weight_g,0),CASE WHEN weight_basis='gross' OR physicality='digital' THEN recorded_weight_g END) *
+          (SELECT rate_per_gram FROM jewellery_metal_rates WHERE metal_code='gold_24k'
+           ORDER BY rate_date DESC,CASE WHEN source_code='goodreturns_chennai' THEN 1 ELSE 0 END DESC LIMIT 1)
+        WHEN subtype='gold' AND metal_karat=22 THEN
+          COALESCE(NULLIF(net_metal_weight_g,0),CASE WHEN weight_basis='gross' OR physicality='digital' THEN recorded_weight_g END) *
+          (SELECT rate_per_gram FROM jewellery_metal_rates WHERE metal_code='gold_22k'
+           ORDER BY rate_date DESC,CASE WHEN source_code='goodreturns_chennai' THEN 1 ELSE 0 END DESC LIMIT 1)
+        WHEN subtype='silver' THEN
+          COALESCE(NULLIF(net_metal_weight_g,0),CASE WHEN weight_basis='gross' OR physicality='digital' THEN recorded_weight_g END) *
+          (SELECT rate_per_gram FROM jewellery_metal_rates WHERE metal_code='silver_999'
+           ORDER BY rate_date DESC,CASE WHEN source_code='goodreturns_chennai' THEN 1 ELSE 0 END DESC LIMIT 1) *
+          CASE
+           WHEN silver_fineness IS NOT NULL THEN CASE WHEN silver_fineness>100 THEN silver_fineness/1000.0 ELSE silver_fineness/100.0 END
+           WHEN CAST(REPLACE(recorded_purity,'%','') AS REAL)>=999 THEN 0.999
+           WHEN CAST(REPLACE(recorded_purity,'%','') AS REAL)>100 THEN CAST(REPLACE(recorded_purity,'%','') AS REAL)/1000.0
+           WHEN CAST(REPLACE(recorded_purity,'%','') AS REAL)>1 THEN CAST(REPLACE(recorded_purity,'%','') AS REAL)/100.0
+           ELSE NULL END
+        ELSE NULL END AS calculated_value,
+       CASE WHEN subtype='diamond' THEN historical_inr_equivalent
+        ELSE (SELECT MAX(rate_date) FROM jewellery_metal_rates
+          WHERE metal_code IN ('gold_22k','gold_24k','silver_999')) END AS item_valuation_date
+      FROM active
+    )
+    SELECT COUNT(*) AS records,SUM(historical_inr_equivalent) AS invested,
+      SUM(calculated_value) AS current_value,
+      SUM(CASE WHEN calculated_value IS NOT NULL THEN 1 ELSE 0 END) AS valued_records,
+      MAX(item_valuation_date) AS valuation_date
+    FROM valued`).first(),
+   db.prepare(`WITH active_properties AS (
+      SELECT p.*,a.lifecycle_status,
+       COALESCE((SELECT SUM(share_percent) FROM asset_ownership_allocations oa
+         WHERE oa.asset_id=p.property_asset_id AND (oa.effective_from IS NULL OR oa.effective_from<=date('now'))
+           AND (oa.effective_to IS NULL OR oa.effective_to>=date('now'))),100) AS owner_share
       FROM real_estate_properties p JOIN household_assets a ON a.asset_id=p.property_asset_id
-      WHERE a.lifecycle_status='active'`).first(),
+      WHERE a.lifecycle_status='active'
+    ), valued AS (
+      SELECT p.*,
+       (SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
+        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
+        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1) AS accepted_market_value,
+       (SELECT o.as_of_date FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
+        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
+        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1) AS accepted_valuation_date
+      FROM active_properties p
+    )
+    SELECT COUNT(*) AS records,
+      SUM(CASE WHEN acquisition_currency='INR' AND acquisition_cost IS NOT NULL
+        THEN acquisition_cost*owner_share/100.0 ELSE NULL END) AS invested,
+      SUM(COALESCE(accepted_market_value,10000000.0)*owner_share/100.0) AS current_value,
+      COUNT(*) AS valued_records,
+      MAX(accepted_valuation_date) AS valuation_date,
+      SUM(CASE WHEN accepted_market_value IS NULL THEN 1 ELSE 0 END) AS temporary_estimate_records
+    FROM valued`).first(),
    db.prepare(`SELECT COUNT(*) AS records,SUM(CASE WHEN acquisition_currency='INR' THEN acquisition_cost ELSE NULL END) AS invested
       FROM real_estate_components c JOIN household_assets a ON a.asset_id=c.component_asset_id
       WHERE a.lifecycle_status='active'`).first(),
    db.prepare(`SELECT COUNT(*) AS records FROM household_assets WHERE lifecycle_status='active' AND module='other'`).first()
   ]);
+  const jewelleryComplete=Number(jewellery?.records||0)===Number(jewellery?.valued_records||0);
   const modules=[
    moduleRow("stocks","Stocks & Trading","/trading.html","Listed portfolio and trading positions.",Number(portfolio?.records||0),
     portfolio?.invested==null?null:Number(portfolio.invested),portfolio?.current_value==null?null:Number(portfolio.current_value),portfolio?.valuation_date,
     portfolio?.current_value==null?"pending":"available"),
-   moduleRow("jewellery","Jewellery & Precious Metals","/jewellery.html","Gold, silver and diamond inventory.",Number(jewellery?.records||0),
-    jewellery?.invested==null?null:Number(jewellery.invested),jewellery?.current_value==null||Number(jewellery.valued_records||0)!==Number(jewellery.records||0)?null:Number(jewellery.current_value),jewellery?.valuation_date,
-    jewellery?.current_value==null?"pending":"available"),
+   moduleRow("jewellery","Jewellery & Precious Metals","/jewellery.html","Gold, silver and diamond inventory. Gold and silver use the latest registered Chennai reference rates; diamond holdings retain original INR purchase cost.",Number(jewellery?.records||0),
+    jewellery?.invested==null?null:Number(jewellery.invested),!jewelleryComplete||jewellery?.current_value==null?null:Number(jewellery.current_value),jewellery?.valuation_date,
+    !jewelleryComplete?"pending":"indicative_live_inventory"),
    moduleRow("property","Real Estate","/real-estate.html","Property acquisition cost and operating expenses.",Number(properties?.records||0),
-    properties?.invested==null?null:Number(properties.invested),properties?.current_value==null||Number(properties.valued_records||0)!==Number(properties.records||0)?null:Number(properties.current_value),properties?.valuation_date,properties?.current_value==null||Number(properties.valued_records||0)!==Number(properties.records||0)?"pending":"available"),
+    properties?.invested==null?null:Number(properties.invested),properties?.current_value==null||Number(properties.valued_records||0)!==Number(properties.records||0)?null:Number(properties.current_value),properties?.valuation_date,Number(properties?.temporary_estimate_records||0)>0?"temporary_owner_estimate":properties?.current_value==null?"pending":"available"),
    unknown("Deposits & Cash",null,"Bank balances and fixed deposits."),
    unknown("Other Investments",null,"Funds, bonds and other financial instruments."),
    moduleRow("other-assets","Other Assets",null,"Vehicles, appliances, furniture and other assets.",Number((other?.records||0)+ (components?.records||0)),
@@ -92,7 +125,9 @@ export async function onRequestGet({env,data}) {
       pnlCoverageComplete:pnlComplete,
       valuedModuleCount:available.length,pendingModuleCount:modules.length-available.length,
       moduleCount:modules.length,recordCount:modules.reduce((s,x)=>s+x.recordCount,0)},
-    policy:{unknownExcluded:true,onlyCurrentValuationsIncluded:true,investedIsHistoricalCost:"where recorded and INR-convertible",pnl:"shown only when both invested and current values are available"}});
+    policy:{unknownExcluded:true,onlyCurrentValuationsIncluded:true,investedIsHistoricalCost:"where recorded and INR-convertible",pnl:"shown only when both invested and current values are available",
+      jewellery:"computed dynamically from active inventory; diamond value carries forward historical INR purchase cost; gold and silver use latest registered Goodreturns Chennai rates where available; gross and digital recorded weights are indicative; edits to active inventory are reflected automatically",
+      realEstate:"uses accepted market valuation observations when available; otherwise uses a temporary ₹1 crore whole-property estimate apportioned by active ownership share; acquisition cost is also apportioned by ownership share"}});
  } catch(error) {
   console.error("Asset overview summary unavailable",{type:error?.name||"Error"});
   return json({error:"asset_overview_unavailable"},503);
