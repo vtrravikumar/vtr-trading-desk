@@ -11,6 +11,34 @@
 <body><main class="shell">
 <header class="row"><div><h1>Market Data · NSE EOD</h1><div class="muted">Owner-only · Exact ISIN reconciliation · Official NSE final Bhavcopy</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
 <div id="environmentNotice" class="notice">This tool validates a manually downloaded NSE CM final UDiFF Bhavcopy against the latest portfolio snapshot. Saving requires exact ISIN reconciliation and explicit owner confirmation. No automatic market feed is activated.</div>
+<section class="card" id="upstoxCandleExplorer">
+<div class="row"><h2>Upstox · Historical candle explorer</h2><span class="tag good">Stored history · Read-only</span></div>
+<p class="muted">Explore the five-year Upstox daily OHLCV history already stored for your portfolio. This view reads Production D1 only; it does not call Upstox or change any prices.</p>
+<div class="row" style="align-items:end;justify-content:flex-start">
+<label>Portfolio instrument<select id="upstoxHistoryInstrument" style="min-width:220px"></select></label>
+<label>From<input id="upstoxHistoryFrom" type="date"></label>
+<label>To<input id="upstoxHistoryTo" type="date"></label>
+<button type="button" id="upstoxHistoryLoad">Load history</button>
+</div>
+<div class="filters" id="upstoxHistoryPresets" role="group" aria-label="Historical range">
+<button type="button" data-range="1m">1M</button><button type="button" data-range="3m">3M</button><button type="button" data-range="6m">6M</button><button type="button" data-range="1y">1Y</button><button type="button" data-range="3y">3Y</button><button type="button" data-range="5y" aria-pressed="true">5Y</button>
+</div>
+<div id="upstoxHistoryStatus" class="muted" role="status" aria-live="polite">Loading portfolio instruments…</div>
+<div id="upstoxHistoryContent" class="hidden">
+<div class="metrics">
+<div class="metric"><span class="muted">Latest close</span><b id="upstoxHistoryClose">—</b></div>
+<div class="metric"><span class="muted">Period change</span><b id="upstoxHistoryReturn">—</b></div>
+<div class="metric"><span class="muted">Period high / low</span><b id="upstoxHistoryRange">—</b></div>
+<div class="metric"><span class="muted">Daily candles</span><b id="upstoxHistoryCount">—</b></div>
+</div>
+<div style="margin-top:16px;background:#0d1726;border:1px solid var(--line);border-radius:9px;padding:12px">
+<div class="row"><strong id="upstoxHistoryTitle">Close price history</strong><span class="muted" id="upstoxHistoryDates"></span></div>
+<svg id="upstoxHistoryChart" viewBox="0 0 900 260" role="img" aria-label="Upstox historical daily closing prices" style="width:100%;height:auto;min-height:180px;margin-top:8px"></svg>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th class="right">Open</th><th class="right">High</th><th class="right">Low</th><th class="right">Close</th><th class="right">Volume</th></tr></thead><tbody id="upstoxHistoryRows"></tbody></table></div>
+<p class="muted" id="upstoxHistoryFootnote"></p>
+</div>
+</section>
 <section class="card" id="upstoxDailyTest">
 <div class="row"><h2>Upstox · Daily candle persistence test</h2><span class="tag good">Production enabled</span></div>
 <p class="muted">Owner-authenticated single-instrument test. Retrieves daily candles from Upstox and stores them separately from NSE EOD prices. Repeating the same date range is safe; unchanged candles are deduplicated.</p>
@@ -54,6 +82,67 @@
 </div>
 <p class="notice">Preview reconciliation never writes to the database. After reviewing every matched holding, the owner-confirmed save records those portfolio prices and the full unique NSE EQ market for this session in the current environment database. Non-EQ instruments and duplicate-ISIN market rows are excluded from the market-wide ticker.</p></section>
 </main><script>
+const historySelect=document.getElementById('upstoxHistoryInstrument');
+const historyFrom=document.getElementById('upstoxHistoryFrom'),historyTo=document.getElementById('upstoxHistoryTo');
+const historyStatus=document.getElementById('upstoxHistoryStatus'),historyContent=document.getElementById('upstoxHistoryContent');
+const historyRows=document.getElementById('upstoxHistoryRows');
+const historyChart=document.getElementById('upstoxHistoryChart');
+const historyFmt=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const historyIso=d=>d.toISOString().slice(0,10);
+function setHistoryRange(key){
+ const end=new Date('2026-12-30T00:00:00Z'),start=new Date(end);
+ const days={'1m':30,'3m':91,'6m':182,'1y':365,'3y':1095,'5y':1826}[key]||1826;
+ start.setUTCDate(start.getUTCDate()-days);historyFrom.value=historyIso(start);historyTo.value=historyIso(end);
+ document.querySelectorAll('#upstoxHistoryPresets button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.range===key)));
+}
+function drawHistoryChart(candles){
+ historyChart.replaceChildren();
+ if(!candles.length)return;
+ const ns='http://www.w3.org/2000/svg',width=900,height=260,pad=42;
+ const vals=candles.map(x=>Number(x.close)),min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
+ const points=vals.map((v,i)=>[pad+i*(width-pad*2)/Math.max(1,vals.length-1),height-pad-(v-min)/span*(height-pad*2)]);
+ const line=document.createElementNS(ns,'polyline');line.setAttribute('points',points.map(p=>p.join(',')).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','#76a9fa');line.setAttribute('stroke-width','2.5');line.setAttribute('stroke-linejoin','round');line.setAttribute('stroke-linecap','round');historyChart.appendChild(line);
+ for(let i=0;i<3;i++){const y=pad+i*(height-pad*2)/2;const grid=document.createElementNS(ns,'line');grid.setAttribute('x1',pad);grid.setAttribute('x2',width-pad);grid.setAttribute('y1',y);grid.setAttribute('y2',y);grid.setAttribute('stroke','#26364d');grid.setAttribute('stroke-width','1');historyChart.appendChild(grid);}
+ const first=document.createElementNS(ns,'text');first.setAttribute('x',pad);first.setAttribute('y',height-8);first.setAttribute('fill','#91a2b9');first.setAttribute('font-size','12');first.textContent=candles[0].date;historyChart.appendChild(first);
+ const last=document.createElementNS(ns,'text');last.setAttribute('x',width-pad);last.setAttribute('y',height-8);last.setAttribute('text-anchor','end');last.setAttribute('fill','#91a2b9');last.setAttribute('font-size','12');last.textContent=candles[candles.length-1].date;historyChart.appendChild(last);
+ const label=document.createElementNS(ns,'text');label.setAttribute('x',pad);label.setAttribute('y',20);label.setAttribute('fill','#91a2b9');label.setAttribute('font-size','12');label.textContent=historyFmt(max)+' high · '+historyFmt(min)+' low';historyChart.appendChild(label);
+}
+async function loadHistory(){
+ const key=historySelect.value,from=historyFrom.value,to=historyTo.value;
+ if(!key||!from||!to||from>to){historyStatus.textContent='Select an instrument and valid date range.';return;}
+ historyStatus.textContent='Reading stored Upstox candles…';historyContent.classList.add('hidden');
+ try{
+  const q=new URLSearchParams({instrument_key:key,from_date:from,to_date:to});
+  const response=await fetch('/api/market-data/candle-history?'+q,{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
+  const body=await response.json();if(!response.ok)throw new Error(body.error||('HTTP '+response.status));
+  const candles=body.candles||[];
+  if(!candles.length){historyStatus.textContent='No stored candles in this date range.';return;}
+  const first=candles[0],last=candles[candles.length-1],high=Math.max(...candles.map(x=>Number(x.high))),low=Math.min(...candles.map(x=>Number(x.low)));
+  const change=(Number(last.close)/Number(first.close)-1)*100;
+  document.getElementById('upstoxHistoryClose').textContent=historyFmt(last.close);
+  const ret=document.getElementById('upstoxHistoryReturn');ret.textContent=(change>=0?'+':'')+change.toFixed(2)+'%';ret.style.color=change>=0?'var(--green)':'var(--red)';
+  document.getElementById('upstoxHistoryRange').textContent=historyFmt(high)+' / '+historyFmt(low);
+  document.getElementById('upstoxHistoryCount').textContent=candles.length.toLocaleString('en-IN');
+  document.getElementById('upstoxHistoryTitle').textContent=historySelect.options[historySelect.selectedIndex].text+' · Daily close';
+  document.getElementById('upstoxHistoryDates').textContent=first.date+' — '+last.date;
+  drawHistoryChart(candles);
+  historyRows.innerHTML='';
+  candles.slice(-20).reverse().forEach(x=>{const tr=document.createElement('tr');[x.date,historyFmt(x.open),historyFmt(x.high),historyFmt(x.low),historyFmt(x.close),Number(x.volume).toLocaleString('en-IN')].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i>0)td.className='right';tr.appendChild(td);});historyRows.appendChild(tr);});
+  document.getElementById('upstoxHistoryFootnote').textContent='Showing the latest 20 sessions below. Period change is first available close to latest close, not total-return adjusted. Data source: Upstox Historical Candle V3; NSE EOD valuation records are unchanged.';
+  historyStatus.textContent='Loaded '+candles.length.toLocaleString('en-IN')+' stored daily candles. Read-only Production query.';historyContent.classList.remove('hidden');
+ }catch(error){historyStatus.textContent='Unable to load candle history: '+error.message;}
+}
+document.getElementById('upstoxHistoryLoad').addEventListener('click',loadHistory);
+document.getElementById('upstoxHistoryPresets').addEventListener('click',event=>{const button=event.target.closest('button[data-range]');if(button){setHistoryRange(button.dataset.range);loadHistory();}});
+(async()=>{
+ try{
+  const response=await fetch('/api/market-data/portfolio-instruments',{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
+  const body=await response.json();if(!response.ok)throw new Error(body.error||('HTTP '+response.status));
+  for(const item of body.instruments||[]){const option=document.createElement('option');option.value=item.instrumentKey;option.textContent=(item.symbol||item.instrumentName||item.isin)+' · '+item.assetClass;historySelect.appendChild(option);}
+  if(!historySelect.options.length)throw new Error('No active portfolio instruments found.');
+  setHistoryRange('5y');await loadHistory();
+ }catch(error){historyStatus.textContent='Unable to load portfolio instruments: '+error.message;}
+})();
 async function refreshUpstoxRuns(){
  const status=document.getElementById('upstoxScheduleStatus'),wrap=document.getElementById('upstoxScheduleTableWrap'),rows=document.getElementById('upstoxScheduleRows');
  status.textContent='Loading latest scheduled runs…';wrap.classList.add('hidden');rows.innerHTML='';
