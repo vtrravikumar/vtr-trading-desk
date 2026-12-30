@@ -25,7 +25,7 @@ test("portfolio performance API computes price returns and close-to-close drawdo
  assert.equal(response.status,200);
  assert.equal(body.count,1);
  assert.equal(body.positions[0].history.latestClose,88);
- assert.equal(body.positions[0].history.maxDrawdownPercent,-20);
+ assert.ok(Math.abs(body.positions[0].history.maxDrawdownPercent+20)<1e-9);
  assert.equal(body.positions[0].coverage.count,3);
  assert.match(body.disclaimer,/not portfolio P&L/);
 });
