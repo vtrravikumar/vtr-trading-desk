@@ -27,6 +27,9 @@ def main():
     date_match=re.search(r"\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})\b",gold,re.I)
     if not date_match: raise ValueError("Could not identify the rate date on Goodreturns gold page")
     rate_date=datetime.strptime(" ".join(date_match.groups()),"%d %B %Y").date().isoformat()
+    silver_date_match=re.search(r"\\b(\\d{1,2})\\s+(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(20\\d{2})\\b",silver,re.I)
+    if not silver_date_match or datetime.strptime(" ".join(silver_date_match.groups()),"%d %B %Y").date().isoformat()!=rate_date:
+        raise ValueError("Gold and silver pages do not show the same rate date")
     gold24=amount(gold,r"24K\s*Gold\s*/g\s*₹\s*([\d,]+(?:\.\d+)?)","24K gold")
     gold22=amount(gold,r"22K\s*Gold\s*/g\s*₹\s*([\d,]+(?:\.\d+)?)","22K gold")
     silver_rate=amount(silver,r"Silver\s*/g\s*₹\s*([\d,]+(?:\.\d+)?)","silver")
