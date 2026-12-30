@@ -63,7 +63,9 @@ export async function onRequestGet({env,data}) {
   const investedRows=modules.filter(x=>x.invested!=null);
   const currentTotal=available.reduce((s,x)=>s+x.currentValue,0);
   const investedTotal=investedRows.reduce((s,x)=>s+x.invested,0);
-  const matched=modules.filter(x=>x.currentValue!=null&&x.invested!=null);\n  const matchedInvested=matched.reduce((s,x)=>s+x.invested,0);\n  const pnl=matched.length?matched.reduce((s,x)=>s+x.currentValue-x.invested,0):null;
+  const matched=modules.filter(x=>x.currentValue!=null&&x.invested!=null);
+  const matchedInvested=matched.reduce((s,x)=>s+x.invested,0);
+  const pnl=matched.length?matched.reduce((s,x)=>s+x.currentValue-x.invested,0):null;
   return json({status:"available",currency:"INR",generatedAt:new Date().toISOString(),modules,
     totals:{currentValue:available.length?currentTotal:null,invested:investedRows.length?investedTotal:null,
       pnl,pnlPercent:matchedInvested>0&&pnl!=null?pnl/matchedInvested*100:null,
