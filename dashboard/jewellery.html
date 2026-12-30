@@ -157,7 +157,7 @@ async function loadMetalValuation(){
   const fmtRate=(code)=>{const r=rates.get(code);return r?money(r.rate_per_gram,"INR")+"/g":"Unavailable";};
   const rateDate=data.rateDate||"Unknown date";
   document.getElementById("metal-rate-date").textContent=rateDate+" · latest registered";
-  document.getElementById("metal-rates").innerHTML=[["24K gold","gold_24k"],["22K gold","gold_22k"],["Silver 999","silver_999"]].map(([label,code])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(fmtRate(code))+'</div><div class="sub">'+esc(rateDate)+' · INR per gram</div></div>').join("");
+  document.getElementById("metal-rates").innerHTML=[["24K gold","gold_24k"],["22K gold","gold_22k"],["Silver reference","silver_999"]].map(([label,code])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(fmtRate(code))+'</div><div class="sub">'+esc(rateDate)+' · INR per gram</div></div>').join("");
   const s=data.summary||{};
   document.getElementById("metal-summary").innerHTML=[["Gold estimate",s.gold],["Silver estimate",s.silver],["Known metal estimate",s.total]].map(([label,value])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(money(value,"INR"))+'</div><div class="sub">Indicative · not yet accepted</div></div>').join("");
   const labels=new Map(allItems.map(x=>[x.id,x]));
