@@ -48,7 +48,7 @@ async function loadRows(db){
 }
 async function ratesFor(db,date){
  const r=await db.prepare(`SELECT rate_date,metal_code,rate_per_gram,currency,source_code,source_reference,observed_at
- FROM jewellery_metal_rates WHERE rate_date=? ORDER BY metal_code`).bind(date).all();
+ FROM jewellery_metal_rates WHERE rate_date=? ORDER BY metal_code, CASE WHEN source_code='goodreturns_chennai' THEN 1 ELSE 0 END`).bind(date).all();
  return r.results||[];
 }
 function calculate(rows,rates){
