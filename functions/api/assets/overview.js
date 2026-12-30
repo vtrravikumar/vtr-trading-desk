@@ -11,7 +11,7 @@ export async function onRequestGet({env,data}) {
  if(!env.TRADING_DB)return json({error:"database_unavailable"},503);
  try {
   const db=env.TRADING_DB;
-  const [portfolio,jewellery,properties,components,other]=await Promise.all([
+  const [portfolio,jewellery,properties,components,other,otherInvestments]=await Promise.all([
    db.prepare(`SELECT
       (SELECT COUNT(*) FROM portfolio_positions p
        WHERE p.snapshot_id=(SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1)
@@ -94,7 +94,12 @@ export async function onRequestGet({env,data}) {
    db.prepare(`SELECT COUNT(*) AS records,SUM(CASE WHEN acquisition_currency='INR' THEN acquisition_cost ELSE NULL END) AS invested
       FROM real_estate_components c JOIN household_assets a ON a.asset_id=c.component_asset_id
       WHERE a.lifecycle_status='active'`).first(),
-   db.prepare(`SELECT COUNT(*) AS records FROM household_assets WHERE lifecycle_status='active' AND module='other'`).first()
+   db.prepare(`SELECT COUNT(*) AS records FROM household_assets WHERE lifecycle_status='active' AND module='other'`).first(),
+   db.prepare(`SELECT COUNT(*) AS records,
+      SUM(CASE WHEN investment_type='fixed_deposit' THEN current_balance ELSE current_fund_value END) AS current_value,
+      SUM(CASE WHEN investment_type='ulip' THEN invested_amount ELSE NULL END) AS invested,
+      MAX(valuation_as_of) AS valuation_date
+      FROM other_investment_assets WHERE lifecycle_status='active'`).first()
   ]);
   const jewelleryComplete=Number(jewellery?.records||0)===Number(jewellery?.valued_records||0);
   const modules=[
@@ -106,8 +111,10 @@ export async function onRequestGet({env,data}) {
     !jewelleryComplete?"pending":"indicative_live_inventory"),
    moduleRow("property","Real Estate","/real-estate.html","Property acquisition cost and operating expenses.",Number(properties?.records||0),
     properties?.invested==null?null:Number(properties.invested),properties?.current_value==null||Number(properties.valued_records||0)!==Number(properties.records||0)?null:Number(properties.current_value),properties?.valuation_date,Number(properties?.temporary_estimate_records||0)>0?"temporary_owner_estimate":properties?.current_value==null?"pending":"available"),
-   unknown("Deposits & Cash",null,"Bank balances and fixed deposits."),
-   unknown("Other Investments",null,"Funds, bonds and other financial instruments."),
+   moduleRow("other-investments","Deposits & Other Investments","/other-investments.html","ICICI Flexi fixed deposits and HDFC SL CREST ULIP.",Number(otherInvestments?.records||0),
+    otherInvestments?.invested==null?null:Number(otherInvestments.invested),
+    otherInvestments?.current_value==null?null:Number(otherInvestments.current_value),
+    otherInvestments?.valuation_date,"owner_recorded"),
    moduleRow("other-assets","Other Assets",null,"Vehicles, appliances, furniture and other assets.",Number((other?.records||0)+ (components?.records||0)),
     components?.invested==null?null:Number(components.invested),null,null,"pending")
   ];

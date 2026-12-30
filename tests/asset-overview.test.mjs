@@ -4,7 +4,7 @@ import { onRequestGet } from "../functions/api/assets/overview.js";
 const request=()=>new Request("https://trading.vtrrk.in/api/assets/overview",{headers:{Origin:"https://trading.vtrrk.in","Sec-Fetch-Site":"same-origin"}});
 const data={identity:{email:"owner@example.test"}};
 function dbWith(rows){
- const values=[rows.portfolio,rows.jewellery,rows.properties,rows.components,rows.other];
+ const values=[rows.portfolio,rows.jewellery,rows.properties,rows.components,rows.other,rows.otherInvestments];
  let index=0;
  return {prepare(){const value=values[index++];return{first:async()=>value};}};
 }
@@ -17,7 +17,7 @@ test("asset overview excludes unknown module valuations and preserves nulls",asy
   portfolio:{records:3,invested:100,current_value:120,valuation_date:"2026-12-29"},
   jewellery:{records:48,invested:200,current_value:null,valuation_date:null},
   properties:{records:1,invested:9830415,current_value:10000000,valued_records:1,temporary_estimate_records:1,valuation_date:null},
-  components:{records:0,invested:null},other:{records:0}
+  components:{records:0,invested:null},other:{records:0},otherInvestments:{records:0,current_value:null,invested:null}
  })};
  const response=await onRequestGet({request:request(),env,data});
  const body=await response.json();
@@ -25,7 +25,7 @@ test("asset overview excludes unknown module valuations and preserves nulls",asy
  assert.equal(body.totals.currentValue,10000120);
  assert.equal(body.totals.invested,9830715);
  assert.equal(body.totals.valuedModuleCount,2);
- assert.equal(body.totals.pendingModuleCount,4);
+ assert.equal(body.totals.pendingModuleCount,3);
  assert.equal(body.modules.find(x=>x.key==="jewellery").currentValue,null);
  assert.equal(body.modules.find(x=>x.key==="property").currentValue,10000000);
  assert.equal(body.modules.find(x=>x.key==="property").valuationStatus,"temporary_owner_estimate");
@@ -42,7 +42,7 @@ test("asset overview withholds partial jewellery totals until every active item 
  assert.equal(body.modules.find(x=>x.key==="jewellery").currentValue,null);
 });
 test("asset overview returns null totals when no current valuations exist",async()=>{
- const env={TRADING_DB:dbWith({portfolio:{records:0},jewellery:{records:0},properties:{records:0},components:{records:0},other:{records:0}})};
+ const env={TRADING_DB:dbWith({portfolio:{records:0},jewellery:{records:0},properties:{records:0},components:{records:0},other:{records:0},otherInvestments:{records:0,current_value:null,invested:null}})};
  const body=await (await onRequestGet({request:request(),env,data})).json();
  assert.equal(body.totals.currentValue,null);
  assert.equal(body.totals.pnl,null);
@@ -52,7 +52,7 @@ test("jewellery overview computes live values from active inventory and latest m
  const env={TRADING_DB:{prepare(query){sql.push(query);const idx=sql.length;const values=[
   {records:0,invested:null,current_value:null},
   {records:48,valued_records:48,invested:3663799.808586,current_value:5079404.2363,valuation_date:"2026-12-30"},
-  {records:0},{records:0,invested:null},{records:0}
+  {records:0},{records:0,invested:null},{records:0},{records:0,current_value:null,invested:null}
  ];return{first:async()=>values[idx-1]};}}};
  const body=await (await onRequestGet({request:request(),env,data})).json();
  const jewellery=body.modules.find(x=>x.key==="jewellery");
