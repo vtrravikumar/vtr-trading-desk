@@ -1,7 +1,7 @@
 const RATE_DATE = "2026-12-29";
 function json(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store"}});}
 function round2(n){return Math.round((n+Number.EPSILON)*100)/100;}
-function validDate(s){return /^\\d{4}-\\d{2}-\\d{2}$/.test(s||"") && !Number.isNaN(Date.parse(s+"T00:00:00Z"));}
+function validDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||"") && !Number.isNaN(Date.parse(s+"T00:00:00Z"));}
 function purityFactor(row){
   if(row.subtype==="gold"){
     const k=Number(row.metal_karat);
