@@ -452,7 +452,7 @@ export async function onRequestPost({request,env,data}) {
       const property=await db.prepare("SELECT p.property_asset_id FROM real_estate_properties p JOIN household_assets a ON a.asset_id=p.property_asset_id WHERE p.property_asset_id=? AND a.lifecycle_status='active'").bind(propertyAssetId).first();
       if(!property) return fail("property_not_found",404);
       if(hasSource) {
-        const existing=await db.prepare("SELECT expense_id,review_status FROM real_estate_expenses WHERE property_asset_id=? AND source_sheet=? AND source_row_number=? AND source_mapping_version=?")
+        const existing=await db.prepare("SELECT e.expense_id,e.review_status FROM real_estate_expenses e WHERE e.property_asset_id=? AND e.source_sheet=? AND e.source_row_number=? AND e.source_mapping_version=? AND NOT EXISTS (SELECT 1 FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='superseded') ORDER BY e.created_at DESC LIMIT 1")
           .bind(propertyAssetId,sourceSheet,sourceRowNumber,sourceMappingVersion).first();
         if(existing) return json({status:"already_imported",expenseId:existing.expense_id,reviewStatus:existing.review_status||"needs_review"},200);
       }
