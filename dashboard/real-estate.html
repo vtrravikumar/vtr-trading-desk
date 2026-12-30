@@ -165,8 +165,8 @@ $("evidence-upload").addEventListener("click",async()=>{
 });
 
 load().catch(()=>{$("property-count").textContent="Unavailable";$("properties").textContent="Sign in through Cloudflare Access and reload."; $("expenses").innerHTML='<tr><td colspan="7">Real-estate data unavailable. No sensitive information is displayed.</td></tr>';});
-</script></body></html
-$("review-corrected-electricity").addEventListener("click",async()=>{
+
+
  const b=$("review-corrected-electricity");
  if(!confirm("Accept the 28 corrected Ozone Greens electricity invoice dates as reviewed? This will add review and audit events; it will not change amounts, payment statuses or original records."))return;
  b.disabled=true;$("electricity-date-message").textContent="Recording review decisions…";
@@ -178,4 +178,6 @@ $("review-corrected-electricity").addEventListener("click",async()=>{
  }catch(err){$("electricity-date-message").textContent="Unable to complete review: "+err.message;}
  finally{b.disabled=false;}
 });
->
+</script>
+</body>
+</html>
