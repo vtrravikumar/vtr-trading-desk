@@ -28,3 +28,15 @@ test("Jewellery and Real Estate module navigation links are unique and cross-lin
     assert.match(nav, new RegExp('class="active" href="' + activeHref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '"'));
   }
 });
+
+test("Jewellery shared evidence manager is visible and distinguishes linked items by weight and purity", async () => {
+  const html = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
+  const section = html.match(/<section class="section card" aria-label="Shared evidence documents"([^>]*)>/)?.[0] || "";
+  assert.ok(section, "shared evidence section should exist");
+  assert.doesNotMatch(section, /\shidden(?:\s|>)/, "shared evidence section must be visible");
+  assert.match(html, /Link this document to items \(select multiple\)/);
+  assert.match(html, /function evidenceItemLabel\(x\)/);
+  assert.match(html, /recordedWeightG/);
+  assert.match(html, /purity unknown/);
+  assert.match(html, /Upload bill and link/);
+});
