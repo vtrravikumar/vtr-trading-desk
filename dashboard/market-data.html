@@ -28,6 +28,12 @@
 <div id="upstoxBackfillResults" class="table-wrap hidden"><table><thead><tr><th>Instrument</th><th>Asset class</th><th>Status</th><th class="right">Candles</th><th class="right">Stored in range</th></tr></thead><tbody id="upstoxBackfillRows"></tbody></table></div>
 <p class="muted">This is a resumable-by-retry operation: if interrupted, run it again. Content fingerprints prevent duplicate candle rows. Unsupported instruments are reported individually and do not block the rest.</p>
 </section>
+<section class="card" id="upstoxScheduleHealth">
+<div class="row"><h2>Upstox · Scheduled ingestion health</h2><button id="refreshUpstoxRuns" type="button">Refresh history</button></div>
+<p class="muted">Latest scheduled runs, instrument coverage and candle insert counts. Scheduled ingestion is operated by a separate Cloudflare Worker.</p>
+<div id="upstoxScheduleStatus" class="muted" role="status" aria-live="polite">Loading ingestion history…</div>
+<div class="table-wrap hidden" id="upstoxScheduleTableWrap"><table><thead><tr><th>Scheduled (UTC)</th><th>Status</th><th>Instruments</th><th class="right">Candles returned</th><th class="right">Inserted</th><th>Failures</th></tr></thead><tbody id="upstoxScheduleRows"></tbody></table></div>
+</section>
 <section class="card"><h2>1. Download the NSE CM final Bhavcopy</h2><p class="muted">Choose the trading session date. The direct NSE archive link below is generated for that date. For weekends or market holidays, select the most recent completed trading session.</p>
 <label>Trading session date<input id="downloadDate" type="date" style="width:min(100%,240px)"></label>
 <p><a id="downloadLink" href="https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261223_F_0000.csv.zip" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700">Download NSE CM final Bhavcopy ZIP ↗</a></p>
@@ -48,6 +54,24 @@
 </div>
 <p class="notice">Preview reconciliation never writes to the database. After reviewing every matched holding, the owner-confirmed save records those portfolio prices and the full unique NSE EQ market for this session in the current environment database. Non-EQ instruments and duplicate-ISIN market rows are excluded from the market-wide ticker.</p></section>
 </main><script>
+async function refreshUpstoxRuns(){
+ const status=document.getElementById('upstoxScheduleStatus'),wrap=document.getElementById('upstoxScheduleTableWrap'),rows=document.getElementById('upstoxScheduleRows');
+ status.textContent='Loading latest scheduled runs…';wrap.classList.add('hidden');rows.innerHTML='';
+ try{
+  const response=await fetch('/api/market-data/ingestion-runs',{cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}});
+  const body=await response.json();if(!response.ok)throw new Error(body.error||('HTTP '+response.status));
+  if(!Array.isArray(body.runs)||!body.runs.length){status.textContent='No scheduled ingestion runs recorded yet.';return;}
+  for(const run of body.runs){
+   const tr=document.createElement('tr');
+   const values=[run.scheduled_at,run.run_status,Number(run.instruments_succeeded)+' success / '+Number(run.instruments_empty)+' empty / '+Number(run.instruments_failed)+' failed of '+Number(run.instruments_total),String(run.candles_returned),String(run.candles_inserted),run.error_summary||'—'];
+   values.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===3||index===4)td.className='right';tr.appendChild(td);});
+   rows.appendChild(tr);
+  }
+  status.textContent='Showing '+body.runs.length+' most recent runs.';wrap.classList.remove('hidden');
+ }catch(error){status.textContent='Unable to load ingestion history: '+error.message;}
+}
+document.getElementById('refreshUpstoxRuns').addEventListener('click',refreshUpstoxRuns);
+refreshUpstoxRuns();
 const file=document.getElementById('csv'),filename=document.getElementById('sourceFilename'),button=document.getElementById('preview');
 const downloadDate=document.getElementById('downloadDate'),downloadLink=document.getElementById('downloadLink');
 const today=new Date();downloadDate.value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
