@@ -212,6 +212,30 @@ export async function onRequestPost({request,env,data}) {
       return json({status:"created",componentAssetId,reviewStatus:"needs_review"},201);
     } catch { return fail("real_estate_component_create_failed",503); }
   }
+  if(body.action==="accept_corrected_electricity_dates") {
+    try {
+      const rows=await db.prepare(`SELECT e.expense_id
+        FROM real_estate_expenses e
+        WHERE e.source_sheet='Electricity' AND e.source_mapping_version='ozone-workbook-v1'
+          AND e.supersedes_expense_id IS NOT NULL
+          AND EXISTS (SELECT 1 FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='corrected')
+          AND NOT EXISTS (SELECT 1 FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='superseded')
+        ORDER BY e.source_row_number`).all();
+      const targets=rows.results||[];
+      if(targets.length!==28) return fail("corrected_electricity_review_count_mismatch",409);
+      const now=new Date().toISOString();
+      const statements=[];
+      for(const row of targets) {
+        const eventId=id();
+        statements.push(
+          db.prepare("INSERT INTO real_estate_expense_events(expense_event_id,expense_id,event_type,review_status,created_at) VALUES (?,?,'reviewed','accepted',?)").bind(eventId,row.expense_id,now),
+          db.prepare("INSERT INTO asset_audit_events(audit_event_id,actor_code,action_code,entity_type,entity_id,result_code,occurred_at,metadata_json) VALUES (?,'owner','real_estate_expense_reviewed','real_estate_expense',?,'success',?,?)").bind(id(),row.expense_id,now,JSON.stringify({reviewStatus:"accepted",batch:"ozone-electricity-date-corrections-v1",eventId}))
+        );
+      }
+      await db.batch(statements);
+      return json({status:"review_recorded",reviewStatus:"accepted",corrected:targets.length});
+    } catch { return fail("corrected_electricity_review_failed",503); }
+  }
   if(body.action==="set_review_status") {
     const {entityType,entityId,reviewStatus}=body;
     const reviewStatuses=new Set(["needs_review","accepted","rejected"]);
