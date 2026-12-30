@@ -16,18 +16,19 @@ test("asset overview excludes unknown module valuations and preserves nulls",asy
  const env={TRADING_DB:dbWith({
   portfolio:{records:3,invested:100,current_value:120,valuation_date:"2026-12-29"},
   jewellery:{records:48,invested:200,current_value:null,valuation_date:null},
-  properties:{records:1,invested:9830415,latest_acquisition_date:null},
+  properties:{records:1,invested:9830415,current_value:10000000,valued_records:1,temporary_estimate_records:1,valuation_date:null},
   components:{records:0,invested:null},other:{records:0}
  })};
  const response=await onRequestGet({request:request(),env,data});
  const body=await response.json();
  assert.equal(response.status,200);
- assert.equal(body.totals.currentValue,120);
+ assert.equal(body.totals.currentValue,10000120);
  assert.equal(body.totals.invested,9830715);
- assert.equal(body.totals.valuedModuleCount,1);
- assert.equal(body.totals.pendingModuleCount,5);
+ assert.equal(body.totals.valuedModuleCount,2);
+ assert.equal(body.totals.pendingModuleCount,4);
  assert.equal(body.modules.find(x=>x.key==="jewellery").currentValue,null);
- assert.equal(body.modules.find(x=>x.key==="property").currentValue,null);
+ assert.equal(body.modules.find(x=>x.key==="property").currentValue,10000000);
+ assert.equal(body.modules.find(x=>x.key==="property").valuationStatus,"temporary_owner_estimate");
  assert.equal(body.totals.pnl,null);
  assert.equal(body.totals.pnlCoverageComplete,false);
 });
