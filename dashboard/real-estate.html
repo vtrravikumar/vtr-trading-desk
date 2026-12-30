@@ -46,7 +46,7 @@
 </div><div class="actions" style="margin-top:12px"><button class="primary" id="expense-submit" type="submit">Save expense</button><button id="cancel-expense-correction" type="button" hidden>Cancel correction</button><span class="muted">Saved as needs review. Corrections retain the original record.</span></div></form><div id="expense-message" class="muted" aria-live="polite"></div>
 </div></section>
 <section class="section card"><div class="head"><h2>Properties</h2><span class="status" id="property-count">Loading</span></div><div id="properties" class="grid"><p class="muted">Loading property records…</p></div></section>
-<section class="section card"><div class="head"><h2>Expense history</h2><span class="muted">Latest 500 records</span></div><div class="actions" style="margin:10px 0"><button id="correct-electricity-dates" type="button">Apply approved electricity date corrections</button><span id="electricity-date-message" class="muted" aria-live="polite">28 source-verified date corrections; row 22 remains blank.</span></div><div class="tablewrap"><table><thead><tr><th>Property</th><th>Category / period</th><th>Invoice date</th><th class="right">Amount</th><th>Payment</th><th>Meter / usage</th><th>Review</th></tr></thead><tbody id="expenses"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></section>
+<section class="section card"><div class="head"><h2>Expense history</h2><span class="muted">Latest 500 records</span></div><div class="actions" style="margin:10px 0"><button id="correct-electricity-dates" type="button">Apply approved electricity date corrections</button><button id="review-corrected-electricity" type="button">Mark 28 corrected dates reviewed</button><span id="electricity-date-message" class="muted" aria-live="polite">28 source-verified date corrections; row 22 remains blank.</span></div><div class="tablewrap"><table><thead><tr><th>Property</th><th>Category / period</th><th>Invoice date</th><th class="right">Amount</th><th>Payment</th><th>Meter / usage</th><th>Review</th></tr></thead><tbody id="expenses"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></section>
 <section class="section card"><div class="head"><h2>Property bills &amp; documents</h2><span class="muted">Private · encrypted</span></div>
 <div class="fieldgrid"><label class="field">Property<select id="evidence-property"><option value="">Select property</option></select></label>
 <label class="field">Document type<select id="evidence-type"><option value="invoice">Invoice / bill</option><option value="other">Other</option></select></label>
@@ -165,4 +165,17 @@ $("evidence-upload").addEventListener("click",async()=>{
 });
 
 load().catch(()=>{$("property-count").textContent="Unavailable";$("properties").textContent="Sign in through Cloudflare Access and reload."; $("expenses").innerHTML='<tr><td colspan="7">Real-estate data unavailable. No sensitive information is displayed.</td></tr>';});
-</script></body></html>
+</script></body></html
+$("review-corrected-electricity").addEventListener("click",async()=>{
+ const b=$("review-corrected-electricity");
+ if(!confirm("Accept the 28 corrected Ozone Greens electricity invoice dates as reviewed? This will add review and audit events; it will not change amounts, payment statuses or original records."))return;
+ b.disabled=true;$("electricity-date-message").textContent="Recording review decisions…";
+ try{
+  const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"accept_corrected_electricity_dates"})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Review update failed");
+  $("electricity-date-message").textContent=d.status==="review_recorded"?"Review complete: "+d.corrected+" corrected electricity records accepted.": "Review status: "+d.status;
+  await load();
+ }catch(err){$("electricity-date-message").textContent="Unable to complete review: "+err.message;}
+ finally{b.disabled=false;}
+});
+>
