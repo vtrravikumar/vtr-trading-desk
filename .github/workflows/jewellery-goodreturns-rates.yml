@@ -1,0 +1,32 @@
+name: Jewellery Goodreturns Daily Rates
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch public Chennai rates
+        run: |
+          curl --fail --location --silent --show-error "https://www.goodreturns.in/gold-rates/chennai/html" -o /tmp/gold.html
+          curl --fail --location --silent --show-error "https://www.goodreturns.in/silver-rates/chennai-html" -o /tmp/silver.html
+      - name: Parse and validate rates
+        run: python scripts/ingest_goodreturns_rates.py /tmp/gold.html /tmp/silver.html /tmp/rates.json
+      - name: Submit rates to Asset Desk
+        env:
+          INGEST_URL: ${{ secrets.JEWELLERY_RATE_INGEST_URL }}
+          INGEST_SECRET: ${{ secrets.JEWELLERY_RATE_INGEST_SECRET }}
+        run: |
+          test -n "$INGEST_URL" || (echo "Missing JEWELLERY_RATE_INGEST_URL secret" && exit 1)
+          test -n "$INGEST_SECRET" || (echo "Missing JEWELLERY_RATE_INGEST_SECRET secret" && exit 1)
+          curl --fail --silent --show-error -X POST "$INGEST_URL" \
+            -H "Authorization: Bearer $INGEST_SECRET" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/rates.json
