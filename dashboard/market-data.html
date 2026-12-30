@@ -11,6 +11,13 @@
 <body><main class="shell">
 <header class="row"><div><h1>Market Data · NSE EOD</h1><div class="muted">Owner-only · Exact ISIN reconciliation · Official NSE final Bhavcopy</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
 <div id="environmentNotice" class="notice">This tool validates a manually downloaded NSE CM final UDiFF Bhavcopy against the latest portfolio snapshot. Saving requires exact ISIN reconciliation and explicit owner confirmation. No automatic market feed is activated.</div>
+<section class="card" id="upstoxPortfolioPerformance">
+<div class="row"><h2>Upstox · Portfolio historical performance</h2><span class="tag good">Read-only analytics</span></div>
+<p class="muted">Price-only historical returns and close-to-close drawdown for current holdings. These are not realised or unrealised portfolio P&amp;L.</p>
+<div id="portfolioPerformanceStatus" class="muted" role="status" aria-live="polite">Loading holding analytics…</div>
+<div class="table-wrap hidden" id="portfolioPerformanceTableWrap"><table style="min-width:980px"><thead><tr><th>Holding</th><th class="right">Latest close</th><th class="right">1M</th><th class="right">3M</th><th class="right">6M</th><th class="right">1Y</th><th class="right">3Y</th><th class="right">5Y</th><th class="right">Max drawdown</th><th>Coverage</th></tr></thead><tbody id="portfolioPerformanceRows"></tbody></table></div>
+<p class="muted">Returns use the first available close on or after each period cutoff. Maximum drawdown is close-to-close peak-to-trough. Dividends, corporate actions and historical quantity changes are excluded.</p>
+</section>
 <section class="card" id="upstoxCandleExplorer">
 <div class="row"><h2>Upstox · Historical candle explorer</h2><span class="tag good">Stored history · Read-only</span></div>
 <p class="muted">Explore the five-year Upstox daily OHLCV history already stored for your portfolio. This view reads Production D1 only; it does not call Upstox or change any prices.</p>
@@ -143,6 +150,28 @@ document.getElementById('upstoxHistoryPresets').addEventListener('click',event=>
   setHistoryRange('5y');await loadHistory();
  }catch(error){historyStatus.textContent='Unable to load portfolio instruments: '+error.message;}
 })();
+async function loadPortfolioPerformance(){
+ const status=document.getElementById('portfolioPerformanceStatus'),wrap=document.getElementById('portfolioPerformanceTableWrap'),tbody=document.getElementById('portfolioPerformanceRows');
+ status.textContent='Loading read-only holding analytics…';wrap.classList.add('hidden');tbody.replaceChildren();
+ const money=n=>n==null?'—':'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+ const percent=n=>n==null?'—':(n>=0?'+':'')+Number(n).toFixed(2)+'%';
+ try{
+  const response=await fetch('/api/market-data/portfolio-performance',{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
+  const body=await response.json();if(!response.ok)throw new Error(body.error||('HTTP '+response.status));
+  for(const position of body.positions||[]){
+   const tr=document.createElement('tr'),history=position.history;
+   const cells=[position.symbol||position.instrumentName||position.isin,
+    history?money(history.latestClose):'—',
+    ...(history?['1m','3m','6m','1y','3y','5y'].map(k=>percent(history.returns[k])):['—','—','—','—','—','—']),
+    history?percent(history.maxDrawdownPercent):'—',
+    position.coverage.count+' candles · '+(position.coverage.lastDate||'no history')];
+   cells.forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index>0&&index<9)td.className='right';if(index>=2&&index<=7&&history){const key=['1m','3m','6m','1y','3y','5y'][index-2],v=history.returns[key];if(v!=null)td.style.color=v>=0?'var(--green)':'var(--red)';}tr.appendChild(td);});
+   tbody.appendChild(tr);
+  }
+  status.textContent='Loaded '+(body.count||0)+' current holdings. Source: stored Upstox daily candles. '+body.basis+'.';wrap.classList.remove('hidden');
+ }catch(error){status.textContent='Unable to load portfolio performance: '+error.message;}
+}
+loadPortfolioPerformance();
 async function refreshUpstoxRuns(){
  const status=document.getElementById('upstoxScheduleStatus'),wrap=document.getElementById('upstoxScheduleTableWrap'),rows=document.getElementById('upstoxScheduleRows');
  status.textContent='Loading latest scheduled runs…';wrap.classList.add('hidden');rows.innerHTML='';
