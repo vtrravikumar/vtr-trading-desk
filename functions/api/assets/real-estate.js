@@ -277,6 +277,54 @@ export async function onRequestPost({request,env,data}) {
       return json({status:"updated",expenseId,paymentStatus,effectiveDate});
     } catch { return fail("real_estate_payment_status_update_failed",503); }
   }
+  if(body.action==="correct_ozone_electricity_dates") {
+    // Explicitly approved correction of DD/MM/YYYY values imported as MM/DD/YYYY.
+    // Preflight every row before any write; corrections use the normal supersession/audit path.
+    const corrections=[
+      [4,"2020-03-11","2020-11-03"],[5,"2021-06-01","2021-01-06"],[6,"2021-04-03","2021-03-04"],
+      [8,"2021-06-07","2021-07-06"],[9,"2021-02-09","2021-09-02"],[11,"2022-10-01","2022-01-10"],
+      [12,"2022-09-03","2022-03-09"],[13,"2022-07-05","2022-05-07"],[14,"2022-06-07","2022-07-06"],
+      [15,"2022-06-07","2022-07-06"],[16,"2022-06-09","2022-09-06"],[17,"2023-02-01","2023-01-02"],
+      [19,"2023-06-05","2023-05-06"],[20,"2023-04-07","2023-07-04"],[21,"2023-05-09","2023-09-05"],
+      [24,"2024-12-03","2024-03-12"],[26,"2024-10-07","2024-07-10"],[27,"2024-11-09","2024-09-11"],
+      [28,"2024-06-11","2024-11-06"],[31,"2025-06-05","2025-05-06"],[32,"2025-04-07","2025-07-04"],
+      [33,"2025-03-09","2025-09-03"],[34,"2025-03-11","2025-11-03"],[35,"2026-02-01","2026-01-02"],
+      [36,null,"2026-03-03"],[38,"2026-12-05","2026-05-12"],[39,"2026-07-09","2026-09-07"],
+      [40,"2026-03-11","2026-11-03"]
+    ];
+    try {
+      const prepared=[];
+      let propertyAssetId=null;
+      for(const [sourceRowNumber,expectedDate,correctedDate] of corrections) {
+        const row=await db.prepare(`SELECT e.expense_id,e.property_asset_id,e.invoice_date,e.expense_category,e.currency,e.source_mapping_version
+          FROM real_estate_expenses e
+          WHERE e.source_sheet='Electricity' AND e.source_row_number=? AND e.source_mapping_version='ozone-workbook-v1'
+            AND NOT EXISTS (SELECT 1 FROM real_estate_expense_events ev WHERE ev.expense_id=e.expense_id AND ev.event_type='superseded')
+          ORDER BY e.created_at DESC LIMIT 1`).bind(sourceRowNumber).first();
+        if(!row) return fail("electricity_date_source_row_missing",409);
+        if(row.expense_category!=="electricity"||row.currency!=="INR"||row.source_mapping_version!=="ozone-workbook-v1")
+          return fail("electricity_date_source_row_mismatch",409);
+        if(propertyAssetId&&propertyAssetId!==row.property_asset_id) return fail("electricity_date_property_mismatch",409);
+        propertyAssetId=row.property_asset_id;
+        if(row.invoice_date!==expectedDate&&row.invoice_date!==correctedDate)
+          return fail("electricity_date_unexpected_existing_value",409);
+        prepared.push({sourceRowNumber,expenseId:row.expense_id,currentDate:row.invoice_date,correctedDate,
+          alreadyCorrect:row.invoice_date===correctedDate});
+      }
+      const results=[];
+      for(const item of prepared) {
+        if(item.alreadyCorrect) {results.push({...item,status:"already_correct"});continue;}
+        const payload={action:"correct_expense",expenseId:item.expenseId,invoiceDate:item.correctedDate};
+        const response=await onRequestPost({request:new Request(request.url,{method:"POST",headers:request.headers,body:JSON.stringify(payload)}),env,data});
+        const result=await response.json();
+        if(!response.ok) return json({status:"partial_or_failed",processed:results.length,failedSourceRow:item.sourceRowNumber,error:result.error||"date_correction_failed",results},response.status);
+        results.push({...item,status:"corrected",replacementExpenseId:result.expenseId});
+      }
+      return json({status:"complete",version:"ozone-electricity-date-correction-v1",targetCount:corrections.length,
+        corrected:results.filter(x=>x.status==="corrected").length,alreadyCorrect:results.filter(x=>x.status==="already_correct").length,
+        results});
+    } catch { return fail("electricity_date_batch_correction_failed",503); }
+  }
   if(body.action==="correct_expense") {
     const {expenseId}=body;
     if(typeof expenseId!=="string"||!expenseId||expenseId.length>80) return fail("invalid_expense_id",400);
