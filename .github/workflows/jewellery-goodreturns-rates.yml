@@ -16,7 +16,7 @@ jobs:
       - name: Fetch public Chennai rates
         run: |
           curl --fail --location --silent --show-error "https://www.goodreturns.in/gold-rates/chennai/html" -o /tmp/gold.html
-          curl --fail --location --silent --show-error "https://www.goodreturns.in/silver-rates/chennai-html" -o /tmp/silver.html
+          curl --fail --location --silent --show-error "https://www.goodreturns.in/silver-rates/chennai.html" -o /tmp/silver.html
       - name: Parse and validate rates
         run: python scripts/ingest_goodreturns_rates.py /tmp/gold.html /tmp/silver.html /tmp/rates.json
       - name: Submit rates to Asset Desk
