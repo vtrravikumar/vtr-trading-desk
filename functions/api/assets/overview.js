@@ -12,18 +12,24 @@ export async function onRequestGet({env,data}) {
  try {
   const db=env.TRADING_DB;
   const [portfolio,jewellery,properties,components,other]=await Promise.all([
-   db.prepare(`SELECT COUNT(*) AS records,
-      SUM(CASE WHEN p.valuation_status='valued' THEN p.market_value ELSE NULL END) AS current_value,
-      SUM(CASE WHEN c.estimated_invested_value IS NOT NULL THEN c.estimated_invested_value ELSE NULL END) AS invested,
-      MAX(v.valuation_date) AS valuation_date
-    FROM portfolio_positions p
-    LEFT JOIN portfolio_cost_basis_observations c ON c.observation_id=(
-      SELECT c2.observation_id FROM portfolio_cost_basis_observations c2
-      JOIN portfolio_source_artifacts a ON a.artifact_id=c2.artifact_id
-      WHERE c2.position_id=p.position_id AND c2.snapshot_id=p.snapshot_id
-      ORDER BY a.ingested_at DESC,c2.created_at DESC LIMIT 1)
-    LEFT JOIN portfolio_valuations v ON v.import_id=(SELECT import_id FROM portfolio_imports ORDER BY imported_at DESC LIMIT 1)
-    WHERE p.snapshot_id=(SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1) AND p.quantity>0`).first(),
+   db.prepare(`SELECT
+      (SELECT COUNT(*) FROM portfolio_positions p
+       WHERE p.snapshot_id=(SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1)
+         AND p.quantity>0) AS records,
+      (SELECT SUM(c.estimated_invested_value) FROM portfolio_positions p
+       LEFT JOIN portfolio_cost_basis_observations c ON c.observation_id=(
+        SELECT c2.observation_id FROM portfolio_cost_basis_observations c2
+        JOIN portfolio_source_artifacts a ON a.artifact_id=c2.artifact_id
+        WHERE c2.position_id=p.position_id AND c2.snapshot_id=p.snapshot_id
+        ORDER BY a.ingested_at DESC,c2.created_at DESC LIMIT 1)
+       WHERE p.snapshot_id=(SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1)
+         AND p.quantity>0) AS invested,
+      (SELECT v.total_market_value FROM portfolio_valuations v
+       WHERE v.completeness_status='complete'
+       ORDER BY v.valuation_date DESC,v.calculated_at DESC LIMIT 1) AS current_value,
+      (SELECT v.valuation_date FROM portfolio_valuations v
+       WHERE v.completeness_status='complete'
+       ORDER BY v.valuation_date DESC,v.calculated_at DESC LIMIT 1) AS valuation_date`).first(),
    db.prepare(`SELECT COUNT(*) AS records,
       SUM(j.historical_inr_equivalent) AS invested,
       SUM((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
@@ -65,10 +71,12 @@ export async function onRequestGet({env,data}) {
   const investedTotal=investedRows.reduce((s,x)=>s+x.invested,0);
   const matched=modules.filter(x=>x.currentValue!=null&&x.invested!=null);
   const matchedInvested=matched.reduce((s,x)=>s+x.invested,0);
-  const pnl=matched.length?matched.reduce((s,x)=>s+x.currentValue-x.invested,0):null;
+  const pnlComplete=modules.every(x=>x.invested==null||x.currentValue!=null);
+  const pnl=pnlComplete&&matched.length?matched.reduce((s,x)=>s+x.currentValue-x.invested,0):null;
   return json({status:"available",currency:"INR",generatedAt:new Date().toISOString(),modules,
     totals:{currentValue:available.length?currentTotal:null,invested:investedRows.length?investedTotal:null,
       pnl,pnlPercent:matchedInvested>0&&pnl!=null?pnl/matchedInvested*100:null,
+      pnlCoverageComplete:pnlComplete,
       valuedModuleCount:available.length,pendingModuleCount:modules.length-available.length,
       moduleCount:modules.length,recordCount:modules.reduce((s,x)=>s+x.recordCount,0)},
     policy:{unknownExcluded:true,onlyCurrentValuationsIncluded:true,investedIsHistoricalCost:"where recorded and INR-convertible",pnl:"shown only when both invested and current values are available"}});
