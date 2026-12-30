@@ -32,8 +32,8 @@ I have reviewed the counts and reconciliation exceptions and approve importing t
 <div class="toolbar" style="margin-top:12px"><button id="commit-workbook" type="button" disabled>Import to Production</button></div>
 </section></details>
 <section class="section card" aria-label="Daily metal valuation preview">
-<div class="head"><h2>Daily metal valuation</h2><span class="pill">Previous trading day · indicative</span></div>
-<p class="muted">Chennai reference rates for 29 Dec 2026. Physical gross weights are shown as indicative estimates; diamond-set jewellery is excluded until its gold net weight is known. Nothing here changes acquisition cost or marks values accepted.</p>
+<div class="head"><h2>Daily metal valuation</h2><span class="pill" id="metal-rate-date">Latest available rate · indicative</span><button type="button" id="refresh-metal-valuation">Reload latest rates</button></div>
+<p class="muted">Latest registered Chennai reference rates. Physical gross weights are shown as indicative estimates; diamond-set jewellery is excluded until its gold net weight is known. Nothing here changes acquisition cost or marks values accepted.</p>
 <div class="grid" id="metal-rates" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px"><div class="card"><div class="label">24K gold</div><div class="value">Loading…</div></div><div class="card"><div class="label">22K gold</div><div class="value">Loading…</div></div><div class="card"><div class="label">Silver 999</div><div class="value">Loading…</div></div></div>
 <div class="grid" id="metal-summary" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px"><div class="card"><div class="label">Gold estimate</div><div class="value">—</div></div><div class="card"><div class="label">Silver estimate</div><div class="value">—</div></div><div class="card"><div class="label">Known metal estimate</div><div class="value">—</div></div></div>
 <div class="table-wrap" style="margin-top:12px"><table style="min-width:760px"><thead><tr><th>Item</th><th>Purity</th><th class="right">Weight used</th><th class="right">Rate / g</th><th class="right">Indicative value</th><th>Basis / status</th></tr></thead><tbody id="metal-valuation-items"><tr><td colspan="6" class="empty">Loading valuation preview…</td></tr></tbody></table></div>
@@ -151,11 +151,13 @@ document.getElementById("evidence-upload").addEventListener("click",async()=>{
 async function loadMetalValuation(){
  const body=document.getElementById("metal-valuation-items");
  try{
-  const response=await fetch("/api/assets/jewellery/valuation?date=2026-12-29",{credentials:"same-origin",headers:{Accept:"application/json"}});
+  const response=await fetch("/api/assets/jewellery/valuation",{credentials:"same-origin",headers:{Accept:"application/json"}});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Valuation preview unavailable");
   const rates=new Map((data.rates||[]).map(x=>[x.metal_code,x]));
   const fmtRate=(code)=>{const r=rates.get(code);return r?money(r.rate_per_gram,"INR")+"/g":"Unavailable";};
-  document.getElementById("metal-rates").innerHTML=[["24K gold","gold_24k"],["22K gold","gold_22k"],["Silver 999","silver_999"]].map(([label,code])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(fmtRate(code))+'</div><div class="sub">29 Dec 2026 · INR per gram</div></div>').join("");
+  const rateDate=data.rateDate||"Unknown date";
+  document.getElementById("metal-rate-date").textContent=rateDate+" · latest registered";
+  document.getElementById("metal-rates").innerHTML=[["24K gold","gold_24k"],["22K gold","gold_22k"],["Silver 999","silver_999"]].map(([label,code])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(fmtRate(code))+'</div><div class="sub">'+esc(rateDate)+' · INR per gram</div></div>').join("");
   const s=data.summary||{};
   document.getElementById("metal-summary").innerHTML=[["Gold estimate",s.gold],["Silver estimate",s.silver],["Known metal estimate",s.total]].map(([label,value])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(money(value,"INR"))+'</div><div class="sub">Indicative · not yet accepted</div></div>').join("");
   const labels=new Map(allItems.map(x=>[x.id,x]));
@@ -173,5 +175,6 @@ async function loadMetalValuation(){
 }
 const originalJewelleryLoad=load;
 load=async function(){await originalJewelleryLoad();refreshEvidenceAssetChoices();await loadEvidence();await loadMetalValuation();};
+document.getElementById("refresh-metal-valuation").addEventListener("click",loadMetalValuation);
 load();
 </script></body></html>
