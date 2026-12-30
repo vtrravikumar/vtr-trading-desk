@@ -1,4 +1,3 @@
-const RATE_DATE = "2026-12-29";
 function json(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store"}});}
 function round2(n){return Math.round((n+Number.EPSILON)*100)/100;}
 function validDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||"") && !Number.isNaN(Date.parse(s+"T00:00:00Z"));}
@@ -73,9 +72,15 @@ export async function onRequest({request,env,data}){
  if(request.method!=="GET")return json({error:"method_not_allowed"},405);
  try{
   const url=new URL(request.url);
-  const date=url.searchParams.get("date")||RATE_DATE;
-  if(!validDate(date))return json({error:"invalid_rate_date"},400);
+  const requestedDate=url.searchParams.get("date");
+  if(requestedDate&&!validDate(requestedDate))return json({error:"invalid_rate_date"},400);
+  const latest=await env.TRADING_DB.prepare("SELECT MAX(rate_date) AS rate_date FROM jewellery_metal_rates").first();
+  const date=requestedDate||latest?.rate_date;
+  if(!date)return json({error:"no_metal_rates_available"},503);
   const [rows,rates]=await Promise.all([loadRows(env.TRADING_DB),ratesFor(env.TRADING_DB,date)]);
+  const requiredCodes=["gold_24k","gold_22k","silver_999"];
+  const present=new Set(rates.map(r=>r.metal_code));
+  const missingRates=requiredCodes.filter(code=>!present.has(code));
   const items=calculate(rows,rates);
   const summary={gold:0,silver:0,diamond:0,knownItems:0,unknownItems:0,indicativeItems:0,netWeightItems:0};
   for(const item of items){
@@ -85,6 +90,6 @@ export async function onRequest({request,env,data}){
    if(item.weightBasis==="net_metal")summary.netWeightItems++;
   }
   summary.total=round2(summary.gold+summary.silver);
-  return json({status:"preview",rateDate:date,rates,summary,items});
+  return json({status:"preview",rateDate:date,rates,missingRates,summary,items});
  }catch{return json({error:"jewellery_valuation_unavailable"},503);}
 }
