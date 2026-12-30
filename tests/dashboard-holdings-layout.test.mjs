@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
-const readDashboard = () => readFile(new URL("../dashboard/index.html", import.meta.url), "utf8");
+const readDashboard = () => readFile(new URL("../dashboard/trading.html", import.meta.url), "utf8");
 
 test("holdings table keeps eight headers aligned with row values and empty state", async () => {
   const html = await readDashboard();

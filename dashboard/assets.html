@@ -1,41 +1,51 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#65c7e8">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<title>Assets Desk · VTR</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#65c7e8"><title>VTR Asset Desk</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--panel2:#162338;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--amber:#e8b65c;--green:#37c995}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}.shell{max-width:1440px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:12px}.mark{width:40px;height:40px;border-radius:11px;background:#203c62;color:#9bc4ff;display:grid;place-items:center;font-weight:800}.brand h1{font-size:19px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.link{color:var(--blue);text-decoration:none}.link:hover{text-decoration:underline}.badge{border:1px solid #66552f;background:#332b1b;color:#f0c879;border-radius:20px;padding:6px 11px;font-size:11px}.tabs{display:flex;gap:8px;overflow:auto;border-bottom:1px solid var(--line);margin-bottom:22px}.tab{display:inline-block;color:var(--muted);text-decoration:none;padding:11px 15px;white-space:nowrap}.tab.active{color:#fff;border-bottom:2px solid var(--blue)}.intro{margin:0 0 18px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.label{font-size:12px;color:var(--muted)}.value{font-size:22px;font-weight:650;margin:5px 0}.sub{font-size:12px;color:var(--muted)}.section{margin-top:22px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.section-head h2{font-size:16px;margin:0}.pill{font-size:10px;padding:3px 8px;border-radius:20px;background:#26364d;color:#b9c8dc}.category{display:flex;flex-direction:column;gap:8px;min-height:160px}.category h3{font-size:15px;margin:0}.category p{color:var(--muted);font-size:12px;margin:0}.category .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}.notice{margin-top:18px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:10px;padding:13px 15px;font-size:12px}.policy{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.policy .card{padding:14px}.policy h3{font-size:13px;margin:0 0 5px}.policy p{font-size:12px;color:var(--muted);margin:0}.footer{margin-top:24px;color:#71829a;font-size:11px;display:flex;justify-content:space-between;gap:12px}@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.policy{grid-template-columns:1fr}}@media(max-width:560px){.shell{padding:15px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}.badge{font-size:10px}}
-</style>
-</head>
-<body>
-<div class="shell">
-<header class="top"><div class="brand"><div class="mark">VTR</div><div><h1>Assets Desk</h1><p>Private household wealth · Assets, valuations and ownership</p></div></div><span class="badge">PRODUCTION ACCEPTANCE</span></header>
-<nav class="tabs" aria-label="Desk navigation"><a class="tab" href="/">Investment &amp; Trading</a><a class="tab active" href="/assets.html">Assets Desk</a></nav>
-<p class="intro">A consolidated register for household assets, their history and evidence-backed valuations. This foundation is intentionally empty until source records are reviewed and securely imported.</p>
-<div class="grid">
-<div class="card"><div class="label">Household market estimate</div><div class="value">Not yet calculated</div><div class="sub">Requires reviewed asset valuations</div></div>
-<div class="card"><div class="label">Conservative realisable estimate</div><div class="value">Not yet calculated</div><div class="sub">Unknown values remain visible, never assumed zero</div></div>
-<div class="card"><div class="label">Asset records</div><div class="value">0</div><div class="sub">No personal data imported</div></div>
-<div class="card"><div class="label">Valuation coverage</div><div class="value">Not assessed</div><div class="sub">Coverage calculated after source reconciliation</div></div>
-</div>
-<section class="section"><div class="section-head"><h2>Asset categories</h2><span class="pill">Foundation modules</span></div>
-<div class="grid">
-<a class="card category" href="/jewellery.html" style="text-decoration:none;color:inherit"><span class="pill">Phase A2 · First module</span><h3>Jewellery &amp; precious metals</h3><p>Item-level diamond, gold and silver inventory, purchase history, purity/weight and separate market and realisable valuations.</p><div class="foot">Open jewellery register →</div></a>
-<a class="card category" href="/real-estate.html" style="text-decoration:none;color:inherit"><span class="pill">Phase A3 · In development</span><h3>Real estate &amp; household costs</h3><p>Property register, acquisition/setup costs, improvements, maintenance, electricity and linked movable assets.</p><div class="foot">Open real-estate register →</div></a>
-<div class="card category"><span class="pill">Phase A4</span><h3>Financial assets</h3><p>Cash, bank balances, fixed deposits, insurance and retirement assets with appropriate update schedules.</p><div class="foot">Account identifiers and documents require protected storage.</div></div>
-<div class="card category"><span class="pill">Existing module</span><h3>Listed investments</h3><p>Read-only contribution from the existing Investment Desk. No second equity ledger and no duplicate counting.</p><div class="foot"><a class="link" href="/">Open Investment Desk →</a></div></div>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--panel2:#162338;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878;--amber:#e8b65c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}.shell{max-width:1440px;margin:auto;padding:22px}.top,.head,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.top{margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:12px;background:#203c62;color:#9bc4ff;display:grid;place-items:center;font-weight:800}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.badge,.pill{font-size:10px;padding:4px 9px;border-radius:20px;background:#26364d;color:#b9c8dc}.badge{border:1px solid #27634f;background:#142c27;color:#8ce0bd}.intro{margin:0 0 18px;color:var(--muted)}.hero{background:linear-gradient(135deg,#162b45,#111c2d 65%);border:1px solid #345174;border-radius:16px;padding:22px;margin-bottom:18px}.hero-label{font-size:12px;color:#b7c9df}.hero-value{font-size:clamp(28px,5vw,42px);font-weight:750;letter-spacing:-1px;margin:4px 0 12px;font-variant-numeric:tabular-nums}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{border-top:1px solid #38506d;padding-top:10px}.metric span{display:block;font-size:11px;color:#a7b8ce}.metric strong{font-size:17px;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;min-width:0;color:inherit;text-decoration:none;display:flex;flex-direction:column;gap:8px;transition:border-color .15s,transform .15s}.card[href]:hover{border-color:#5c83b8;transform:translateY(-2px)}.card:focus-visible{outline:2px solid var(--blue);outline-offset:3px}.card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.module-name{font-size:16px;font-weight:650}.module-value{font-size:25px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}.muted{font-size:12px;color:var(--muted)}.module-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.module-metrics div{background:var(--panel2);padding:9px;border-radius:8px}.module-metrics span{display:block;font-size:10px;color:var(--muted)}.module-metrics strong{font-size:13px;font-variant-numeric:tabular-nums}.card-foot{border-top:1px solid var(--line);padding-top:9px;margin-top:auto;display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}.pending{color:var(--amber)}.green{color:var(--green)}.red{color:var(--red)}.section{margin:24px 0 12px}.section h2{font-size:16px;margin:0}.notice{margin-top:16px;border:1px solid #66552f;background:#282419;color:#d9c18b;border-radius:10px;padding:13px 15px;font-size:12px}.footer{margin-top:24px;color:#71829a;font-size:11px;display:flex;justify-content:space-between;gap:12px}.error{color:#f0a0a0}@media(max-width:950px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.shell{padding:15px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:17px}}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand"><div class="mark">VTR</div><div><h1>VTR Asset Desk</h1><p>Personal asset &amp; wealth management</p></div></div><span class="badge">CONSOLIDATED OVERVIEW</span></header>
+<p class="intro">One view of household assets. Open a module to manage its records; supported valuations flow back into this overview automatically.</p>
+<section class="hero" aria-label="Consolidated asset valuation">
+<div class="hero-label">Total valued assets · INR</div><div class="hero-value" id="total-current" aria-live="polite">Loading…</div>
+<div class="metrics">
+<div class="metric"><span>Invested / acquisition cost</span><strong id="total-invested">—</strong></div>
+<div class="metric"><span>Unrealised difference*</span><strong id="total-pnl">—</strong></div>
+<div class="metric"><span>Modules with valuation</span><strong id="coverage">—</strong></div>
+<div class="metric"><span>Asset records</span><strong id="record-count">—</strong></div>
 </div></section>
-<section class="section"><div class="section-head"><h2>Valuation policy</h2><span class="pill">Owner confirmed</span></div><div class="policy">
-<div class="card"><h3>Acquisition / historical cost</h3><p>What was paid, retained from the source record. It is never silently substituted for today's value.</p></div>
-<div class="card"><h3>Estimated current market value</h3><p>Dated estimate with source/method, confidence and review status.</p></div>
-<div class="card"><h3>Estimated realisable value</h3><p>Conservative sale estimate where defensible. Otherwise explicitly unknown or not assessed.</p></div>
-</div></section>
-<div class="notice"><strong>Security and data-integrity gate:</strong> no household workbook data is stored in this first UI foundation. Before real records are imported, we will implement and test application-layer encryption, key management, access controls, auditability and environment isolation. Preview and Production data remain separate.</div>
-<footer class="footer"><span>VTR Assets Desk · Foundation milestone</span><span>Production UI · Household data pending reviewed import</span></footer>
-</div>
-</body>
-</html>
+<div class="head section"><h2>Asset modules</h2><span class="pill" id="updated">Live summary</span></div>
+<section class="grid" id="modules" aria-live="polite"><div class="card">Loading module valuations…</div></section>
+<div class="notice"><strong>Valuation policy:</strong> blank means unknown or not yet configured; it is never treated as ₹0. Only modules with a recorded current valuation contribute to total valued assets. P&amp;L is shown only where both invested cost and current value are available. *Module P&amp;L is a simple valuation difference, not a tax or cash-flow adjusted return.</div>
+<footer class="footer"><span>VTR Asset Desk · Consolidated household view</span><span id="asof">Valuation dates shown per module</span></footer>
+</main>
+<script>
+(()=> {
+ const money=v=>v==null?'—':'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2});
+ const pct=v=>v==null?'—':(v>=0?'+':'')+Number(v).toFixed(2)+'%';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function renderModule(m){
+  const card=document.createElement(m.href?'a':'article');if(m.href)card.href=m.href;card.className='card';
+  const status=m.currentValue==null?'<span class="pill pending">Valuation pending</span>':'<span class="pill">Valued</span>';
+  card.innerHTML='<div class="card-top"><span class="module-name">'+esc(m.name)+'</span>'+status+'</div>'+
+   '<div class="module-value">'+money(m.currentValue)+'</div><div class="muted">'+esc(m.description)+'</div>'+
+   '<div class="module-metrics"><div><span>Invested / acquisition</span><strong>'+money(m.invested)+'</strong></div>'+
+   '<div><span>Unrealised difference</span><strong class="'+(m.pnl==null?'':m.pnl>=0?'green':'red')+'">'+money(m.pnl)+'</strong></div></div>'+
+   '<div class="card-foot"><span>'+Number(m.recordCount||0).toLocaleString('en-IN')+' records'+(m.valuationDate?' · As of '+esc(m.valuationDate):'')+'</span><span>'+(m.href?'Open module →':'Coming soon')+'</span></div>';
+  return card;
+ }
+ async function load(){
+  const response=await fetch('/api/assets/overview',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});
+  const body=await response.json();if(!response.ok)throw new Error(body.error||'Summary unavailable');
+  const t=body.totals||{};
+  document.getElementById('total-current').textContent=money(t.currentValue);
+  document.getElementById('total-invested').textContent=money(t.invested);
+  const pnl=document.getElementById('total-pnl');pnl.textContent=money(t.pnl);pnl.className=t.pnl==null?'':t.pnl>=0?'green':'red';
+  document.getElementById('coverage').textContent=(t.valuedModuleCount??0)+' / '+(t.moduleCount??0);
+  document.getElementById('record-count').textContent=Number(t.recordCount||0).toLocaleString('en-IN');
+  const modules=document.getElementById('modules');modules.replaceChildren(...(body.modules||[]).map(renderModule));
+  document.getElementById('updated').textContent='Updated '+new Date(body.generatedAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+ }
+ load().catch(error=>{document.getElementById('total-current').textContent='Unavailable';document.getElementById('modules').innerHTML='<div class="card error">Could not load asset summary. '+esc(error.message)+'</div>';});
+})();
+</script></body></html>

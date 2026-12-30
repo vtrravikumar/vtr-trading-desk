@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 test("dashboard build identity loads published version and Pages metadata", async () => {
-  const html = await readFile(new URL("../dashboard/index.html", import.meta.url), "utf8");
+  const html = await readFile(new URL("../dashboard/trading.html", import.meta.url), "utf8");
   const start = html.indexOf("Promise.all([fetch('/VERSION'");
   assert.notEqual(start, -1, "runtime identity loader should exist");
   const end = html.indexOf("</script>", start);
@@ -23,7 +23,7 @@ test("Pages build publishes semantic version alongside generated commit metadata
 });
 
 test("dashboard build identity validates semantic versions with the expected format", async () => {
-  const html = await readFile(new URL("../dashboard/index.html", import.meta.url), "utf8");
+  const html = await readFile(new URL("../dashboard/trading.html", import.meta.url), "utf8");
   const start = html.indexOf("Promise.all([fetch('/VERSION'");
   assert.notEqual(start, -1, "runtime identity loader should exist");
   const end = html.indexOf("</script>", start);
