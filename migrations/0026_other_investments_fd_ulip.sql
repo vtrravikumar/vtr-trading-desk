@@ -26,7 +26,7 @@ VALUES
 ('icici-flexi-fd-01','fixed_deposit','ICICI Bank','Flexi Fixed Deposit','ICICI Flexi FD 1','2025-12-10','2027-12-11',6.60,3564473,247696,3989461,'2026-12-30','owner_screenshot_2026_12_30'),
 ('icici-flexi-fd-02','fixed_deposit','ICICI Bank','Flexi Fixed Deposit','ICICI Flexi FD 2','2026-03-26','2027-06-26',6.25,5969863,284996,6445167,'2026-12-30','owner_screenshot_2026_12_30'),
 ('icici-flexi-fd-03','fixed_deposit','ICICI Bank','Flexi Fixed Deposit','ICICI Flexi FD 3','2026-03-26','2027-06-26',6.25,4589171,219083,4954543,'2026-12-30','owner_screenshot_2026_12_30'),
-('hdfc-sl-crest-ulip','ulip','HDFC Life','HDFC SL CREST','HDFC SL CREST ULIP','2021-02-11','2031-02-11',NULL,NULL,NULL,NULL,'owner_screenshot_2026_12_30');
+('hdfc-sl-crest-ulip','ulip','HDFC Life','HDFC SL CREST','HDFC SL CREST ULIP','2021-02-11','2031-02-11',NULL,NULL,NULL,NULL,NULL,'owner_screenshot_2026_12_30');
 UPDATE other_investment_assets SET invested_amount=1500000,current_fund_value=2199595,sum_assured=3000000,premium_amount=300000,premium_frequency='annual',premiums_paid=5,premium_payment_term_years=5,policy_term_years=10,valuation_as_of='2026-12-29' WHERE investment_id='hdfc-sl-crest-ulip';
 INSERT OR IGNORE INTO other_investment_fund_positions(fund_position_id,investment_id,fund_name,allocation_percent,units,nav,value_amount,nav_date)
 VALUES
