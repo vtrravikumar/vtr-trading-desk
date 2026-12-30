@@ -57,8 +57,8 @@ test("jewellery API decrypts item labels server-side and returns separate valuat
     diamond_cut: null, recorded_purity: "22K", purchase_amount: 45000, purchase_currency: "INR",
     purchase_date: "2024-01-01", historical_fx_rate: null, historical_inr_equivalent: 45000,
     source_sheet: "Gold", source_row_number: 2, review_status: "needs_review",
-    quality_flags_json: '["net_weight_missing"]', market_value: 52000, market_as_of: "2026-01-03",
-    realisable_value: null, realisable_as_of: null
+    quality_flags_json: '["net_weight_missing"]', market_value: 52000, market_currency: "AED", market_as_of: "2026-01-03",
+    realisable_value: 19000, realisable_currency: "INR", realisable_as_of: "2026-01-04"
   }];
   const response = await onRequestGet({
     env: env(makeDb(counts, rows), key), data: identity
@@ -73,7 +73,9 @@ test("jewellery API decrypts item labels server-side and returns separate valuat
   assert.equal(body.items[0].grossWeightG, null);
   assert.equal(body.items[0].netMetalWeightG, null);
   assert.equal(body.items[0].marketValue, 52000);
-  assert.equal(body.items[0].realisableValue, null);
+  assert.equal(body.items[0].marketCurrency, "AED");
+  assert.equal(body.items[0].realisableValue, 19000);
+  assert.equal(body.items[0].realisableCurrency, "INR");
   assert.equal(JSON.stringify(body).includes(envelope.ciphertext), false);
 });
 
@@ -204,4 +206,11 @@ test("jewellery item lifecycle form requires date and amount and separates sale 
   assert.match(source, /id="amount" type="number"[^>]*required/);
   assert.match(source, /related-wrap/);
   assert.match(source, /action==="exchange"\?\(\$\("related"\)\.value\|\|null\):null/);
+});
+
+
+test("jewellery register formats each valuation using its recorded currency", async () => {
+  const source = await (await import("node:fs/promises")).readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
+  assert.match(source, /money\(x\.marketValue,x\.marketCurrency\)/);
+  assert.match(source, /money\(x\.realisableValue,x\.realisableCurrency\)/);
 });
