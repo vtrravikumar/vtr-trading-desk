@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { onRequest, onRequestGet, onRequestPost as onJewelleryValuationPost } from "../functions/api/assets/jewellery.js";
+import { onRequest, onRequestGet } from "../functions/api/assets/jewellery.js";
+import { onRequestPost as onValuationPost, onRequestGet as onValuationHistoryGet } from "../functions/api/assets/valuations.js";
 import { onRequestGet as onValuationHistoryGet } from "../functions/api/assets/valuations.js";
 import { onRequestPost as onJewelleryLifecyclePost } from "../functions/api/assets/jewellery/lifecycle.js";
 import { encryptSensitiveField } from "../functions/lib/field-encryption.js";
@@ -96,7 +97,7 @@ test("jewellery valuation API enforces same-origin and validates valuation field
     method: "POST", headers: { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
     body: JSON.stringify({ assetId: "asset-1", amount: 100, asOfDate: "2026-12-30", sourceCode: "manual" })
   });
-  const response = await onJewelleryValuationPost({ request, env: env(makeDb()), data: identity });
+  const response = await onValuationPost({ request, env: env(makeDb()), data: identity });
   assert.equal(response.status, 403);
 });
 test("jewellery valuation API appends an encrypted-source observation without updating history", async () => {
@@ -114,7 +115,7 @@ test("jewellery valuation API appends an encrypted-source observation without up
     method: "POST", headers: { Origin: "https://example.test", "Sec-Fetch-Site": "same-origin", "Content-Type": "application/json" },
     body: JSON.stringify({ assetId: "asset-1", amount: 52000, asOfDate: "2026-12-30", sourceCode: "jeweller_quote", confidence: "medium" })
   });
-  const response = await onJewelleryValuationPost({ request, env: env(db), data: identity });
+  const response = await onValuationPost({ request, env: env(db), data: identity });
   const body = await response.json();
   assert.equal(response.status, 201);
   assert.equal(body.qualityStatus, "needs_review");
@@ -137,7 +138,7 @@ test("jewellery valuation API rejects invalid calendar dates", async () => {
     method: "POST", headers: { Origin: "https://example.test", "Sec-Fetch-Site": "same-origin", "Content-Type": "application/json" },
     body: JSON.stringify({ assetId: "asset-1", amount: 100, asOfDate: "2026-02-31", sourceCode: "manual" })
   });
-  const response = await onJewelleryValuationPost({ request, env: env(makeDb()), data: identity });
+  const response = await onValuationPost({ request, env: env(makeDb()), data: identity });
   assert.equal(response.status, 400);
 });
 
