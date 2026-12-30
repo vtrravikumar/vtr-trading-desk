@@ -26,7 +26,35 @@ jobs:
         run: |
           test -n "$INGEST_URL" || (echo "Missing JEWELLERY_RATE_INGEST_URL secret" && exit 1)
           test -n "$INGEST_SECRET" || (echo "Missing JEWELLERY_RATE_INGEST_SECRET secret" && exit 1)
-          curl --fail --silent --show-error -X POST "$INGEST_URL" \
+          status=$(curl --silent --show-error --max-redirs 0 --dump-header /tmp/ingest.headers --output /tmp/ingest.body --write-out '%{http_code}' -X POST "$INGEST_URL" \
             -H "Authorization: Bearer $INGEST_SECRET" \
             -H "Content-Type: application/json" \
-            --data-binary @/tmp/rates.json
+            --data-binary @/tmp/rates.json) || {
+              echo "Ingestion request failed at transport level"
+              exit 1
+            }
+          echo "Ingestion HTTP status: $status"
+          if [ "$status" != "200" ]; then
+            location=$(python - <<'PY'
+          from urllib.parse import urlsplit
+          for line in open("/tmp/ingest.headers", encoding="utf-8"):
+              if line.lower().startswith("location:"):
+                  u=urlsplit(line.split(":",1)[1].strip())
+                  print(f"Redirect target: {u.scheme}://{u.netloc}{u.path}")
+                  break
+          PY
+          )
+            [ -z "$location" ] || echo "$location"
+            echo "Response content type:"
+            grep -i '^content-type:' /tmp/ingest.headers || true
+            echo "Ingestion endpoint did not return HTTP 200; refusing to treat this run as successful."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          with open("/tmp/ingest.body", encoding="utf-8") as f:
+              result=json.load(f)
+          if result.get("status") != "ok":
+              raise SystemExit("Ingestion API did not confirm status=ok")
+          print(json.dumps({k:result.get(k) for k in ("status","rateDate","inserted")}))
+          PY
