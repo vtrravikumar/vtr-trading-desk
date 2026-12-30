@@ -93,7 +93,7 @@ test("jewellery API fails closed when an encrypted label cannot be decrypted", a
 });
 
 test("jewellery valuation API enforces same-origin and validates valuation fields", async () => {
-  const request = new Request("https://example.test/api/assets/jewellery", {
+  const request = new Request("https://example.test/api/assets/valuations", {
     method: "POST", headers: { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
     body: JSON.stringify({ assetId: "asset-1", amount: 100, asOfDate: "2026-12-30", sourceCode: "manual" })
   });
@@ -106,7 +106,7 @@ test("jewellery valuation API appends an encrypted-source observation without up
     prepare(sql) {
       return {
         bind(...args) { this.args = args; return this; },
-        async first() { return sql.includes("SELECT j.asset_id") ? { asset_id: "asset-1" } : null; }
+        async first() { return sql.includes("SELECT asset_id FROM household_assets") ? { asset_id: "asset-1" } : null; }
       };
     },
     async batch(statements) { batches.push(statements); return []; }
