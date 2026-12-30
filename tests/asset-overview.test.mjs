@@ -46,3 +46,21 @@ test("asset overview returns null totals when no current valuations exist",async
  assert.equal(body.totals.currentValue,null);
  assert.equal(body.totals.pnl,null);
 });
+test("jewellery overview computes live values from active inventory and latest metal rates",async()=>{
+ const sql=[];
+ const env={TRADING_DB:{prepare(query){sql.push(query);const idx=sql.length;const values=[
+  {records:0,invested:null,current_value:null},
+  {records:48,valued_records:48,invested:3663799.808586,current_value:5079404.2363,valuation_date:"2026-12-30"},
+  {records:0},{records:0,invested:null},{records:0}
+ ];return{first:async()=>values[idx-1]};}}};
+ const body=await (await onRequestGet({request:request(),env,data})).json();
+ const jewellery=body.modules.find(x=>x.key==="jewellery");
+ assert.equal(jewellery.currentValue,5079404.2363);
+ assert.equal(jewellery.valuationStatus,"indicative_live_inventory");
+ assert.match(sql[1],/FROM jewellery_items/);
+ assert.match(sql[1],/lifecycle_status='active'/);
+ assert.match(sql[1],/goodreturns_chennai/);
+ assert.match(sql[1],/historical_inr_equivalent/);
+ assert.match(sql[1],/weight_basis='gross' OR physicality='digital'/);
+ assert.match(body.policy.jewellery,/computed dynamically from active inventory/);
+});
