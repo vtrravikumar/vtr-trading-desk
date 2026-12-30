@@ -34,11 +34,15 @@ export async function onRequestGet({env,data}) {
       SUM(j.historical_inr_equivalent) AS invested,
       SUM((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
         WHERE s.asset_id=j.asset_id AND s.value_type='market' AND s.currency='INR'
-          AND o.quality_status IN ('accepted','needs_review')
+          AND o.quality_status='accepted'
         ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS current_value,
+      COUNT((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
+        WHERE s.asset_id=j.asset_id AND s.value_type='market' AND s.currency='INR'
+          AND o.quality_status='accepted'
+        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valued_records,
       MAX((SELECT o.as_of_date FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
         WHERE s.asset_id=j.asset_id AND s.value_type='market' AND s.currency='INR'
-          AND o.quality_status IN ('accepted','needs_review')
+          AND o.quality_status='accepted'
         ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valuation_date
     FROM jewellery_items j JOIN household_assets a ON a.asset_id=j.asset_id
     WHERE a.lifecycle_status='active'`).first(),
@@ -56,7 +60,7 @@ export async function onRequestGet({env,data}) {
     portfolio?.invested==null?null:Number(portfolio.invested),portfolio?.current_value==null?null:Number(portfolio.current_value),portfolio?.valuation_date,
     portfolio?.current_value==null?"pending":"available"),
    moduleRow("jewellery","Jewellery & Precious Metals","/jewellery.html","Gold, silver and diamond inventory.",Number(jewellery?.records||0),
-    jewellery?.invested==null?null:Number(jewellery.invested),jewellery?.current_value==null?null:Number(jewellery.current_value),jewellery?.valuation_date,
+    jewellery?.invested==null?null:Number(jewellery.invested),jewellery?.current_value==null||Number(jewellery.valued_records||0)!==Number(jewellery.records||0)?null:Number(jewellery.current_value),jewellery?.valuation_date,
     jewellery?.current_value==null?"pending":"available"),
    moduleRow("property","Real Estate","/real-estate.html","Property acquisition cost and operating expenses.",Number(properties?.records||0),
     properties?.invested==null?null:Number(properties.invested),null,null,"pending"),
