@@ -267,7 +267,8 @@ test("expense correction creates a superseding encrypted record and append-only 
  const periodEnvelope=JSON.stringify(await encryptSensitiveField("Nov 2026",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"period_label"})));
  const referenceEnvelope=JSON.stringify(await encryptSensitiveField("EB-OLD",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"invoice_reference"})));
  const notesEnvelope=JSON.stringify(await encryptSensitiveField("Original note",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"notes"})));
- const db=fakeDb({expenseRecord:{expense_id:originalId,property_asset_id:"property-1",expense_category:"electricity",cost_nature:"capital_improvement",
+ const sourceReferenceEnvelope=JSON.stringify(await encryptSensitiveField("Electricity!G14",buildAssetEncryptionOptions(encryptionEnv,{entityType:"real_estate_expense",entityId:originalId,fieldName:"source_reference"})));
+ const db=fakeDb({expenseRecord:{expense_id:originalId,property_asset_id:"property-1",source_sheet:"Electricity",source_row_number:14,source_mapping_version:"ozone-workbook-v1",source_reference_envelope:sourceReferenceEnvelope,expense_category:"electricity",cost_nature:"capital_improvement",
   period_start:"2026-11-01",period_end:"2026-11-30",period_label_envelope:periodEnvelope,invoice_date:"2026-12-02",
   due_date:null,amount:1750,currency:"INR",payment_status:"paid",payment_date:"2026-12-05",meter_start:1500,meter_end:1630,
   consumption:130,unit_rate:13.46,invoice_reference_envelope:referenceEnvelope,notes_envelope:notesEnvelope}});
@@ -282,10 +283,16 @@ test("expense correction creates a superseding encrypted record and append-only 
  assert.match(batch[0].sql,/supersedes_expense_id/);
  assert.equal(batch[0].args[3],"capital_improvement");
  assert.equal(batch[0].args[9],1850);
- assert.equal(batch[0].args[19],originalId);
+ assert.equal(batch[0].args[19],"Electricity");
+ assert.equal(batch[0].args[20],14);
+ assert.equal(batch[0].args[21],"ozone-workbook-v1");
+ assert.ok(batch[0].args[22].includes("ciphertext"));
+ assert.equal(batch[0].args[23],originalId);
  assert.ok(batch[0].args[6].includes("ciphertext"));
  assert.ok(batch[0].args[17].includes("ciphertext"));
  assert.ok(batch[0].args[18].includes("ciphertext"));
+ const copiedSource=await decryptSensitiveField(JSON.parse(batch[0].args[22]),buildAssetEncryptionOptions(env(db),{entityType:"real_estate_expense",entityId:batch[0].args[0],fieldName:"source_reference"}));
+ assert.equal(copiedSource,"Electricity!G14");
  assert.match(batch[1].sql,/'superseded'/);
  assert.equal(batch[1].args[1],originalId);
  assert.match(batch[2].sql,/'corrected'/);
