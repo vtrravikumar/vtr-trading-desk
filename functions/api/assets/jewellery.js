@@ -1,4 +1,4 @@
-import { decryptSensitiveField } from "../../lib/field-encryption.js";
+import { decryptSensitiveField, encryptSensitiveField } from "../../lib/field-encryption.js";
 import { buildAssetEncryptionOptions } from "../../lib/asset-key-provider.js";
 
 function safeNumber(value) {
