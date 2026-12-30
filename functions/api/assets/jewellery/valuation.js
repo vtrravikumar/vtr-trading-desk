@@ -6,9 +6,9 @@ function validDate(s){return /^\\d{4}-\\d{2}-\\d{2}$/.test(s||"") && !Number.isN
 function purityFactor(row){
   if(row.subtype==="gold"){
     const k=Number(row.metal_karat);
-    if(k===24)return 1;
-    if(k===22)return 22/24;
-    if(k>0&&k<=24)return k/24;
+    // The selected 22K/24K rate is already purity-specific; do not discount twice.
+    if(k===24||k===22)return 1;
+    return null;
     return null;
   }
   if(row.subtype==="silver"){
@@ -18,7 +18,8 @@ function purityFactor(row){
       f=Number(p);
     }
     if(!Number.isFinite(f)||f<=0)return null;
-    return f>1?f/1000:f;
+    if(f<=1)return f;
+    return f<=100?f/100:f/1000;
   }
   return null;
 }
