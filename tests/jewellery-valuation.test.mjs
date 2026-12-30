@@ -4,7 +4,7 @@ import { onRequest } from "../functions/api/assets/jewellery/valuation.js";
 
 function fakeDb(items,rates){
   return {prepare(sql){
-    return {bind(){return this;},async all(){
+    return {bind(){return this;},async first(){return {rate_date:rates[0]?.rate_date||null};},async all(){
       if(sql.includes("FROM jewellery_metal_rates"))return {results:rates};
       if(sql.includes("FROM jewellery_items"))return {results:items};
       throw new Error("Unexpected SQL");
