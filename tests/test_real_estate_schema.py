@@ -12,6 +12,7 @@ MIGRATIONS = [
     "0019_real_estate_review_events.sql",
     "0020_real_estate_expense_supersession.sql",
     "0021_real_estate_cost_nature.sql",
+    "0024_real_estate_expense_source_lineage.sql",
 ]
 
 
@@ -174,3 +175,33 @@ def test_real_estate_expense_can_be_superseded_only_once():
     else:
         raise AssertionError("an expense may only be superseded once")
 
+
+
+def test_real_estate_expense_correction_retains_source_lineage_without_duplicate_root_imports():
+    db = migrated_db()
+    db.execute("INSERT INTO household_assets(asset_id,module,asset_class,source_type) VALUES('property-1','real_estate','apartment','workbook')")
+    db.execute("INSERT INTO real_estate_properties(property_asset_id,display_label) VALUES('property-1','Ozone Greens')")
+    db.execute("""INSERT INTO real_estate_expenses(
+        expense_id,property_asset_id,expense_category,amount,source_sheet,source_row_number,source_mapping_version
+    ) VALUES('expense-1','property-1','electricity',1200,'Electricity',4,'ozone-workbook-v1')""")
+    db.execute("""INSERT INTO real_estate_expenses(
+        expense_id,property_asset_id,expense_category,amount,source_sheet,source_row_number,source_mapping_version,supersedes_expense_id
+    ) VALUES('expense-2','property-1','electricity',1200,'Electricity',4,'ozone-workbook-v1','expense-1')""")
+    assert db.execute("""SELECT source_sheet,source_row_number,source_mapping_version,supersedes_expense_id
+        FROM real_estate_expenses WHERE expense_id='expense-2'""").fetchone() == ("Electricity", 4, "ozone-workbook-v1", "expense-1")
+    try:
+        db.execute("""INSERT INTO real_estate_expenses(
+            expense_id,property_asset_id,expense_category,amount,source_sheet,source_row_number,source_mapping_version
+        ) VALUES('duplicate-root','property-1','electricity',1200,'Electricity',4,'ozone-workbook-v1')""")
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("duplicate root source imports must remain blocked")
+    try:
+        db.execute("""INSERT INTO real_estate_expenses(
+            expense_id,property_asset_id,expense_category,amount,source_sheet,source_row_number,source_mapping_version,supersedes_expense_id
+        ) VALUES('second-replacement','property-1','electricity',1200,'Electricity',4,'ozone-workbook-v1','expense-1')""")
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("an expense may only have one replacement")
