@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { onRequest, onRequestGet, onRequestPost as onJewelleryValuationPost } from "../functions/api/assets/jewellery.js";
+import { onRequestGet as onValuationHistoryGet } from "../functions/api/assets/valuations.js";
 import { onRequestPost as onJewelleryLifecyclePost } from "../functions/api/assets/jewellery/lifecycle.js";
 import { encryptSensitiveField } from "../functions/lib/field-encryption.js";
 import { buildAssetEncryptionOptions } from "../functions/lib/asset-key-provider.js";
@@ -98,7 +99,7 @@ test("jewellery valuation API enforces same-origin and validates valuation field
   const response = await onJewelleryValuationPost({ request, env: env(makeDb()), data: identity });
   assert.equal(response.status, 403);
 });
-test("jewellery valuation API appends a reviewable observation without updating history", async () => {
+test("jewellery valuation API appends an encrypted-source observation without updating history", async () => {
   const batches = [];
   const db = {
     prepare(sql) {
@@ -120,6 +121,24 @@ test("jewellery valuation API appends a reviewable observation without updating 
   assert.equal(body.includedInOverview, false);
   assert.equal(batches.length, 1);
   assert.equal(batches[0].length, 2);
+  const observationArgs = batches[0][1].args;
+  assert.equal(observationArgs[6] == null, false);
+  assert.equal(JSON.parse(observationArgs[6]).algorithm, "AES-256-GCM");
+  assert.notEqual(observationArgs[6], null);
+});
+
+
+test("valuation history requires an authenticated owner", async () => {
+  const response = await onValuationHistoryGet({ request: new Request("https://example.test/api/assets/valuations?assetId=a1"), env: env(makeDb()), data: {} });
+  assert.equal(response.status, 401);
+});
+test("jewellery valuation API rejects invalid calendar dates", async () => {
+  const request = new Request("https://example.test/api/assets/jewellery", {
+    method: "POST", headers: { Origin: "https://example.test", "Sec-Fetch-Site": "same-origin", "Content-Type": "application/json" },
+    body: JSON.stringify({ assetId: "asset-1", amount: 100, asOfDate: "2026-02-31", sourceCode: "manual" })
+  });
+  const response = await onJewelleryValuationPost({ request, env: env(makeDb()), data: identity });
+  assert.equal(response.status, 400);
 });
 
 test("jewellery lifecycle API validates and records sale or exchange without deleting the asset",async()=>{
