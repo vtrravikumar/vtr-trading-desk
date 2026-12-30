@@ -46,7 +46,7 @@ export async function onRequestGet({env,data}) {
    db.prepare(`SELECT COUNT(*) AS records FROM household_assets WHERE lifecycle_status='active' AND module='other'`).first()
   ]);
   const modules=[
-   moduleRow("stocks","Stocks & Trading","/","Listed portfolio and trading positions.",Number(portfolio?.records||0),
+   moduleRow("stocks","Stocks & Trading","/trading.html","Listed portfolio and trading positions.",Number(portfolio?.records||0),
     portfolio?.invested==null?null:Number(portfolio.invested),portfolio?.current_value==null?null:Number(portfolio.current_value),portfolio?.valuation_date,
     portfolio?.current_value==null?"pending":"available"),
    moduleRow("jewellery","Jewellery & Precious Metals","/jewellery.html","Gold, silver and diamond inventory.",Number(jewellery?.records||0),
