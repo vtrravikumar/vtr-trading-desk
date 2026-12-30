@@ -46,8 +46,17 @@ export async function onRequestGet({env,data}) {
         ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valuation_date
     FROM jewellery_items j JOIN household_assets a ON a.asset_id=j.asset_id
     WHERE a.lifecycle_status='active'`).first(),
-   db.prepare(`SELECT COUNT(*) AS records,SUM(CASE WHEN acquisition_currency='INR' THEN acquisition_cost ELSE NULL END) AS invested,
-      MAX(acquisition_date) AS latest_acquisition_date
+   db.prepare(`SELECT COUNT(*) AS records,
+      SUM(CASE WHEN acquisition_currency='INR' THEN acquisition_cost ELSE NULL END) AS invested,
+      SUM((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
+        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
+        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS current_value,
+      COUNT((SELECT o.value_amount FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
+        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
+        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valued_records,
+      MAX((SELECT o.as_of_date FROM asset_valuation_observations o JOIN asset_valuation_series s ON s.series_id=o.series_id
+        WHERE s.asset_id=p.property_asset_id AND s.value_type='market' AND s.currency='INR' AND o.quality_status='accepted'
+        ORDER BY o.as_of_date DESC,o.observed_at DESC LIMIT 1)) AS valuation_date
       FROM real_estate_properties p JOIN household_assets a ON a.asset_id=p.property_asset_id
       WHERE a.lifecycle_status='active'`).first(),
    db.prepare(`SELECT COUNT(*) AS records,SUM(CASE WHEN acquisition_currency='INR' THEN acquisition_cost ELSE NULL END) AS invested
@@ -63,7 +72,7 @@ export async function onRequestGet({env,data}) {
     jewellery?.invested==null?null:Number(jewellery.invested),jewellery?.current_value==null||Number(jewellery.valued_records||0)!==Number(jewellery.records||0)?null:Number(jewellery.current_value),jewellery?.valuation_date,
     jewellery?.current_value==null?"pending":"available"),
    moduleRow("property","Real Estate","/real-estate.html","Property acquisition cost and operating expenses.",Number(properties?.records||0),
-    properties?.invested==null?null:Number(properties.invested),null,null,"pending"),
+    properties?.invested==null?null:Number(properties.invested),properties?.current_value==null||Number(properties.valued_records||0)!==Number(properties.records||0)?null:Number(properties.current_value),properties?.valuation_date,properties?.current_value==null||Number(properties.valued_records||0)!==Number(properties.records||0)?"pending":"available"),
    unknown("Deposits & Cash",null,"Bank balances and fixed deposits."),
    unknown("Other Investments",null,"Funds, bonds and other financial instruments."),
    moduleRow("other-assets","Other Assets",null,"Vehicles, appliances, furniture and other assets.",Number((other?.records||0)+ (components?.records||0)),
