@@ -1,7 +1,7 @@
 function json(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store"}});}
 const SOURCE="goodreturns_chennai";
 const ALLOWED=new Set(["gold_24k","gold_22k","silver_999"]);
-function validDate(value){return /^\\d{4}-\\d{2}-\\d{2}$/.test(value||"")&&!Number.isNaN(Date.parse(value+"T00:00:00Z"));}
+function validDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(value||"")&&!Number.isNaN(Date.parse(value+"T00:00:00Z"));}
 export async function onRequest({request,env}){
  if(request.method!=="POST")return json({error:"method_not_allowed"},405);
  const secret=env.JEWELLERY_RATE_INGEST_SECRET;
