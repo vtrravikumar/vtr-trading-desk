@@ -165,17 +165,17 @@ $("evidence-upload").addEventListener("click",async()=>{
 });
 
 load().catch(()=>{$("property-count").textContent="Unavailable";$("properties").textContent="Sign in through Cloudflare Access and reload."; $("expenses").innerHTML='<tr><td colspan="7">Real-estate data unavailable. No sensitive information is displayed.</td></tr>';});
-
-
+$("review-corrected-electricity").addEventListener("click",async()=>{
  const b=$("review-corrected-electricity");
+ const message=$("electricity-date-message");
  if(!confirm("Accept the 28 corrected Ozone Greens electricity invoice dates as reviewed? This will add review and audit events; it will not change amounts, payment statuses or original records."))return;
- b.disabled=true;$("electricity-date-message").textContent="Recording review decisions…";
+ b.disabled=true;message.textContent="Recording review decisions…";
  try{
   const r=await fetch("/api/assets/real-estate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"accept_corrected_electricity_dates"})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"Review update failed");
-  $("electricity-date-message").textContent=d.status==="review_recorded"?"Review complete: "+d.corrected+" corrected electricity records accepted.": "Review status: "+d.status;
+  message.textContent=d.status==="review_recorded"?"Review complete: "+d.corrected+" corrected electricity records accepted.":"Review status: "+d.status;
   await load();
- }catch(err){$("electricity-date-message").textContent="Unable to complete review: "+err.message;}
+ }catch(err){message.textContent="Unable to complete review: "+err.message;}
  finally{b.disabled=false;}
 });
 </script>
