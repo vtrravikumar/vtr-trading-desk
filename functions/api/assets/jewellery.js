@@ -48,6 +48,11 @@ export async function onRequestGet({ env, data }) {
                 WHERE s.asset_id = a.asset_id AND s.value_type = 'market'
                   AND o.quality_status IN ('accepted','needs_review')
                 ORDER BY o.as_of_date DESC, o.observed_at DESC LIMIT 1) AS market_value,
+              (SELECT s.currency FROM asset_valuation_observations o
+                JOIN asset_valuation_series s ON s.series_id = o.series_id
+                WHERE s.asset_id = a.asset_id AND s.value_type = 'market'
+                  AND o.quality_status IN ('accepted','needs_review')
+                ORDER BY o.as_of_date DESC, o.observed_at DESC LIMIT 1) AS market_currency,
               (SELECT o.as_of_date FROM asset_valuation_observations o
                 JOIN asset_valuation_series s ON s.series_id = o.series_id
                 WHERE s.asset_id = a.asset_id AND s.value_type = 'market'
@@ -58,6 +63,11 @@ export async function onRequestGet({ env, data }) {
                 WHERE s.asset_id = a.asset_id AND s.value_type = 'realisable'
                   AND o.quality_status IN ('accepted','needs_review')
                 ORDER BY o.as_of_date DESC, o.observed_at DESC LIMIT 1) AS realisable_value,
+              (SELECT s.currency FROM asset_valuation_observations o
+                JOIN asset_valuation_series s ON s.series_id = o.series_id
+                WHERE s.asset_id = a.asset_id AND s.value_type = 'realisable'
+                  AND o.quality_status IN ('accepted','needs_review')
+                ORDER BY o.as_of_date DESC, o.observed_at DESC LIMIT 1) AS realisable_currency,
               (SELECT o.as_of_date FROM asset_valuation_observations o
                 JOIN asset_valuation_series s ON s.series_id = o.series_id
                 WHERE s.asset_id = a.asset_id AND s.value_type = 'realisable'
@@ -100,8 +110,10 @@ export async function onRequestGet({ env, data }) {
         historicalFxRate: safeNumber(row.historical_fx_rate),
         historicalInrEquivalent: safeNumber(row.historical_inr_equivalent),
         marketValue: safeNumber(row.market_value),
+        marketCurrency: row.market_currency || null,
         marketAsOf: row.market_as_of,
         realisableValue: safeNumber(row.realisable_value),
+        realisableCurrency: row.realisable_currency || null,
         realisableAsOf: row.realisable_as_of,
         reviewStatus: row.review_status,
         qualityFlags: JSON.parse(row.quality_flags_json || "[]"),
