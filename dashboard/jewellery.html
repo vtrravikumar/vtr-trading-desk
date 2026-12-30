@@ -170,7 +170,7 @@ async function loadMetalValuation(){
    return '<tr><td><strong>'+esc(name)+'</strong><div class="muted">'+esc(x.subtype)+' · '+esc(x.source_sheet)+' row '+esc(x.source_row_number)+'</div></td><td>'+esc(purity)+'</td><td class="right">'+esc(wt)+'</td><td class="right">'+esc(x.ratePerGram!=null?money(x.ratePerGram,"INR"):"—")+'</td><td class="right">'+esc(val)+'</td><td>'+esc(basis)+'<div class="muted">'+esc(x.valuationStatus)+'</div></td></tr>';
   }).join("")||'<tr><td colspan="6" class="empty">No active jewellery items found.</td></tr>';
   const source=(data.rates||[])[0];
-  document.getElementById("metal-rate-source").textContent=source?"Rate source: LiveChennai Chennai daily rates · captured 29 Dec 2026 09:47 IST · "+(data.rates||[]).length+" rate records. Indicative rates; not buyback quotes.":"No rates are registered for this date.";
+  document.getElementById("metal-rate-source").textContent=source?"Rate sources: "+(data.rates||[]).length+" rate records. Indicative rates; not buyback quotes.":"No rates are registered for this date.";
  }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">Valuation preview unavailable. '+esc(error.message||"Please reload.")+'</td></tr>';document.getElementById("metal-rate-source").textContent="Could not load rate source metadata.";}
 }
 const originalJewelleryLoad=load;
