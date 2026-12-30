@@ -41,7 +41,7 @@ function weightFor(row){
 async function loadRows(db){
  const r=await db.prepare(`SELECT j.jewellery_item_id,j.asset_id,j.subtype,j.physicality,j.recorded_weight_g,j.weight_basis,
    j.net_metal_weight_g,j.metal_karat,j.silver_fineness,j.recorded_purity,j.review_status,j.source_sheet,j.source_row_number,
-   j.stone_carat,a.lifecycle_status
+   j.stone_carat,j.purchase_amount,j.purchase_currency,j.historical_inr_equivalent,a.lifecycle_status
    FROM jewellery_items j JOIN household_assets a ON a.asset_id=j.asset_id
    WHERE a.lifecycle_status='active' ORDER BY j.subtype,j.source_sheet,j.source_row_number`).all();
  return r.results||[];
@@ -57,7 +57,14 @@ function calculate(rows,rates){
    const rate=byCode.get(metalCode(row));
    const weight=weightFor(row);
    const factor=purityFactor(row);
-   if(row.subtype==="diamond")return {...row,valuation:null,valuationStatus:"not_valued_diamond_metal_split_required",weightBasis:"gross_includes_setting_and_stones"};
+   if(row.subtype==="diamond"){
+     const baseline=row.historical_inr_equivalent!=null?Number(row.historical_inr_equivalent):
+       (row.purchase_currency==="INR"&&row.purchase_amount!=null?Number(row.purchase_amount):null);
+     return {...row,valuation:baseline==null?null:round2(baseline),valuationCurrency:baseline==null?null:"INR",
+       valuationDate:null,rateSource:"original_purchase_cost_baseline",weightBasis:"purchase_cost_baseline",
+       valuationStatus:baseline==null?"missing_inr_purchase_baseline":"carried_forward_purchase_cost_not_market_appraisal",
+       confidence:"unverified"};
+   }
    if(!rate||!weight||factor==null)return {...row,valuation:null,valuationStatus:"missing_rate_weight_or_purity",weightBasis:weight?.basis||row.weight_basis||"unknown"};
    const amount=round2(weight.grams*Number(rate.rate_per_gram)*factor);
    const strict=weight.basis==="net_metal";
@@ -82,14 +89,15 @@ export async function onRequest({request,env,data}){
   const present=new Set(rates.map(r=>r.metal_code));
   const missingRates=requiredCodes.filter(code=>!present.has(code));
   const items=calculate(rows,rates);
-  const summary={gold:0,silver:0,diamond:0,knownItems:0,unknownItems:0,indicativeItems:0,netWeightItems:0};
+  const summary={gold:0,silver:0,diamond:0,knownItems:0,unknownItems:0,indicativeItems:0,netWeightItems:0,diamondBaselineItems:0};
   for(const item of items){
    if(item.valuation==null){summary.unknownItems++;continue;}
    summary[item.subtype]+=item.valuation;summary.knownItems++;
+   if(item.subtype==="diamond")summary.diamondBaselineItems++;
    if(item.weightBasis==="gross_weight_indicative"||item.weightBasis==="digital_recorded_weight_unverified")summary.indicativeItems++;
    if(item.weightBasis==="net_metal")summary.netWeightItems++;
   }
-  summary.total=round2(summary.gold+summary.silver);
+  summary.total=round2(summary.gold+summary.silver+summary.diamond);
   return json({status:"preview",rateDate:date,rates,missingRates,summary,items});
  }catch{return json({error:"jewellery_valuation_unavailable"},503);}
 }
