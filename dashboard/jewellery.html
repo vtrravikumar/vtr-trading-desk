@@ -33,7 +33,7 @@ I have reviewed the counts and reconciliation exceptions and approve importing t
 </section></details>
 <section class="section card" aria-label="Daily metal valuation preview">
 <div class="head"><h2>Daily metal valuation</h2><span class="pill" id="metal-rate-date">Latest available rate · indicative</span><button type="button" id="refresh-metal-valuation">Reload latest rates</button></div>
-<p class="muted">Latest registered Chennai reference rates. Physical gross weights are shown as indicative estimates; diamond-set jewellery is excluded until its gold net weight is known. Nothing here changes acquisition cost or marks values accepted.</p>
+<p class="muted">Latest registered Chennai reference rates. Physical gross weights are shown as indicative estimates; diamond values are carried forward at original INR purchase cost as an unchanged baseline, not a market appraisal. Nothing here changes acquisition cost or marks values accepted.</p>
 <div class="grid" id="metal-rates" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px"><div class="card"><div class="label">24K gold</div><div class="value">Loading…</div></div><div class="card"><div class="label">22K gold</div><div class="value">Loading…</div></div><div class="card"><div class="label">Silver 999</div><div class="value">Loading…</div></div></div>
 <div class="grid" id="metal-summary" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px"><div class="card"><div class="label">Gold estimate</div><div class="value">—</div></div><div class="card"><div class="label">Silver estimate</div><div class="value">—</div></div><div class="card"><div class="label">Known metal estimate</div><div class="value">—</div></div></div>
 <div class="table-wrap" style="margin-top:12px"><table style="min-width:760px"><thead><tr><th>Item</th><th>Purity</th><th class="right">Weight used</th><th class="right">Rate / g</th><th class="right">Indicative value</th><th>Basis / status</th></tr></thead><tbody id="metal-valuation-items"><tr><td colspan="6" class="empty">Loading valuation preview…</td></tr></tbody></table></div>
@@ -163,9 +163,9 @@ async function loadMetalValuation(){
   const labels=new Map(allItems.map(x=>[x.id,x]));
   body.innerHTML=(data.items||[]).map(x=>{
    const item=labels.get(x.jewellery_item_id),name=item?.label||("Item · "+x.source_row_number);
-   const purity=x.subtype==="gold"?(x.metal_karat?x.metal_karat+"K":"Unknown"):(x.subtype==="silver"?(x.recorded_purity||"Unknown"):"Diamond setting");
+   const purity=x.subtype==="gold"?(x.metal_karat?x.metal_karat+"K":"Unknown"):(x.subtype==="silver"?(x.recorded_purity||"Unknown"):"Purchase-cost baseline");
    const wt=x.weightGrams!=null?x.weightGrams.toFixed(3)+" g":"Unknown";
-   const basis=x.weightBasis==="gross_weight_indicative"?"Gross weight · indicative":x.weightBasis==="digital_recorded_weight_unverified"?"Digital weight · verify":x.weightBasis==="net_metal"?"Net metal weight":x.weightBasis||"Unknown";
+   const basis=x.weightBasis==="gross_weight_indicative"?"Gross weight · indicative":x.weightBasis==="digital_recorded_weight_unverified"?"Digital weight · verify":x.weightBasis==="net_metal"?"Net metal weight":x.weightBasis==="purchase_cost_baseline"?"Original purchase cost · unchanged baseline":x.weightBasis||"Unknown";
    const val=x.valuation==null?"Unknown":money(x.valuation,"INR");
    return '<tr><td><strong>'+esc(name)+'</strong><div class="muted">'+esc(x.subtype)+' · '+esc(x.source_sheet)+' row '+esc(x.source_row_number)+'</div></td><td>'+esc(purity)+'</td><td class="right">'+esc(wt)+'</td><td class="right">'+esc(x.ratePerGram!=null?money(x.ratePerGram,"INR"):"—")+'</td><td class="right">'+esc(val)+'</td><td>'+esc(basis)+'<div class="muted">'+esc(x.valuationStatus)+'</div></td></tr>';
   }).join("")||'<tr><td colspan="6" class="empty">No active jewellery items found.</td></tr>';
