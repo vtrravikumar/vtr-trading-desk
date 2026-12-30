@@ -65,7 +65,7 @@ async function verifyAccessJwt(token, env) {
 export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
-  if (url.pathname === "/api/health") {
+  // Machine-to-machine Goodreturns ingestion is authenticated by its dedicated\n  // bearer secret in the endpoint handler. Bypass interactive Access only for\n  // this exact POST route; all other API paths remain Access-protected.\n  if (url.pathname === "/api/assets/jewellery/rates/ingest" && request.method === "POST") {\n    return next();\n  }\n  if (url.pathname === "/api/health") {
     return Response.json({ status: "ok", service: "vtr-trading-desk-api", data: "not-connected" });
   }
   if (!url.pathname.startsWith("/api/")) return next();
