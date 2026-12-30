@@ -1,4 +1,3 @@
-const RATE_SOURCE = "livechennai";
 const RATE_DATE = "2026-12-29";
 function json(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store"}});}
 function round2(n){return Math.round((n+Number.EPSILON)*100)/100;}
@@ -8,7 +7,6 @@ function purityFactor(row){
     const k=Number(row.metal_karat);
     // The selected 22K/24K rate is already purity-specific; do not discount twice.
     if(k===24||k===22)return 1;
-    return null;
     return null;
   }
   if(row.subtype==="silver"){
