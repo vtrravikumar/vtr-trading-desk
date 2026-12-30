@@ -28,7 +28,8 @@ test("asset overview excludes unknown module valuations and preserves nulls",asy
  assert.equal(body.totals.pendingModuleCount,5);
  assert.equal(body.modules.find(x=>x.key==="jewellery").currentValue,null);
  assert.equal(body.modules.find(x=>x.key==="property").currentValue,null);
- assert.equal(body.totals.pnl,20);
+ assert.equal(body.totals.pnl,null);
+ assert.equal(body.totals.pnlCoverageComplete,false);
 });
 test("asset overview returns null totals when no current valuations exist",async()=>{
  const env={TRADING_DB:dbWith({portfolio:{records:0},jewellery:{records:0},properties:{records:0},components:{records:0},other:{records:0}})};
