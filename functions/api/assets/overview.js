@@ -54,19 +54,19 @@ export async function onRequestGet({env,data}) {
     jewellery?.current_value==null?"pending":"available"),
    moduleRow("property","Real Estate","/real-estate.html","Property acquisition cost and operating expenses.",Number(properties?.records||0),
     properties?.invested==null?null:Number(properties.invested),null,null,"pending"),
-   unknown("Deposits & Cash","/deposits.html","Bank balances and fixed deposits."),
-   unknown("Other Investments","/investments.html","Funds, bonds and other financial instruments."),
-   moduleRow("other-assets","Other Assets","/other-assets.html","Vehicles, appliances, furniture and other assets.",Number((other?.records||0)+ (components?.records||0)),
+   unknown("Deposits & Cash",null,"Bank balances and fixed deposits."),
+   unknown("Other Investments",null,"Funds, bonds and other financial instruments."),
+   moduleRow("other-assets","Other Assets",null,"Vehicles, appliances, furniture and other assets.",Number((other?.records||0)+ (components?.records||0)),
     components?.invested==null?null:Number(components.invested),null,null,"pending")
   ];
   const available=modules.filter(x=>x.currentValue!=null);
   const investedRows=modules.filter(x=>x.invested!=null);
   const currentTotal=available.reduce((s,x)=>s+x.currentValue,0);
   const investedTotal=investedRows.reduce((s,x)=>s+x.invested,0);
-  const pnl=available.length&&investedRows.length?currentTotal-investedTotal:null;
+  const matched=modules.filter(x=>x.currentValue!=null&&x.invested!=null);\n  const matchedInvested=matched.reduce((s,x)=>s+x.invested,0);\n  const pnl=matched.length?matched.reduce((s,x)=>s+x.currentValue-x.invested,0):null;
   return json({status:"available",currency:"INR",generatedAt:new Date().toISOString(),modules,
     totals:{currentValue:available.length?currentTotal:null,invested:investedRows.length?investedTotal:null,
-      pnl,pnlPercent:investedTotal>0&&pnl!=null?pnl/investedTotal*100:null,
+      pnl,pnlPercent:matchedInvested>0&&pnl!=null?pnl/matchedInvested*100:null,
       valuedModuleCount:available.length,pendingModuleCount:modules.length-available.length,
       moduleCount:modules.length,recordCount:modules.reduce((s,x)=>s+x.recordCount,0)},
     policy:{unknownExcluded:true,onlyCurrentValuationsIncluded:true,investedIsHistoricalCost:"where recorded and INR-convertible",pnl:"shown only when both invested and current values are available"}});
