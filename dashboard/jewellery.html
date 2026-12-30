@@ -157,7 +157,7 @@ async function loadMetalValuation(){
   const fmtRate=(code)=>{const r=rates.get(code);return r?money(r.rate_per_gram,"INR")+"/g":"Unavailable";};
   const rateDate=data.rateDate||"Unknown date";
   document.getElementById("metal-rate-date").textContent=rateDate+" · latest registered";
-  document.getElementById("metal-rates").innerHTML=[["24K gold","gold_24k"],["22K gold","gold_22k"],["Silver 999","silver_999"]].map(([label,code])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(fmtRate(code))+'</div><div class="sub">'+esc(rateDate)+' · INR per gram</div></div>').join("");
+  document.getElementById("metal-rates").innerHTML=[["24K gold","gold_24k"],["22K gold","gold_22k"],["Silver reference","silver_999"]].map(([label,code])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(fmtRate(code))+'</div><div class="sub">'+esc(rateDate)+' · INR per gram</div></div>').join("");
   const s=data.summary||{};
   document.getElementById("metal-summary").innerHTML=[["Gold estimate",s.gold],["Silver estimate",s.silver],["Known metal estimate",s.total]].map(([label,value])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(money(value,"INR"))+'</div><div class="sub">Indicative · not yet accepted</div></div>').join("");
   const labels=new Map(allItems.map(x=>[x.id,x]));
@@ -169,8 +169,11 @@ async function loadMetalValuation(){
    const val=x.valuation==null?"Unknown":money(x.valuation,"INR");
    return '<tr><td><strong>'+esc(name)+'</strong><div class="muted">'+esc(x.subtype)+' · '+esc(x.source_sheet)+' row '+esc(x.source_row_number)+'</div></td><td>'+esc(purity)+'</td><td class="right">'+esc(wt)+'</td><td class="right">'+esc(x.ratePerGram!=null?money(x.ratePerGram,"INR"):"—")+'</td><td class="right">'+esc(val)+'</td><td>'+esc(basis)+'<div class="muted">'+esc(x.valuationStatus)+'</div></td></tr>';
   }).join("")||'<tr><td colspan="6" class="empty">No active jewellery items found.</td></tr>';
-  const source=(data.rates||[])[0];
-  document.getElementById("metal-rate-source").textContent=source?"Rate sources: "+(data.rates||[]).length+" rate records. Indicative rates; not buyback quotes.":"No rates are registered for this date.";
+  const sourceRows=data.rates||[];
+  const captured=sourceRows.map(x=>x.observed_at).filter(Boolean).sort().slice(-1)[0];
+  const sourceNames=[...new Set(sourceRows.map(x=>x.source_code==="goodreturns_chennai"?"Goodreturns Chennai":x.source_code==="ibja_official_pdf"?"IBJA official PDF":x.source_code||"Unknown source"))];
+  const stamp=captured?new Date(captured).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"capture time unavailable";
+  document.getElementById("metal-rate-source").textContent=sourceRows.length?"Source: "+sourceNames.join(", ")+" · Captured "+stamp+" IST. Indicative local reference rates only; not official bullion benchmarks or buyback quotes.":"No rates are registered for this date.";
  }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">Valuation preview unavailable. '+esc(error.message||"Please reload.")+'</td></tr>';document.getElementById("metal-rate-source").textContent="Could not load rate source metadata.";}
 }
 const originalJewelleryLoad=load;
