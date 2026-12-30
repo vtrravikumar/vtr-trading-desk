@@ -1,4 +1,4 @@
-import { decryptSensitiveField } from "../../lib/field-encryption.js";
+import { decryptSensitiveField, encryptSensitiveField } from "../../lib/field-encryption.js";
 import { buildAssetEncryptionOptions } from "../../lib/asset-key-provider.js";
 
 function safeNumber(value) {
@@ -164,6 +164,7 @@ export async function onRequestPost({ request, env, data }) {
       .bind(assetId, valueType, currency, unitBasis, methodCode).first();
     const seriesId = existing?.series_id || crypto.randomUUID();
     const observationId = crypto.randomUUID();
+    const sourceReferenceEnvelope = sourceReference?.trim() ? JSON.stringify(await encryptSensitiveField(sourceReference.trim(), buildAssetEncryptionOptions(env, { entityType: "asset_valuation_observation", entityId: observationId, fieldName: "source_reference" }))) : null;
     const now = new Date().toISOString();
     const statements = [];
     if (!existing) statements.push(env.TRADING_DB.prepare(`INSERT OR IGNORE INTO asset_valuation_series
@@ -171,7 +172,7 @@ export async function onRequestPost({ request, env, data }) {
       VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(seriesId, assetId, valueType, currency, unitBasis, methodCode, now));
     statements.push(env.TRADING_DB.prepare(`INSERT INTO asset_valuation_observations
       (observation_id, series_id, value_amount, as_of_date, observed_at, source_code, source_reference, confidence, quality_status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(observationId, seriesId, amount, asOfDate, now, sourceCode.trim(), sourceReference?.trim() || null, confidence, qualityStatus, now));
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(observationId, seriesId, amount, asOfDate, now, sourceCode.trim(), sourceReferenceEnvelope, confidence, qualityStatus, now));
     await env.TRADING_DB.batch(statements);
     return Response.json({ status: "recorded", observationId, seriesId, qualityStatus, includedInOverview: qualityStatus === "accepted" && valueType === "market" && currency === "INR" }, { status: 201 });
   } catch (error) {
