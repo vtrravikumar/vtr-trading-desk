@@ -134,6 +134,10 @@ function validDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 export async function onRequestPost({ request, env, data }) {
+  const origin = request.headers.get("Origin");
+  if ((origin && origin !== new URL(request.url).origin) || request.headers.get("Sec-Fetch-Site") !== "same-origin") {
+    return Response.json({ error: "same_origin_required" }, { status: 403 });
+  }
   if (!data?.identity?.email) return Response.json({ error: "authentication_required" }, { status: 401 });
   if (!env.TRADING_DB) return Response.json({ error: "database_unavailable" }, { status: 503 });
   let body;
@@ -162,7 +166,7 @@ export async function onRequestPost({ request, env, data }) {
     const observationId = crypto.randomUUID();
     const now = new Date().toISOString();
     const statements = [];
-    if (!existing) statements.push(env.TRADING_DB.prepare(`INSERT INTO asset_valuation_series
+    if (!existing) statements.push(env.TRADING_DB.prepare(`INSERT OR IGNORE INTO asset_valuation_series
       (series_id, asset_id, value_type, currency, unit_basis, method_code, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(seriesId, assetId, valueType, currency, unitBasis, methodCode, now));
     statements.push(env.TRADING_DB.prepare(`INSERT INTO asset_valuation_observations
