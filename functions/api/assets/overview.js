@@ -97,7 +97,7 @@ export async function onRequestGet({env,data}) {
    db.prepare(`SELECT COUNT(*) AS records FROM household_assets WHERE lifecycle_status='active' AND module='other'`).first(),
    db.prepare(`SELECT COUNT(*) AS records,
       SUM(CASE WHEN investment_type='fixed_deposit' THEN current_balance ELSE current_fund_value END) AS current_value,
-      SUM(CASE WHEN investment_type='ulip' THEN invested_amount ELSE NULL END) AS invested,
+      SUM(CASE WHEN investment_type='fixed_deposit' THEN current_balance WHEN investment_type='ulip' THEN invested_amount ELSE NULL END) AS invested,
       MAX(valuation_as_of) AS valuation_date
       FROM other_investment_assets WHERE lifecycle_status='active'`).first()
   ]);

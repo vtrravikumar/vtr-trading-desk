@@ -22,7 +22,7 @@ export async function onRequestGet({env,data}) {
    currentBalance:r.current_balance==null?null:Number(r.current_balance),
    accruedInterest:r.accrued_interest==null?null:Number(r.accrued_interest),
    maturityAmount:r.maturity_amount==null?null:Number(r.maturity_amount),
-   investedAmount:r.invested_amount==null?null:Number(r.invested_amount),
+   investedAmount:r.investment_type==='fixed_deposit'?(r.current_balance==null?null:Number(r.current_balance)):(r.invested_amount==null?null:Number(r.invested_amount)),
    currentFundValue:r.current_fund_value==null?null:Number(r.current_fund_value),
    sumAssured:r.sum_assured==null?null:Number(r.sum_assured),
    premiumAmount:r.premium_amount==null?null:Number(r.premium_amount),
@@ -36,7 +36,7 @@ export async function onRequestGet({env,data}) {
   const ulips=items.filter(x=>x.type==='ulip');
   const fdBalance=fixed.reduce((s,x)=>s+(x.currentBalance||0),0);
   const ulipValue=ulips.reduce((s,x)=>s+(x.currentFundValue||0),0);
-  const invested=ulips.reduce((s,x)=>s+(x.investedAmount||0),0);
+  const invested=items.reduce((s,x)=>s+(x.investedAmount||0),0);
   return json({status:items.length?'ready':'empty',items,totals:{
    fixedDepositCount:fixed.length,fixedDepositCurrentBalance:fdBalance,
    accruedInterestDisplayed:fixed.reduce((s,x)=>s+(x.accruedInterest||0),0),

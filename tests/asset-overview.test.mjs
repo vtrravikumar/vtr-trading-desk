@@ -65,3 +65,16 @@ test("jewellery overview computes live values from active inventory and latest m
  assert.match(sql[1],/weight_basis='gross' OR physicality='digital'/);
  assert.match(body.policy.jewellery,/computed dynamically from active inventory/);
 });
+
+test("asset overview includes fixed-deposit principal in other-investments invested total",async()=>{
+ const env={TRADING_DB:dbWith({
+  portfolio:{records:0},jewellery:{records:0},properties:{records:0},components:{records:0},other:{records:0},
+  otherInvestments:{records:4,current_value:16323102,invested:15623507,valuation_date:"2026-12-30"}
+ })};
+ const body=await (await onRequestGet({request:request(),env,data})).json();
+ const module=body.modules.find(x=>x.key==="other-investments");
+ assert.equal(module.invested,15623507);
+ assert.equal(module.currentValue,16323102);
+ assert.equal(module.pnl,699595);
+ assert.equal(body.totals.invested,15623507);
+});
