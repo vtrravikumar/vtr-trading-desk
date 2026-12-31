@@ -33,7 +33,7 @@ test("Jewellery inventory keeps documents inside item details, not in a shared b
   const inventory = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
   const detail = await readFile(new URL("../dashboard/jewellery-item.html", import.meta.url), "utf8");
   assert.doesNotMatch(inventory, /Shared evidence documents|evidence-upload|evidence-items/);
-  assert.match(inventory, /api\\/assets\\/jewellery\\/valuation/);
+  assert.match(inventory, /api\/assets\/jewellery\/valuation/);
   assert.match(inventory, /Indicative/);
   assert.match(detail, /Bills &amp; Certificates/);
   assert.match(detail, /Upload and link to this item/);
