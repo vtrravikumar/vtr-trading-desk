@@ -29,6 +29,19 @@ test("Jewellery and Real Estate module navigation links are unique and cross-lin
   }
 });
 
+test("Jewellery summary cards filter the inventory and display sourced dated metal rates", async () => {
+  const html = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
+  assert.match(html, /data-summary-filter="gold"/);
+  assert.match(html, /data-summary-filter="silver"/);
+  assert.match(html, /data-summary-filter="diamond"/);
+  assert.match(html, /data-summary-filter="review"/);
+  assert.match(html, /renderRateCards/);
+  assert.match(html, /gold_24k/);
+  assert.match(html, /gold_22k/);
+  assert.match(html, /silver_999/);
+  assert.match(html, /rateSourceReference|source_reference/);
+  assert.match(html, /rateDate/);
+});
 test("Diamond market estimate uses acquisition cost as the baseline in inventory and item details", async () => {
   const inventory = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
   const detail = await readFile(new URL("../dashboard/jewellery-item.html", import.meta.url), "utf8");
