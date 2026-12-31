@@ -31,26 +31,9 @@ I have reviewed the counts and reconciliation exceptions and approve importing t
 </label>
 <div class="toolbar" style="margin-top:12px"><button id="commit-workbook" type="button" disabled>Import to Production</button></div>
 </section></details>
-<section class="section card" aria-label="Daily metal valuation preview">
-<div class="head"><h2>Daily metal valuation</h2><span class="pill" id="metal-rate-date">Latest available rate · indicative</span><button type="button" id="refresh-metal-valuation">Reload latest rates</button></div>
-<p class="muted">Latest registered Chennai reference rates. Physical gross weights are shown as indicative estimates; diamond values are carried forward at original INR purchase cost as an unchanged baseline, not a market appraisal. Nothing here changes acquisition cost or marks values accepted.</p>
-<div class="grid" id="metal-rates" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px"><div class="card"><div class="label">24K gold</div><div class="value">Loading…</div></div><div class="card"><div class="label">22K gold</div><div class="value">Loading…</div></div><div class="card"><div class="label">Silver 999</div><div class="value">Loading…</div></div></div>
-<div class="grid" id="metal-summary" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px"><div class="card"><div class="label">Gold estimate</div><div class="value">—</div></div><div class="card"><div class="label">Silver estimate</div><div class="value">—</div></div><div class="card"><div class="label">Known metal estimate</div><div class="value">—</div></div></div>
-<div class="table-wrap" style="margin-top:12px"><table style="min-width:760px"><thead><tr><th>Item</th><th>Purity</th><th class="right">Weight used</th><th class="right">Rate / g</th><th class="right">Indicative value</th><th>Basis / status</th></tr></thead><tbody id="metal-valuation-items"><tr><td colspan="6" class="empty">Loading valuation preview…</td></tr></tbody></table></div>
-<p class="muted" id="metal-rate-source" style="margin-top:10px">Rate source and timestamp loading…</p>
-</section>
-<section class="section"><div class="head"><h2>Items</h2><div class="toolbar" id="filters"><button class="active" data-filter="all">All</button><button data-filter="gold">Gold</button><button data-filter="silver">Silver</button><button data-filter="diamond">Diamond</button></div></div>
-<div class="table-wrap"><table><thead><tr><th>Item</th><th>Type / purity</th><th class="right">Weight / carat</th><th class="right">Historical cost</th><th class="right">Market estimate</th><th class="right">Realisable estimate</th><th>Review / source</th></tr></thead><tbody id="items"><tr><td colspan="7" class="empty">Loading jewellery register…</td></tr></tbody></table></div></section>
-<section class="section card" aria-label="Shared evidence documents">
-<div class="head"><h2>Bills &amp; evidence documents</h2><span class="pill">Private · encrypted</span></div>
-<p class="muted">Upload a bill once and link it to every jewellery item it covers. Unlinking an item never deletes the original document.</p>
-<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
-<label>Document type<select id="evidence-type"><option value="invoice">Purchase invoice / bill</option><option value="purity_certificate">Purity certificate</option><option value="valuation_report">Valuation report</option><option value="other">Other</option></select></label>
-<label>Relationship<select id="evidence-relationship"><option value="purchase_evidence">Purchase evidence</option><option value="purity_certificate">Purity certificate</option><option value="valuation_evidence">Valuation evidence</option><option value="other">Other</option></select></label></div>
-<label style="display:block;margin-top:12px">Link this document to items (select multiple)
-<select id="evidence-assets" multiple size="6" style="display:block;width:100%;margin-top:6px;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px"></select></label>
-<div class="toolbar" style="margin-top:12px;align-items:center"><input id="evidence-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"><button id="evidence-upload" type="button">Upload bill and link</button></div>
-<div id="evidence-message" class="muted" style="margin-top:8px" aria-live="polite"></div><div id="evidence-list" style="margin-top:14px"></div></section>
+<section class="section"><div class="head"><h2>Jewellery inventory</h2><p class="muted">One item register · item-level documents · sales and exchanges retained in history</p><div class="toolbar" id="filters"><button class="active" data-filter="all">All</button><button data-filter="gold">Gold</button><button data-filter="silver">Silver</button><button data-filter="diamond">Diamond</button></div></div>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Type / purity</th><th class="right">Weight / carat</th><th class="right">Historical cost</th><th class="right">Market estimate</th><th class="right">Realisable estimate</th><th>Actions</th></tr></thead><tbody id="items"><tr><td colspan="7" class="empty">Loading jewellery register…</td></tr></tbody></table></div></section>
+<section class="section card" id="add-item-section"><div class="head"><h2>＋ Add a new item</h2><span class="pill">New purchase</span></div><p class="muted">New item entry will capture item details, purchase information and its bill/certificate together. Existing imported records remain unchanged.</p><span class="muted">Secure manual item creation is being added; no placeholder item is created.</span></section>
 <div class="notice" id="notice">Loading authenticated asset data…</div>
 <footer class="footer"><span>VTR Assets Desk · Jewellery module</span><span>Household data pending reviewed import · Values are source-dated</span></footer>
 </main>
@@ -60,7 +43,7 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let allItems=[],filter="all";
 function weight(item){const parts=[];if(item.recordedWeightG!=null)parts.push("Recorded "+item.recordedWeightG+" g ("+(item.weightBasis||"unspecified")+")");else if(item.netMetalWeightG!=null)parts.push("Net "+item.netMetalWeightG+" g");else if(item.grossWeightG!=null)parts.push("Gross "+item.grossWeightG+" g");if(item.stoneCarat!=null)parts.push(item.stoneCarat+" ct");return parts.length?parts.join(" · "):"Unknown";}
 function render(){const rows=allItems.filter(x=>filter==="all"||x.subtype===filter);const body=document.getElementById("items");if(!rows.length){body.innerHTML='<tr><td colspan="7" class="empty">No items in this view. No reviewed workbook has been imported yet.</td></tr>';return;}
-body.innerHTML=rows.map(x=>'<tr tabindex="0" role="button" data-item-id="'+esc(x.id)+'" style="cursor:pointer"><td><strong>'+esc(x.label)+'</strong>'+(x.brand?'<div class="muted">'+esc(x.brand)+'</div>':'')+(x.description?'<div class="muted">'+esc(x.description)+'</div>':'')+'</td><td>'+esc(x.metalType||x.subtype)+'<div class="muted">'+esc(x.recordedPurity||((x.metalKarat!=null)?x.metalKarat+"K":(x.silverFineness!=null?x.silverFineness:"Purity unknown")))+'</div></td><td class="right">'+esc(weight(x))+'</td><td class="right">'+esc(money(x.purchaseAmount,x.purchaseCurrency))+'</td><td class="right">'+esc(money(x.marketValue,x.marketCurrency))+'<div class="muted">'+esc(x.marketAsOf||"No valuation")+'</div></td><td class="right">'+esc(money(x.realisableValue,x.realisableCurrency))+'<div class="muted">'+esc(x.realisableAsOf||"Not assessed")+'</div></td><td>'+esc(x.reviewStatus)+'<div class="muted">'+esc(x.source.sheet)+" · row "+esc(x.source.row)+'</div></td></tr>').join("");}
+body.innerHTML=rows.map(x=>'<tr tabindex="0" role="button" data-item-id="'+esc(x.id)+'" style="cursor:pointer"><td><strong>'+esc(x.label)+'</strong>'+(x.brand?'<div class="muted">'+esc(x.brand)+'</div>':'')+(x.description?'<div class="muted">'+esc(x.description)+'</div>':'')+'</td><td>'+esc(x.metalType||x.subtype)+'<div class="muted">'+esc(x.recordedPurity||((x.metalKarat!=null)?x.metalKarat+"K":(x.silverFineness!=null?x.silverFineness:"Purity unknown")))+'</div></td><td class="right">'+esc(weight(x))+'</td><td class="right">'+esc(money(x.purchaseAmount,x.purchaseCurrency))+'</td><td class="right">'+esc(money(x.marketValue,x.marketCurrency))+'<div class="muted">'+esc(x.marketAsOf||"No valuation")+'</div></td><td class="right">'+esc(money(x.realisableValue,x.realisableCurrency))+'<div class="muted">'+esc(x.realisableAsOf||"Not assessed")+'</div></td><td><a class="link" href="/jewellery-item.html?assetId='+encodeURIComponent(x.assetId)+'">Manage →</a></td></tr>).join("");}
 document.getElementById("items").addEventListener("click",e=>{const row=e.target.closest("tr[data-item-id]");if(!row)return;const item=allItems.find(x=>x.id===row.dataset.itemId);if(item)location.href="/jewellery-item.html?assetId="+encodeURIComponent(item.assetId);});
 document.getElementById("items").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("tr[data-item-id]")){e.preventDefault();const item=allItems.find(x=>x.id===e.target.dataset.itemId);if(item)location.href="/jewellery-item.html?assetId="+encodeURIComponent(item.assetId);}});
 document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;document.querySelectorAll("#filters button").forEach(x=>x.classList.toggle("active",x===b));render();});
@@ -109,75 +92,5 @@ commitButton.addEventListener("click",async()=>{
   }
   finally{commitButton.textContent="Import to Production";}
 });
-async function loadEvidence(){
- const list=document.getElementById("evidence-list");
- try{
-  const r=await fetch("/api/assets/evidence",{credentials:"same-origin",headers:{Accept:"application/json"}});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load documents");
-  list.innerHTML=(d.documents||[]).length?d.documents.map(x=>{
-   const linked=new Set(x.linkedAssetIds||[]);
-   const options=allItems.map(item=>'<option value="'+esc(item.assetId)+'"'+(linked.has(item.assetId)?' selected':'')+'>'+esc(evidenceItemLabel(item))+'</option>').join("");
-   return '<div class="card" style="margin-bottom:8px"><div class="head"><strong>'+esc(x.filename||"Evidence document")+'</strong><span class="pill">'+esc(x.reviewStatus)+'</span></div><div class="muted">'+esc(x.documentType)+' · '+esc(x.linkedAssetCount)+' linked item(s) · '+esc(new Date(x.uploadedAt).toLocaleDateString())+'</div><div class="toolbar" style="margin-top:8px"><a class="link" href="'+esc(x.downloadUrl)+'">Download</a></div><label class="muted" style="display:block;margin-top:10px">Associated jewellery items (select multiple)<select multiple size="4" data-evidence-assets="'+esc(x.id)+'" style="display:block;width:100%;margin-top:5px;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px">'+options+'</select></label><div class="toolbar" style="margin-top:8px"><button type="button" data-evidence-action="link" data-document-id="'+esc(x.id)+'">Link selected</button><button type="button" data-evidence-action="unlink" data-document-id="'+esc(x.id)+'">Unlink selected</button></div></div>';
-  }).join(""):'<div class="muted">No evidence documents uploaded yet.</div>';
- }catch(e){list.textContent="Evidence register unavailable. Sign in and reload.";}
-}
-document.getElementById("evidence-list").addEventListener("click",async event=>{
- const button=event.target.closest("button[data-evidence-action]");if(!button)return;
- const documentId=button.dataset.documentId,select=document.querySelector('select[data-evidence-assets="'+CSS.escape(documentId)+'"]');
- const assetIds=[...select.selectedOptions].map(option=>option.value);
- const message=document.getElementById("evidence-message");
- if(!assetIds.length){message.textContent="Select at least one item for this link operation.";return;}
- button.disabled=true;
- try{
-  const response=await fetch("/api/assets/evidence/links",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:button.dataset.evidenceAction,documentId,assetIds})});
-  const result=await response.json();if(!response.ok)throw new Error(result.error||"Link update failed");
-  message.textContent=button.dataset.evidenceAction==="link"?"Document linked to selected items.":"Selected item links removed; the original document is retained.";
-  await loadEvidence();
- }catch(error){message.textContent="Link update failed: "+(error.message||"unknown error");}
- finally{button.disabled=false;}
-});
-function evidenceItemLabel(x){const purity=x.recordedPurity||((x.metalKarat!=null)?x.metalKarat+"K":(x.silverFineness!=null?String(x.silverFineness):"purity unknown"));const mass=x.recordedWeightG!=null?(x.recordedWeightG+" g "+(x.weightBasis||"recorded")):(x.netMetalWeightG!=null?(x.netMetalWeightG+" g net"):(x.grossWeightG!=null?(x.grossWeightG+" g gross"):"weight unknown"));const carat=x.stoneCarat!=null?" · "+x.stoneCarat+" ct":"";return x.label+" · "+x.subtype+" · "+purity+" · "+mass+carat+" · "+x.source.sheet+" row "+x.source.row;}
-function refreshEvidenceAssetChoices(){const select=document.getElementById("evidence-assets");select.innerHTML=allItems.map(x=>'<option value="'+esc(x.assetId)+'">'+esc(evidenceItemLabel(x))+'</option>').join("");}
-document.getElementById("evidence-upload").addEventListener("click",async()=>{
- const file=document.getElementById("evidence-file").files?.[0],assetIds=[...document.getElementById("evidence-assets").selectedOptions].map(x=>x.value),message=document.getElementById("evidence-message");
- if(!file||!assetIds.length){message.textContent="Choose a bill and at least one item to link.";return;}
- const button=document.getElementById("evidence-upload");button.disabled=true;button.textContent="Encrypting and uploading…";
- try{const form=new FormData();form.append("file",file);form.append("assetIds",JSON.stringify(assetIds));form.append("documentType",document.getElementById("evidence-type").value);form.append("relationshipType",document.getElementById("evidence-relationship").value);
- const r=await fetch("/api/assets/evidence",{method:"POST",body:form,credentials:"same-origin"}),d=await r.json();if(!r.ok){const error=new Error(d.error||"Upload failed");error.diagnosticCode=d.diagnosticCode;throw error;}
- message.textContent="Uploaded securely and linked to "+d.linkedAssetCount+" item(s). Review status: "+d.reviewStatus+".";document.getElementById("evidence-file").value="";await loadEvidence();
- }catch(e){const code=e?.diagnosticCode;if(code){message.textContent="Upload failed at D1 batch: "+code+". No evidence document was saved.";}else{message.textContent="Upload could not be completed: "+(e.message||"unknown error");}}
- finally{button.disabled=false;button.textContent="Upload bill and link";}
-});
-async function loadMetalValuation(){
- const body=document.getElementById("metal-valuation-items");
- try{
-  const response=await fetch("/api/assets/jewellery/valuation",{credentials:"same-origin",headers:{Accept:"application/json"}});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"Valuation preview unavailable");
-  const rates=new Map((data.rates||[]).map(x=>[x.metal_code,x]));
-  const fmtRate=(code)=>{const r=rates.get(code);return r?money(r.rate_per_gram,"INR")+"/g":"Unavailable";};
-  const rateDate=data.rateDate||"Unknown date";
-  document.getElementById("metal-rate-date").textContent=rateDate+" · latest registered";
-  document.getElementById("metal-rates").innerHTML=[["24K gold","gold_24k"],["22K gold","gold_22k"],["Silver reference","silver_999"]].map(([label,code])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(fmtRate(code))+'</div><div class="sub">'+esc(rateDate)+' · INR per gram</div></div>').join("");
-  const s=data.summary||{};
-  document.getElementById("metal-summary").innerHTML=[["Gold estimate",s.gold],["Silver estimate",s.silver],["Gold + silver + diamond baseline",s.total]].map(([label,value])=>'<div class="card"><div class="label">'+label+'</div><div class="value">'+esc(money(value,"INR"))+'</div><div class="sub">Indicative · not yet accepted</div></div>').join("");
-  const labels=new Map(allItems.map(x=>[x.id,x]));
-  body.innerHTML=(data.items||[]).map(x=>{
-   const item=labels.get(x.jewellery_item_id),name=item?.label||("Item · "+x.source_row_number);
-   const purity=x.subtype==="gold"?(x.metal_karat?x.metal_karat+"K":"Unknown"):(x.subtype==="silver"?(x.recorded_purity||"Unknown"):"Purchase-cost baseline");
-   const wt=x.weightGrams!=null?x.weightGrams.toFixed(3)+" g":"Unknown";
-   const basis=x.weightBasis==="gross_weight_indicative"?"Gross weight · indicative":x.weightBasis==="digital_recorded_weight_unverified"?"Digital weight · verify":x.weightBasis==="net_metal"?"Net metal weight":x.weightBasis==="purchase_cost_baseline"?"Original purchase cost · unchanged baseline":x.weightBasis||"Unknown";
-   const val=x.valuation==null?"Unknown":money(x.valuation,"INR");
-   return '<tr><td><strong>'+esc(name)+'</strong><div class="muted">'+esc(x.subtype)+' · '+esc(x.source_sheet)+' row '+esc(x.source_row_number)+'</div></td><td>'+esc(purity)+'</td><td class="right">'+esc(wt)+'</td><td class="right">'+esc(x.ratePerGram!=null?money(x.ratePerGram,"INR"):"—")+'</td><td class="right">'+esc(val)+'</td><td>'+esc(basis)+'<div class="muted">'+esc(x.valuationStatus)+'</div></td></tr>';
-  }).join("")||'<tr><td colspan="6" class="empty">No active jewellery items found.</td></tr>';
-  const sourceRows=data.rates||[];
-  const captured=sourceRows.map(x=>x.observed_at).filter(Boolean).sort().slice(-1)[0];
-  const sourceNames=[...new Set(sourceRows.map(x=>x.source_code==="goodreturns_chennai"?"Goodreturns Chennai":x.source_code==="ibja_official_pdf"?"IBJA official PDF":x.source_code||"Unknown source"))];
-  const stamp=captured?new Date(captured).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"capture time unavailable";
-  document.getElementById("metal-rate-source").textContent=sourceRows.length?"Source: "+sourceNames.join(", ")+" · Captured "+stamp+" IST. Indicative local reference rates only; not official bullion benchmarks or buyback quotes.":"No rates are registered for this date.";
- }catch(error){body.innerHTML='<tr><td colspan="6" class="empty">Valuation preview unavailable. '+esc(error.message||"Please reload.")+'</td></tr>';document.getElementById("metal-rate-source").textContent="Could not load rate source metadata.";}
-}
-const originalJewelleryLoad=load;
-load=async function(){await originalJewelleryLoad();refreshEvidenceAssetChoices();await loadEvidence();await loadMetalValuation();};
-document.getElementById("refresh-metal-valuation").addEventListener("click",loadMetalValuation);
 load();
 </script></body></html>
