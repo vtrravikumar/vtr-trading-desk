@@ -148,7 +148,6 @@ export async function onRequestPost({ request, env, data }) {
 }
 
 export async function onRequestGet({ request, env, data }) {
-  if (env.APP_ENV !== "preview") return fail("preview_only", 403);
   if (!data?.identity?.email) return fail("authentication_required", 401);
   if (!env.TRADING_DB) return fail("database_unavailable", 503);
   const result = await env.TRADING_DB.prepare(
