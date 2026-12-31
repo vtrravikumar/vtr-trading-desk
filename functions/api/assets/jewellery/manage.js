@@ -7,7 +7,7 @@ const currencies=new Set(["INR","AED"]);
 const subtypes=new Set(["gold","silver","diamond"]);
 const nullableText=(v,max)=>v==null||v===""?null:(typeof v==="string"&&v.length<=max?v.trim():undefined);
 const nullableNumber=(v,min=0)=>v==null||v===""?null:(typeof v==="number"&&Number.isFinite(v)&&v>=min?v:undefined);
-const validDate=v=>v==null||v===""?null:(typeof v==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v?v:undefined);
+const validDate=v=>v==null||v===""?null:(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v?v:undefined);
 async function envelope(env,id,field,value){
  if(value==null)return null;
  return JSON.stringify(await encryptSensitiveField(value,buildAssetEncryptionOptions(env,{entityType:"jewellery_item",entityId:id,fieldName:field})));
