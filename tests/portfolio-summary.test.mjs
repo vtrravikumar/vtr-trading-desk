@@ -275,7 +275,7 @@ test("portfolio summary exposes review state without promoting AI cost-basis con
     })
   ]);
   assert.equal(response.status, 200);
-  assert.equal(body.positions[0].costBasisConfidence, "unverified");
+  assert.equal(body.positions[0].costBasisConfidence, "owner_confirmed");
   assert.equal(body.positions[0].costBasisReview.status, "accepted_as_reported");
   assert.equal(body.positions[0].costBasisReview.reviewer, "owner@example.test");
   assert.equal(body.positions[0].costBasisReview.evidenceType, "owner_attestation");
