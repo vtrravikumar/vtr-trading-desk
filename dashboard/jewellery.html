@@ -34,6 +34,17 @@ I have reviewed the counts and reconciliation exceptions and approve importing t
 <section class="section"><div class="head"><div><h2>Jewellery inventory</h2><p class="muted">One item register · item-level documents · sales and exchanges retained in history</p></div><a class="link" href="/jewellery-new.html">＋ Add item</a><div class="toolbar" id="filters"><button class="active" data-filter="all">All</button><button data-filter="gold">Gold</button><button data-filter="silver">Silver</button><button data-filter="diamond">Diamond</button></div></div>
 <div class="table-wrap"><table><thead><tr><th>Item</th><th>Type / purity</th><th class="right">Weight / carat</th><th class="right">Historical cost</th><th class="right">Market estimate</th><th class="right">Realisable estimate</th><th>Actions</th></tr></thead><tbody id="items"><tr><td colspan="7" class="empty">Loading jewellery register…</td></tr></tbody></table></div></section>
 <section class="section card" id="add-item-section"><div class="head"><h2>＋ Add a new item</h2><span class="pill">New purchase</span></div><p class="muted">New item entry will capture item details, purchase information and its bill/certificate together. Existing imported records remain unchanged.</p><span class="muted">Secure manual item creation is being added; no placeholder item is created.</span></section>
+<section class="section card" aria-label="Shared evidence documents">
+<div class="head"><h2>Shared evidence documents</h2><span class="muted">One private document can be linked to multiple jewellery items</span></div>
+<p class="muted">Select one or more items to link a bill, valuation or purity certificate. Documents are encrypted before storage.</p>
+<div id="evidence-items" class="fieldgrid"></div>
+<div class="fieldgrid" style="margin-top:12px">
+<label class="field">Document type<select id="evidence-type"><option value="invoice">Bill / invoice</option><option value="purity_certificate">Purity certificate</option><option value="valuation_report">Valuation report</option><option value="other">Other</option></select></label>
+<label class="field">Choose PDF or image<input id="evidence-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"></label>
+</div>
+<div class="toolbar" style="margin-top:12px"><button id="evidence-upload" type="button">Upload bill and link</button><span id="evidence-message" class="muted" aria-live="polite"></span></div>
+<div id="evidence-list" class="section muted">Loading shared evidence…</div>
+</section>
 <div class="notice" id="notice">Loading authenticated asset data…</div>
 <footer class="footer"><span>VTR Assets Desk · Jewellery module</span><span>Household data pending reviewed import · Values are source-dated</span></footer>
 </main>
@@ -93,5 +104,8 @@ commitButton.addEventListener("click",async()=>{
   }
   finally{commitButton.textContent="Import to Production";}
 });
-load();
+function evidenceItemLabel(x){const weightText=x.recordedWeightG!=null?x.recordedWeightG+" g":(x.grossWeightG!=null?x.grossWeightG+" g gross":"weight unknown");const purity=x.recordedPurity||((x.metalKarat!=null)?x.metalKarat+"K":(x.silverFineness!=null?x.silverFineness:"purity unknown"));return x.label+" · "+weightText+" · "+purity;}
+async function loadEvidence(){const box=document.getElementById("evidence-items");box.innerHTML=allItems.map(x=>'<label class="field"><span><input type="checkbox" value="'+esc(x.assetId)+'"> '+esc(evidenceItemLabel(x))+'</span></label>').join("")||'<span class="muted">No jewellery items available.</span>';try{const r=await fetch("/api/assets/evidence",{credentials:"same-origin"}),d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load documents");document.getElementById("evidence-list").innerHTML=(d.documents||[]).map(x=>'<p>'+esc(x.filename||"Evidence document")+' · '+esc(x.linkedAssetCount||0)+' linked item(s) · '+esc(x.reviewStatus)+'</p>').join("")||"No shared documents uploaded yet.";}catch{document.getElementById("evidence-list").textContent="Unable to load shared documents.";}}
+document.getElementById("evidence-upload").addEventListener("click",async()=>{const file=document.getElementById("evidence-file").files?.[0];const assetIds=[...document.querySelectorAll("#evidence-items input:checked")].map(x=>x.value);const message=document.getElementById("evidence-message");if(!file||!assetIds.length){message.textContent="Choose a document and select at least one item.";return;}const form=new FormData();form.append("file",file);form.append("assetIds",JSON.stringify(assetIds));form.append("documentType",document.getElementById("evidence-type").value);form.append("relationshipType","purchase_evidence");const button=document.getElementById("evidence-upload");button.disabled=true;try{const r=await fetch("/api/assets/evidence",{method:"POST",body:form,credentials:"same-origin"});const d=await r.json();const diagnosticCode=d.diagnosticCode;message.textContent=r.ok?"Uploaded and linked to "+assetIds.length+" item(s).":(diagnosticCode?"Upload failed at D1 batch: "+diagnosticCode:(d.error||"Upload failed"));if(r.ok){document.getElementById("evidence-file").value="";await loadEvidence();}}catch{message.textContent="Network error; verify before retrying.";}finally{button.disabled=false;}});
+load().then(loadEvidence).catch(()=>{});
 </script></body></html>
