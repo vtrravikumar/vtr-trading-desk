@@ -29,6 +29,16 @@ test("Jewellery and Real Estate module navigation links are unique and cross-lin
   }
 });
 
+test("Diamond market estimate uses acquisition cost as the baseline in inventory and item details", async () => {
+  const inventory = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
+  const detail = await readFile(new URL("../dashboard/jewellery-item.html", import.meta.url), "utf8");
+  assert.match(inventory, /diamondBaseline=x\.subtype==="diamond"&&x\.purchaseAmount!=null/);
+  assert.match(inventory, /Acquisition-cost baseline/);
+  assert.match(detail, /Market estimate:/);
+  assert.match(detail, /item\.subtype==="diamond"&&item\.purchaseAmount!=null/);
+  assert.match(detail, /acquisition-cost baseline/);
+});
+
 test("Jewellery inventory keeps documents inside item details, not in a shared bottom panel", async () => {
   const inventory = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
   const detail = await readFile(new URL("../dashboard/jewellery-item.html", import.meta.url), "utf8");
