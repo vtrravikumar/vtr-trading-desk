@@ -43,8 +43,15 @@ async function refresh(){
   const [ins,ledger]=await Promise.all([api('/api/portfolio/instruments'),api('/api/portfolio/transactions')]);
   instruments=ins.instruments||[];$('count').textContent=ins.count;
   const select=$('instrument'),chosen=select.value;select.replaceChildren(new Option('Select instrument',''));
-  for(const item of instruments)select.add(new Option((item.symbol||item.instrumentName||item.isin)+' · '+item.isin,item.instrumentId));
+  const quickSelect=$('quick-instrument'),quickChosen=quickSelect.value;
+  quickSelect.replaceChildren(new Option('Select instrument',''));
+  for(const item of instruments){
+   const label=(item.symbol||item.instrumentName||item.isin)+' · '+item.isin;
+   select.add(new Option(label,item.instrumentId));
+   quickSelect.add(new Option(label,item.instrumentId));
+  }
   if(chosen)select.value=chosen;
+  if(quickChosen)quickSelect.value=quickChosen;
   const rows=ledger.positions||[];$('open').textContent=rows.filter(x=>x.quantity>0).length;renderManage(rows);
   $('realised').textContent=money(rows.reduce((sum,x)=>sum+Number(x.realisedPnl||0),0));
   $('positions').replaceChildren();
