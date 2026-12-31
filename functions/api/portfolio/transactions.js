@@ -14,8 +14,14 @@ export async function replayLedger(db, instrumentId) {
     `SELECT ob.as_of_date, ob.quantity,
             COALESCE(ob.average_cost, c.average_cost) AS average_cost,
             CASE WHEN ob.average_cost IS NOT NULL THEN ob.cost_basis_provenance
+                 WHEN EXISTS (SELECT 1 FROM portfolio_cost_basis_reviews r
+                   WHERE r.observation_id = c.observation_id AND r.review_status = 'accepted_as_reported')
+                   THEN 'owner_attested_ai_retrieval'
                  ELSE COALESCE(c.provenance, ob.cost_basis_provenance) END AS cost_basis_provenance,
             CASE WHEN ob.average_cost IS NOT NULL THEN ob.cost_basis_confidence
+                 WHEN EXISTS (SELECT 1 FROM portfolio_cost_basis_reviews r
+                   WHERE r.observation_id = c.observation_id AND r.review_status = 'accepted_as_reported')
+                   THEN 'owner_confirmed'
                  ELSE COALESCE(c.confidence, ob.cost_basis_confidence) END AS cost_basis_confidence
        FROM portfolio_opening_balances ob
        LEFT JOIN portfolio_cost_basis_observations c ON c.observation_id = (
