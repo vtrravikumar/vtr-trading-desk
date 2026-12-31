@@ -45,7 +45,7 @@ test("ISIN remains available on the instrument cell to hover and assistive techn
 test("cost-basis provenance stays visible while AI confidence remains internal metadata", async () => {
   const html = await readDashboard();
   assert.match(html, /aria-label="Cost-basis provenance legend"/);
-  assert.match(html, />AI-derived<\/span>/);
+  assert.match(html, />AI-assisted retrieval · owner confirmed<\/span>/);
   assert.match(html, /confidence==='unverified'/);
   assert.match(html, /dot\.title='AI-derived';dot\.setAttribute\('aria-label','AI-derived'\)/);
   assert.doesNotMatch(html, /AI-derived · unverified/);
