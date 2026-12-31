@@ -29,6 +29,13 @@ test("Jewellery and Real Estate module navigation links are unique and cross-lin
   }
 });
 
+test("Jewellery inventory displays a red Needs review badge for unaccepted items", async () => {
+  const html = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
+  assert.match(html, /review-badge/);
+  assert.match(html, /Needs review/);
+  assert.match(html, /reviewStatus\|\|"needs_review"/);
+  assert.match(html, /!==\s*"accepted"/);
+});
 test("Jewellery summary cards filter the inventory and display sourced dated metal rates", async () => {
   const html = await readFile(new URL("../dashboard/jewellery.html", import.meta.url), "utf8");
   assert.match(html, /data-summary-filter="gold"/);
