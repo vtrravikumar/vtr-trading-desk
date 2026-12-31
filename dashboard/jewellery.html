@@ -92,44 +92,5 @@ commitButton.addEventListener("click",async()=>{
   }
   finally{commitButton.textContent="Import to Production";}
 });
-async function loadEvidence(){
- const list=document.getElementById("evidence-list");
- try{
-  const r=await fetch("/api/assets/evidence",{credentials:"same-origin",headers:{Accept:"application/json"}});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load documents");
-  list.innerHTML=(d.documents||[]).length?d.documents.map(x=>{
-   const linked=new Set(x.linkedAssetIds||[]);
-   const options=allItems.map(item=>'<option value="'+esc(item.assetId)+'"'+(linked.has(item.assetId)?' selected':'')+'>'+esc(evidenceItemLabel(item))+'</option>').join("");
-   return '<div class="card" style="margin-bottom:8px"><div class="head"><strong>'+esc(x.filename||"Evidence document")+'</strong><span class="pill">'+esc(x.reviewStatus)+'</span></div><div class="muted">'+esc(x.documentType)+' · '+esc(x.linkedAssetCount)+' linked item(s) · '+esc(new Date(x.uploadedAt).toLocaleDateString())+'</div><div class="toolbar" style="margin-top:8px"><a class="link" href="'+esc(x.downloadUrl)+'">Download</a></div><label class="muted" style="display:block;margin-top:10px">Associated jewellery items (select multiple)<select multiple size="4" data-evidence-assets="'+esc(x.id)+'" style="display:block;width:100%;margin-top:5px;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px">'+options+'</select></label><div class="toolbar" style="margin-top:8px"><button type="button" data-evidence-action="link" data-document-id="'+esc(x.id)+'">Link selected</button><button type="button" data-evidence-action="unlink" data-document-id="'+esc(x.id)+'">Unlink selected</button></div></div>';
-  }).join(""):'<div class="muted">No evidence documents uploaded yet.</div>';
- }catch(e){list.textContent="Evidence register unavailable. Sign in and reload.";}
-}
-document.getElementById("evidence-list").addEventListener("click",async event=>{
- const button=event.target.closest("button[data-evidence-action]");if(!button)return;
- const documentId=button.dataset.documentId,select=document.querySelector('select[data-evidence-assets="'+CSS.escape(documentId)+'"]');
- const assetIds=[...select.selectedOptions].map(option=>option.value);
- const message=document.getElementById("evidence-message");
- if(!assetIds.length){message.textContent="Select at least one item for this link operation.";return;}
- button.disabled=true;
- try{
-  const response=await fetch("/api/assets/evidence/links",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:button.dataset.evidenceAction,documentId,assetIds})});
-  const result=await response.json();if(!response.ok)throw new Error(result.error||"Link update failed");
-  message.textContent=button.dataset.evidenceAction==="link"?"Document linked to selected items.":"Selected item links removed; the original document is retained.";
-  await loadEvidence();
- }catch(error){message.textContent="Link update failed: "+(error.message||"unknown error");}
- finally{button.disabled=false;}
-});
-function evidenceItemLabel(x){const purity=x.recordedPurity||((x.metalKarat!=null)?x.metalKarat+"K":(x.silverFineness!=null?String(x.silverFineness):"purity unknown"));const mass=x.recordedWeightG!=null?(x.recordedWeightG+" g "+(x.weightBasis||"recorded")):(x.netMetalWeightG!=null?(x.netMetalWeightG+" g net"):(x.grossWeightG!=null?(x.grossWeightG+" g gross"):"weight unknown"));const carat=x.stoneCarat!=null?" · "+x.stoneCarat+" ct":"";return x.label+" · "+x.subtype+" · "+purity+" · "+mass+carat+" · "+x.source.sheet+" row "+x.source.row;}
-function refreshEvidenceAssetChoices(){const select=document.getElementById("evidence-assets");select.innerHTML=allItems.map(x=>'<option value="'+esc(x.assetId)+'">'+esc(evidenceItemLabel(x))+'</option>').join("");}
-document.getElementById("evidence-upload").addEventListener("click",async()=>{
- const file=document.getElementById("evidence-file").files?.[0],assetIds=[...document.getElementById("evidence-assets").selectedOptions].map(x=>x.value),message=document.getElementById("evidence-message");
- if(!file||!assetIds.length){message.textContent="Choose a bill and at least one item to link.";return;}
- const button=document.getElementById("evidence-upload");button.disabled=true;button.textContent="Encrypting and uploading…";
- try{const form=new FormData();form.append("file",file);form.append("assetIds",JSON.stringify(assetIds));form.append("documentType",document.getElementById("evidence-type").value);form.append("relationshipType",document.getElementById("evidence-relationship").value);
- const r=await fetch("/api/assets/evidence",{method:"POST",body:form,credentials:"same-origin"}),d=await r.json();if(!r.ok){const error=new Error(d.error||"Upload failed");error.diagnosticCode=d.diagnosticCode;throw error;}
- message.textContent="Uploaded securely and linked to "+d.linkedAssetCount+" item(s). Review status: "+d.reviewStatus+".";document.getElementById("evidence-file").value="";await loadEvidence();
- }catch(e){const code=e?.diagnosticCode;if(code){message.textContent="Upload failed at D1 batch: "+code+". No evidence document was saved.";}else{message.textContent="Upload could not be completed: "+(e.message||"unknown error");}}
- finally{button.disabled=false;button.textContent="Upload bill and link";}
-});
 load();
 </script></body></html>
