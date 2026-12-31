@@ -122,9 +122,16 @@ export async function onRequestGet({ env, data }) {
       const ledger = row.instrument_id ? await replayLedger(env.TRADING_DB, row.instrument_id) : null;
       const ledgerActive = Boolean(ledger && (ledger.openingBalance || ledger.transactionCount > 0));
       const quantity = ledgerActive ? Number(ledger.quantity) : Number(row.quantity);
-      const averageCost = ledgerActive ? ledger.averageCost : (row.imported_average_cost ?? row.average_cost ?? null);
-      const investedValue = ledgerActive ? ledger.investedValue : (row.imported_invested_value ??
-        (averageCost == null ? null : quantity * Number(averageCost)));
+      // Opening ledger balances intentionally retain unknown cost basis in their
+      // append-only rows. An owner-accepted cost-basis observation is the verified
+      // source of truth and must remain available when the ledger opening row is null.
+      const averageCost = ledgerActive
+        ? (ledger.averageCost ?? row.imported_average_cost ?? row.average_cost ?? null)
+        : (row.imported_average_cost ?? row.average_cost ?? null);
+      const investedValue = ledgerActive
+        ? (ledger.investedValue ?? row.imported_invested_value ??
+          (averageCost == null ? null : quantity * Number(averageCost)))
+        : (row.imported_invested_value ?? (averageCost == null ? null : quantity * Number(averageCost)));
       const eodLine = valuationByPosition.get(row.position_id);
       const closePrice = valuation
         ? (eodLine?.close_price == null ? null : Number(eodLine.close_price))
@@ -145,9 +152,11 @@ export async function onRequestGet({ env, data }) {
         ledgerOpeningBalance: ledgerActive ? ledger.openingBalance : null,
         priceDate: eodLine?.price_date || null,
         priceSource: valuation ? valuation.price_source : "statement_snapshot",
-        costBasisConfidence: ledgerActive && ledger.openingBalance
-          ? ledger.openingBalance.costBasisConfidence
-          : (row.cost_basis_confidence || (row.average_cost == null ? null : "statement")),
+        costBasisConfidence: row.cost_basis_review_status === "accepted_as_reported"
+          ? "owner_confirmed"
+          : (ledgerActive && ledger.openingBalance
+            ? ledger.openingBalance.costBasisConfidence
+            : (row.cost_basis_confidence || (row.average_cost == null ? null : "statement"))),
         costBasisReview: row.cost_basis_observation_id ? {
           status: row.cost_basis_review_status || "unreviewed",
           reviewer: row.cost_basis_review_reviewer || null,
@@ -156,9 +165,11 @@ export async function onRequestGet({ env, data }) {
           evidenceReference: row.cost_basis_review_evidence_reference || null,
           note: row.cost_basis_review_note || null
         } : null,
-        costBasisProvenance: ledgerActive && ledger.openingBalance
-          ? ledger.openingBalance.costBasisProvenance
-          : (row.cost_basis_provenance || (row.average_cost == null ? null : "statement")),
+        costBasisProvenance: row.cost_basis_review_status === "accepted_as_reported"
+          ? "owner_attested_ai_retrieval"
+          : (ledgerActive && ledger.openingBalance
+            ? ledger.openingBalance.costBasisProvenance
+            : (row.cost_basis_provenance || (row.average_cost == null ? null : "statement"))),
         costBasisSource: row.cost_basis_source_type ? {
           type: row.cost_basis_source_type, filename: row.cost_basis_source_filename,
           sha256: row.cost_basis_source_sha256, observedAt: row.cost_basis_observed_at,
