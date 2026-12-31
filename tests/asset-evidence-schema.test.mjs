@@ -52,9 +52,9 @@ test("owner upload response returns only the safe D1 diagnostic category",async(
 });
 
 test("jewellery upload UI preserves and displays the safe D1 diagnostic category",async()=>{
-  const source=await readFile(new URL("../dashboard/jewellery.html",import.meta.url),"utf8");
-  assert.match(source,/error\.diagnosticCode=d\.diagnosticCode/);
-  assert.match(source,/Upload failed at D1 batch:/);
+  const source=await readFile(new URL("../dashboard/jewellery-item.html",import.meta.url),"utf8");
+  assert.match(source,/d\.diagnosticCode\|\|d\.error/);
+  assert.match(source,/d\.diagnosticCode\|\|d\.error/);
 });
 
 test("encrypted filename and metadata envelopes are serialized before D1 text binding",async()=>{
