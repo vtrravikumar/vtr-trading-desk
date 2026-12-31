@@ -125,7 +125,7 @@ $('asset-review-form').addEventListener('submit',async e=>{
   $('review-note').value='';$('review-reference').value='';await refresh();
  }catch(err){message('asset-review-status',err.message,'error');}finally{button.disabled=false;}
 });
-\n$('transaction-form').addEventListener('submit',async e=>{
+$('transaction-form').addEventListener('submit',async e=>{
  e.preventDefault();const button=$('record-transaction');button.disabled=true;
  try{if(!$('instrument').value)throw new Error('Select an instrument first.');
  const body={instrumentId:$('instrument').value,tradeTimestamp:new Date($('tradeTimestamp').value).toISOString(),side:$('side').value,quantity:Number($('quantity').value),unitPrice:Number($('unitPrice').value),charges:Number($('charges').value||0),currency:'INR',broker:$('broker').value.trim()||null,brokerReference:$('brokerReference').value.trim()||null,idempotencyKey:crypto.randomUUID(),note:$('note').value.trim()||null};
