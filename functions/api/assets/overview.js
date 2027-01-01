@@ -152,8 +152,8 @@ export async function onRequestGet({env,data}) {
    moduleRow("stocks","Stocks & Trading","/trading.html",livePortfolio
     ?"Listed portfolio · Upstox live LTP estimate · EOD close retained separately."
     :"Listed portfolio · Last completed EOD valuation; Upstox live estimate currently unavailable.",Number(portfolio?.records||0),
-    portfolio?.invested==null?null:Number(portfolio.invested),portfolio?.current_value==null?null:Number(portfolio.current_value),portfolio?.valuation_date,
-    portfolio?.current_value==null?"pending":"available"),
+    portfolio?.invested==null?null:Number(portfolio.invested),stockCurrentValue,stockValuationDate,
+    stockCurrentValue==null?"pending":livePortfolio?"upstox_live":"eod_fallback"),
    moduleRow("jewellery","Jewellery & Precious Metals","/jewellery.html","Gold, silver and diamond inventory. Gold and silver use the latest registered Chennai reference rates; diamond holdings retain original INR purchase cost.",Number(jewellery?.records||0),
     jewellery?.invested==null?null:Number(jewellery.invested),!jewelleryComplete||jewellery?.current_value==null?null:Number(jewellery.current_value),jewellery?.valuation_date,
     !jewelleryComplete?"pending":"indicative_live_inventory"),
