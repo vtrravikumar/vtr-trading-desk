@@ -1,4 +1,43 @@
+import { replayLedger } from "../portfolio/transactions.js";
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
+
+async function livePortfolioEstimate(db,env) {
+ if(env.ENABLE_UPSTOX_LIVE_QUOTES!=="true" || !env.UPSTOX_ANALYTICS_TOKEN) return null;
+ const snapshot=await db.prepare("SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC,created_at DESC LIMIT 1").first();
+ if(!snapshot)return null;
+ const result=await db.prepare(`SELECT p.position_id,p.quantity,i.instrument_id,i.isin,i.symbol
+   FROM portfolio_positions p JOIN portfolio_instruments i ON i.isin=p.isin
+   WHERE p.snapshot_id=? AND p.quantity>0 AND i.exchange='NSE' AND i.instrument_status='active'
+   ORDER BY i.symbol`).bind(snapshot.snapshot_id).all();
+ const rows=result?.results||[];
+ if(!rows.length||rows.length>50)return null;
+ const holdings=[];
+ for(const row of rows) {
+  const ledger=await replayLedger(db,row.instrument_id);
+  const active=Boolean(ledger&&(ledger.openingBalance||ledger.transactionCount>0));
+  const quantity=active?Number(ledger.quantity):Number(row.quantity);
+  if(quantity>0)holdings.push({...row,quantity});
+ }
+ if(!holdings.length)return null;
+ const keys=holdings.map(x=>"NSE_EQ|"+x.isin);
+ const url=new URL("https://api.upstox.com/v3/market-quote/ltp");
+ url.searchParams.set("instrument_key",keys.join(","));
+ let response;
+ try { response=await fetch(url,{headers:{Accept:"application/json",Authorization:"Bearer "+env.UPSTOX_ANALYTICS_TOKEN},signal:AbortSignal.timeout(8000)}); }
+ catch { return null; }
+ if(!response.ok)return null;
+ let payload;try{payload=await response.json();}catch{return null;}
+ if(payload?.status!=="success"||!payload?.data)return null;
+ const quotes=new Map();
+ for(const [key,item] of Object.entries(payload.data)) {
+  const instrumentKey=typeof item?.instrument_token==="string"?item.instrument_token:key.replace(":","|");
+  const price=Number(item?.last_price);
+  if(Number.isFinite(price)&&price>0)quotes.set(instrumentKey,price);
+ }
+ if(keys.some(key=>!quotes.has(key)))return null;
+ const value=holdings.reduce((sum,h)=>sum+h.quantity*quotes.get("NSE_EQ|"+h.isin),0);
+ return {value,asOf:new Date().toISOString(),source:"upstox_ltp_v3",priceType:"intraday_ltp",coverage:holdings.length,positions:holdings.length};
+}
 const unknown=(name,href,description,records=0)=>({key:name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,href,description,recordCount:records,invested:null,currentValue:null,pnl:null,pnlPercent:null,valuationStatus:"not_configured",valuationDate:null,currency:"INR"});
 function moduleRow(key,name,href,description,records,invested,currentValue,date,status="available") {
  const pnl=invested!=null&&currentValue!=null?currentValue-invested:null;
@@ -101,6 +140,11 @@ export async function onRequestGet({env,data}) {
       MAX(valuation_as_of) AS valuation_date
       FROM other_investment_assets WHERE lifecycle_status='active'`).first()
   ]);
+  const livePortfolio=await livePortfolioEstimate(db,env);
+  const eodPortfolioValue=portfolio?.current_value==null?null:Number(portfolio.current_value);
+  const stockCurrentValue=livePortfolio?.value??eodPortfolioValue;
+  const stockValuationDate=livePortfolio?.asOf??portfolio?.valuation_date??null;
+  const stockValuationSource=livePortfolio?.source??"nse_udiff_final_bhavcopy";
   const jewelleryComplete=Number(jewellery?.records||0)===Number(jewellery?.valued_records||0);
   const modules=[
    moduleRow("stocks","Stocks & Trading","/trading.html","Listed portfolio and trading positions.",Number(portfolio?.records||0),
@@ -126,13 +170,17 @@ export async function onRequestGet({env,data}) {
   const matchedInvested=matched.reduce((s,x)=>s+x.invested,0);
   const pnlComplete=modules.every(x=>x.invested==null||x.currentValue!=null);
   const pnl=pnlComplete&&matched.length?matched.reduce((s,x)=>s+x.currentValue-x.invested,0):null;
+  const stockModule=modules.find(x=>x.key==="stocks");
+  if(stockModule)Object.assign(stockModule,{eodValue:eodPortfolioValue,eodDate:portfolio?.valuation_date||null,
+    liveValue:livePortfolio?.value??null,liveAsOf:livePortfolio?.asOf??null,
+    valuationSource:stockValuationSource,valuationBasis:livePortfolio?"upstox_intraday_ltp":"last_completed_eod"});
   return json({status:"available",currency:"INR",generatedAt:new Date().toISOString(),modules,
     totals:{currentValue:available.length?currentTotal:null,invested:investedRows.length?investedTotal:null,
       pnl,pnlPercent:matchedInvested>0&&pnl!=null?pnl/matchedInvested*100:null,
       pnlCoverageComplete:pnlComplete,
       valuedModuleCount:available.length,pendingModuleCount:modules.length-available.length,
       moduleCount:modules.length,recordCount:modules.reduce((s,x)=>s+x.recordCount,0)},
-    policy:{unknownExcluded:true,onlyCurrentValuationsIncluded:true,investedIsHistoricalCost:"where recorded and INR-convertible",pnl:"shown only when both invested and current values are available",
+    policy:{unknownExcluded:true,onlyCurrentValuationsIncluded:true,stocks:"Uses a complete Upstox LTP quote set for current holdings when enabled; otherwise explicitly falls back to the last completed EOD valuation. The EOD source/date remain separately exposed.",investedIsHistoricalCost:"where recorded and INR-convertible",pnl:"shown only when both invested and current values are available",
       jewellery:"computed dynamically from active inventory; diamond value carries forward historical INR purchase cost; gold and silver use latest registered Goodreturns Chennai rates where available; gross and digital recorded weights are indicative; edits to active inventory are reflected automatically",
       realEstate:"uses accepted market valuation observations when available; otherwise uses a temporary ₹1 crore whole-property estimate apportioned by active ownership share; acquisition cost is also apportioned by ownership share"}});
  } catch(error) {
