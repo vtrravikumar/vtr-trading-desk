@@ -1,6 +1,49 @@
 import { replayLedger } from "../portfolio/transactions.js";
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 
+async function stockInvestedTotal(db) {
+ const snapshot=await db.prepare("SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1").first();
+ if(!snapshot)return null;
+ const statement=db.prepare(`SELECT p.position_id,p.isin,p.quantity,p.average_cost,i.instrument_id,
+   (SELECT c.average_cost FROM portfolio_cost_basis_observations c
+     JOIN portfolio_source_artifacts a ON a.artifact_id=c.artifact_id
+     WHERE c.snapshot_id=p.snapshot_id AND c.position_id=p.position_id
+     ORDER BY a.ingested_at DESC,c.observation_id DESC LIMIT 1) AS imported_average_cost,
+   (SELECT c.estimated_invested_value FROM portfolio_cost_basis_observations c
+     JOIN portfolio_source_artifacts a ON a.artifact_id=c.artifact_id
+     WHERE c.snapshot_id=p.snapshot_id AND c.position_id=p.position_id
+     ORDER BY a.ingested_at DESC,c.observation_id DESC LIMIT 1) AS imported_invested_value
+   FROM portfolio_positions p LEFT JOIN portfolio_instruments i ON i.isin=p.isin
+   WHERE p.snapshot_id=? AND p.quantity>0`);
+ if(typeof statement.bind!=="function"||typeof statement.all!=="function")return null;
+ const result=await statement.bind(snapshot.snapshot_id).all();
+ const positions=result?.results||[];
+ let total=0,matched=0;
+ for(const row of positions) {
+  const ledger=row.instrument_id?await replayLedger(db,row.instrument_id):null;
+  const active=Boolean(ledger&&(ledger.openingBalance||ledger.transactionCount>0));
+  const quantity=active?Number(ledger.quantity):Number(row.quantity);
+  if(quantity<=0)continue;
+  const averageCost=active?(ledger.averageCost??row.imported_average_cost??row.average_cost??null)
+    :(row.imported_average_cost??row.average_cost??null);
+  const invested=active?(ledger.investedValue??row.imported_invested_value??(averageCost==null?null:quantity*Number(averageCost)))
+    :(row.imported_invested_value??(averageCost==null?null:quantity*Number(averageCost)));
+  if(invested!=null&&Number.isFinite(Number(invested))){total+=Number(invested);matched++;}
+ }
+ const instrumentQuery=db.prepare(`SELECT instrument_id FROM portfolio_instruments WHERE instrument_id IN (
+   SELECT instrument_id FROM portfolio_opening_balances UNION SELECT instrument_id FROM portfolio_transactions
+ )`);
+ const instruments=typeof instrumentQuery.all==="function"?await instrumentQuery.all():{results:[]};
+ const included=new Set(positions.map(x=>x.instrument_id).filter(Boolean));
+ for(const row of instruments?.results||[]) {
+  if(included.has(row.instrument_id))continue;
+  const ledger=await replayLedger(db,row.instrument_id);
+  if(ledger.quantity<=1e-8)continue;
+  if(ledger.investedValue!=null){total+=Number(ledger.investedValue);matched++;}
+ }
+ return matched?total:null;
+}
+
 async function livePortfolioEstimate(db,env) {
  if(env.ENABLE_UPSTOX_LIVE_QUOTES!=="true" || !env.UPSTOX_ANALYTICS_TOKEN) return null;
  const snapshot=await db.prepare("SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC,created_at DESC LIMIT 1").first();
@@ -142,7 +185,7 @@ export async function onRequestGet({env,data}) {
       MAX(valuation_as_of) AS valuation_date
       FROM other_investment_assets WHERE lifecycle_status='active'`).first()
   ]);
-  const livePortfolio=await livePortfolioEstimate(db,env);
+  const [livePortfolio,stockInvested]=await Promise.all([livePortfolioEstimate(db,env),stockInvestedTotal(db)]);
   const eodPortfolioValue=portfolio?.current_value==null?null:Number(portfolio.current_value);
   const stockCurrentValue=livePortfolio?.value??eodPortfolioValue;
   const stockValuationDate=livePortfolio?.asOf??portfolio?.valuation_date??null;
@@ -152,7 +195,7 @@ export async function onRequestGet({env,data}) {
    moduleRow("stocks","Stocks & Trading","/trading.html",livePortfolio
     ?"Listed portfolio · Upstox live LTP estimate · EOD close retained separately."
     :"Listed portfolio · Last completed EOD valuation; Upstox live estimate currently unavailable.",Number(portfolio?.records||0),
-    portfolio?.invested==null?null:Number(portfolio.invested),stockCurrentValue,stockValuationDate,
+    stockInvested??(portfolio?.invested==null?null:Number(portfolio.invested)),stockCurrentValue,stockValuationDate,
     stockCurrentValue==null?"pending":livePortfolio?"upstox_live":"eod_fallback"),
    moduleRow("jewellery","Jewellery & Precious Metals","/jewellery.html","Gold, silver and diamond inventory. Gold and silver use the latest registered Chennai reference rates; diamond holdings retain original INR purchase cost.",Number(jewellery?.records||0),
     jewellery?.invested==null?null:Number(jewellery.invested),!jewelleryComplete||jewellery?.current_value==null?null:Number(jewellery.current_value),jewellery?.valuation_date,
