@@ -5,10 +5,12 @@ async function livePortfolioEstimate(db,env) {
  if(env.ENABLE_UPSTOX_LIVE_QUOTES!=="true" || !env.UPSTOX_ANALYTICS_TOKEN) return null;
  const snapshot=await db.prepare("SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC,created_at DESC LIMIT 1").first();
  if(!snapshot)return null;
- const result=await db.prepare(`SELECT p.position_id,p.quantity,i.instrument_id,i.isin,i.symbol
+ const statement=db.prepare(`SELECT p.position_id,p.quantity,i.instrument_id,i.isin,i.symbol
    FROM portfolio_positions p JOIN portfolio_instruments i ON i.isin=p.isin
    WHERE p.snapshot_id=? AND p.quantity>0 AND i.exchange='NSE' AND i.instrument_status='active'
-   ORDER BY i.symbol`).bind(snapshot.snapshot_id).all();
+   ORDER BY i.symbol`);
+ if(typeof statement.bind!=="function"||typeof statement.all!=="function")return null;
+ const result=await statement.bind(snapshot.snapshot_id).all();
  const rows=result?.results||[];
  if(!rows.length||rows.length>50)return null;
  const holdings=[];
