@@ -149,7 +149,9 @@ export async function onRequestGet({env,data}) {
   const stockValuationSource=livePortfolio?.source??"nse_udiff_final_bhavcopy";
   const jewelleryComplete=Number(jewellery?.records||0)===Number(jewellery?.valued_records||0);
   const modules=[
-   moduleRow("stocks","Stocks & Trading","/trading.html","Listed portfolio and trading positions.",Number(portfolio?.records||0),
+   moduleRow("stocks","Stocks & Trading","/trading.html",livePortfolio
+    ?"Listed portfolio · Upstox live LTP estimate · EOD close retained separately."
+    :"Listed portfolio · Last completed EOD valuation; Upstox live estimate currently unavailable.",Number(portfolio?.records||0),
     portfolio?.invested==null?null:Number(portfolio.invested),portfolio?.current_value==null?null:Number(portfolio.current_value),portfolio?.valuation_date,
     portfolio?.current_value==null?"pending":"available"),
    moduleRow("jewellery","Jewellery & Precious Metals","/jewellery.html","Gold, silver and diamond inventory. Gold and silver use the latest registered Chennai reference rates; diamond holdings retain original INR purchase cost.",Number(jewellery?.records||0),
