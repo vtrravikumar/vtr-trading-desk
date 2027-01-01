@@ -4,7 +4,7 @@ const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control
 async function stockInvestedTotal(db) {
  const snapshot=await db.prepare("SELECT snapshot_id FROM portfolio_snapshots ORDER BY captured_at DESC LIMIT 1").first();
  if(!snapshot)return null;
- const result=await db.prepare(`SELECT p.position_id,p.isin,p.quantity,p.average_cost,i.instrument_id,
+ const statement=db.prepare(`SELECT p.position_id,p.isin,p.quantity,p.average_cost,i.instrument_id,
    (SELECT c.average_cost FROM portfolio_cost_basis_observations c
      JOIN portfolio_source_artifacts a ON a.artifact_id=c.artifact_id
      WHERE c.snapshot_id=p.snapshot_id AND c.position_id=p.position_id
@@ -14,7 +14,9 @@ async function stockInvestedTotal(db) {
      WHERE c.snapshot_id=p.snapshot_id AND c.position_id=p.position_id
      ORDER BY a.ingested_at DESC,c.observation_id DESC LIMIT 1) AS imported_invested_value
    FROM portfolio_positions p LEFT JOIN portfolio_instruments i ON i.isin=p.isin
-   WHERE p.snapshot_id=? AND p.quantity>0`).bind(snapshot.snapshot_id).all();
+   WHERE p.snapshot_id=? AND p.quantity>0`);
+ if(typeof statement.bind!=="function"||typeof statement.all!=="function")return null;
+ const result=await statement.bind(snapshot.snapshot_id).all();
  const positions=result?.results||[];
  let total=0,matched=0;
  for(const row of positions) {
@@ -28,9 +30,10 @@ async function stockInvestedTotal(db) {
     :(row.imported_invested_value??(averageCost==null?null:quantity*Number(averageCost)));
   if(invested!=null&&Number.isFinite(Number(invested))){total+=Number(invested);matched++;}
  }
- const instruments=await db.prepare(`SELECT instrument_id FROM portfolio_instruments WHERE instrument_id IN (
+ const instrumentQuery=db.prepare(`SELECT instrument_id FROM portfolio_instruments WHERE instrument_id IN (
    SELECT instrument_id FROM portfolio_opening_balances UNION SELECT instrument_id FROM portfolio_transactions
- )`).all();
+ )`);
+ const instruments=typeof instrumentQuery.all==="function"?await instrumentQuery.all():{results:[]};
  const included=new Set(positions.map(x=>x.instrument_id).filter(Boolean));
  for(const row of instruments?.results||[]) {
   if(included.has(row.instrument_id))continue;
