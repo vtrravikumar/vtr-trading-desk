@@ -32,8 +32,7 @@ I have reviewed the counts and reconciliation exceptions and approve importing t
 </label>
 <div class="toolbar" style="margin-top:12px"><button id="commit-workbook" type="button" disabled>Import to Production</button></div>
 </section></details>
-<section class="section"><div class="head"><div><h2>Jewellery inventory</h2><p class="muted">One item register · item-level documents · sales and exchanges retained in history</p></div><a class="link" href="/jewellery-new.html">＋ Add item</a><div class="toolbar" id="filters"><button class="active" data-filter="all">All</button><button data-filter="gold">Gold</button><button data-filter="silver">Silver</button><button data-filter="diamond">Diamond</button></div></div>
-<div class="table-wrap"><table><thead><tr><th>Item</th><th>Type / purity</th><th class="right">Weight / carat</th><th class="right">Historical cost</th><th class="right">Market estimate</th><th class="right">Realisable estimate</th><th>Actions</th></tr></thead><tbody id="items"><tr><td colspan="7" class="empty">Loading jewellery register…</td></tr></tbody></table></div></section>
+<section class="section"><div class="head"><div><h2>Jewellery inventory</h2><p class="muted">One item register · item-level documents · sales and exchanges retained in history</p></div><a class="link" href="/jewellery-new.html">＋ Add item</a><button type="button" class="primary" id="toggle-jewellery-inventory" aria-expanded="false" aria-controls="jewellery-inventory-content">Show inventory</button></div><div id="jewellery-inventory-content" hidden><div class="toolbar" id="filters"><button class="active" data-filter="all">All</button><button data-filter="gold">Gold</button><button data-filter="silver">Silver</button><button data-filter="diamond">Diamond</button></div><div class="table-wrap"><table><thead><tr><th>Item</th><th>Type / purity</th><th class="right">Weight / carat</th><th class="right">Historical cost</th><th class="right">Market estimate</th><th class="right">Realisable estimate</th><th>Actions</th></tr></thead><tbody id="items"><tr><td colspan="7" class="empty">Loading jewellery register…</td></tr></tbody></table></div></div></section>
 <section class="section card" id="add-item-section"><div class="head"><h2>＋ Add a new item</h2><span class="pill">New purchase</span></div><p class="muted">New item entry will capture item details, purchase information and its bill/certificate together. Existing imported records remain unchanged.</p><span class="muted">Secure manual item creation is being added; no placeholder item is created.</span></section>
 <div class="notice" id="notice">Loading authenticated asset data…</div>
 <footer class="footer"><span>VTR Assets Desk · Jewellery module</span><span>Household data pending reviewed import · Values are source-dated</span></footer>
@@ -97,5 +96,6 @@ commitButton.addEventListener("click",async()=>{
   }
   finally{commitButton.textContent="Import to Production";}
 });
+document.getElementById("toggle-jewellery-inventory").addEventListener("click",()=>{const content=document.getElementById("jewellery-inventory-content"),button=document.getElementById("toggle-jewellery-inventory"),show=content.hidden;content.hidden=!show;button.textContent=show?"Hide inventory":"Show inventory";button.setAttribute("aria-expanded",show?"true":"false");});
 load();
-</script><script src="/assets-shell.js?v=2" defer></script></body></html>
+</script><script src="/assets-shell.js?v=4" defer></script></body></html>
