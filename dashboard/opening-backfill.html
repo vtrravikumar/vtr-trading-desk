@@ -7,7 +7,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#293b53;--text:#e8eef7;--muted:#9aabc0;--blue:#79adf8;--green:#80dfb8;--red:#ff9c9c;--amber:#f0c36c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}.wrap{max-width:760px;margin:48px auto;padding:0 20px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;margin:18px 0}h1{font-size:23px;margin:0 0 6px}h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.warning{border-left:3px solid var(--amber);padding:10px 13px;background:#28251b;border-radius:5px;margin:16px 0}.field{display:flex;flex-direction:column;gap:7px;margin:18px 0}.field label{font-size:13px;color:var(--muted)}input{width:100%;background:#091422;border:1px solid var(--line);border-radius:8px;padding:12px;color:var(--text);font:inherit}button{background:#28517e;border:1px solid #4976a8;color:white;border-radius:8px;padding:12px 18px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.status{padding:12px;border-radius:8px;background:#0b1727;margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere}.status.ok{border:1px solid #28634c}.status.error{border:1px solid #874444}.status.pending{border:1px solid #80662c}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#cbd9e9}.back{color:var(--blue);text-decoration:none}.small{font-size:12px;color:var(--muted)}
 </style>
-</head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body><main class="wrap">
 <a class="back" href="/">← Return to Investment Desk</a>
 <section class="panel">
@@ -52,4 +52,4 @@ form.addEventListener("submit",async event=>{
  }catch(error){status.className="status error";status.textContent="Network or session error: "+(error?.message||"unknown")+". Do not retry until the server-side result is checked."}
 });
 </script>
-</body></html>
+<script src="/assets-shell.js?v=1" defer></script></body></html>

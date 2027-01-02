@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1220"><title>Market Data · VTR Trading Desk</title>
+<meta name="theme-color" content="#0b1220"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>Market Data · VTR Trading Desk</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878;--amber:#e8b65c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1200px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}.muted{color:var(--muted)}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.metric{background:#162338;border-radius:9px;padding:13px}.metric b{display:block;font-size:20px;margin-top:5px}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin-top:14px}.good{color:var(--green)}.bad{color:var(--red)}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}input{display:block;margin-top:8px;max-width:100%;color:var(--text)}label{display:block;margin:12px 0}.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:720px;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right}.tag{border-radius:20px;padding:3px 8px;background:#26364d;font-size:11px}.tag.good{background:#17382f}.tag.bad{background:#43252a}.hidden{display:none}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}.filters button{background:#26364d;color:var(--text);padding:8px 13px}.filters button[aria-pressed="true"]{background:var(--blue);color:#081426}.filters button span{opacity:.8;font-weight:500;margin-left:4px}@media(max-width:700px){.shell{padding:16px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.row{align-items:flex-start}}
@@ -373,4 +373,4 @@ button.addEventListener('click',async()=>{
  }catch(error){document.getElementById('status').textContent='Could not preview file: '+error.message;}
  finally{button.disabled=false;button.textContent='Preview reconciliation';}
 });
-</script></body></html>
+</script><script src="/assets-shell.js?v=1" defer></script></body></html>

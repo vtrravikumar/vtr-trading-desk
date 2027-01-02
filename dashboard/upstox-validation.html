@@ -7,7 +7,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878;--amber:#e8b65c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:900px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.muted{color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}input{display:block;margin-top:7px;padding:9px;background:#0b1220;border:1px solid var(--line);border-radius:7px;color:var(--text);width:min(100%,320px)}label{display:block;margin:12px 0}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin:14px 0}.good{color:var(--green)}.bad{color:var(--red)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:420px;overflow:auto}.metric{display:inline-block;margin:8px 18px 8px 0}.metric b{display:block;font-size:19px}
 </style>
-</head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body><main class="shell">
 <header class="row"><div><h1>Upstox · Read-only validation</h1><div class="muted">VTR Trading Desk · Preview environment only</div></div><a href="/market-data.html" class="muted">← Market Data</a></header>
 <div class="notice">This test calls the authenticated Preview Pages Function using the server-side Cloudflare secret. The token is never sent to the browser, displayed, or stored here. The endpoint does not write to D1. No orders or account APIs are called.</div>
@@ -69,4 +69,4 @@ testButton.addEventListener('click',async()=>{
  }catch(error){testText.textContent='VALIDATION FAILED — '+error.message+' No database writes were performed.';testText.className='bad';}
  finally{testButton.disabled=false;}
 });
-</script></body></html>
+</script><script src="/assets-shell.js?v=1" defer></script></body></html>
