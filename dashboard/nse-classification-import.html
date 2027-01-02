@@ -27,4 +27,4 @@ if(!confirm("Import "+rows.length+" mappings from "+file.name+"? They will be pe
 const res=await fetch("/api/portfolio/nse-classification-import",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)});
 const data=await res.json();$("status").textContent="HTTP "+res.status+" · "+(data.status||data.error||"unknown");const pre=document.createElement("pre");pre.textContent=JSON.stringify({httpStatus:res.status,...data},null,2);$("result").append(pre);
 }catch(err){$("status").textContent="Import not completed: "+err.message}finally{ready()}});
-</script><script src="/assets-shell.js?v=3" defer></script></body></html>
+</script><script src="/assets-shell.js?v=4" defer></script></body></html>
