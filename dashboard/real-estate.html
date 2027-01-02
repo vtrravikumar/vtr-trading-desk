@@ -74,7 +74,7 @@ async function load(){
  $("evidence-property").innerHTML=propertyOptions;
  if(properties.some(p=>p.assetId===previousExpenseProperty)) $("expense-property").value=previousExpenseProperty;
  if(properties.some(p=>p.assetId===previousEvidenceProperty)) $("evidence-property").value=previousEvidenceProperty;
- const years=[...new Set(expenses.map(expenseDate).filter(Boolean).map(d=>d.slice(0,4)).filter(y=>/^\\d{4}$/.test(y)))].sort().reverse();
+ const years=[...new Set(expenses.map(expenseDate).filter(Boolean).map(d=>d.slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
  const yearSelect=$("expense-year"),priorYear=yearSelect.value;yearSelect.innerHTML='<option value="all">All years</option>'+years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join("");if(years.includes(priorYear))yearSelect.value=priorYear;
  renderExpenses();
 }
