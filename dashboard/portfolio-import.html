@@ -7,7 +7,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--line:#26364d;--text:#e8eef7;--muted:#91a2b9;--blue:#76a9fa;--green:#37c995;--red:#f07878}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1100px;margin:auto;padding:28px}.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:20px;margin:16px 0}.muted{color:var(--muted)}h1{font-size:22px;margin:0 0 5px}h2{font-size:16px;margin:0}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}.metric{background:#162338;border-radius:9px;padding:13px}.metric b{display:block;font-size:20px;margin-top:5px}.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.right{text-align:right}button{border:0;border-radius:8px;padding:11px 16px;background:var(--blue);color:#081426;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#26364d;color:var(--text)}.notice{padding:12px;border:1px solid #66552f;background:#282419;border-radius:9px;color:#e8c982;margin-top:14px}.success{color:var(--green)}.error{color:var(--red)}label{display:block;margin:12px 0}.hidden{display:none}input[type=file]{display:block;margin-top:8px;max-width:100%}input[type=checkbox]{margin-right:8px}@media(max-width:650px){.shell{padding:16px}.metrics{grid-template-columns:1fr}.row{align-items:flex-start}}
 </style>
-</head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body><main class="shell">
 <header class="row"><div><h1>Investment Desk · Statement review</h1><div class="muted">Owner-only HDFC SKY holding statement import</div></div><a href="/" class="muted">← Back to Trading Desk</a></header>
 <div class="notice">Your PDF is processed by the authenticated Preview API. The PDF itself is not stored. Nothing is written to the portfolio database until you review the extracted rows and confirm.</div>
@@ -68,4 +68,4 @@ async function confirmImport(){
  }catch(error){document.getElementById('confirm-status').textContent='Import not completed: '+error.message;document.getElementById('confirm-status').className='error';confirmButton.disabled=false;confirmButton.textContent='Confirm import';}
 }
 previewButton.addEventListener('click',sendPreview);confirmButton.addEventListener('click',confirmImport);
-</script></body></html>
+</script><script src="/assets-shell.js?v=1" defer></script></body></html>
